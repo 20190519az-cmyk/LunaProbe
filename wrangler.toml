@@ -1,16 +1,26 @@
-name = "xugou-backend"
+name = "xugou-app"
 main = "backend/src/index.ts"
 compatibility_date = "2025-03-10"
 compatibility_flags = ["nodejs_compat"]
+
+minify = true # 生产环境压缩代码
 
 # 添加定时触发器，每分钟执行一次监控检查
 [triggers]
 crons = ["* * * * *"]
 
+# 设置自定义域名
+routes = [
+  { pattern = "xugou.mdzz.uk", custom_domain = true }
+]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "xugou_db"
 database_id = "00000000-0000-0000-0000-000000000000"
+
+[build]
+command = "npm run build"
 
 [assets]
 binding = "ASSETS"
