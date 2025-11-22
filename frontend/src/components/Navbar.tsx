@@ -155,7 +155,7 @@ const Navbar = () => {
                       <PieChartIcon width="20" height="20" />
                     </Box>
                     <Text size="4" weight="bold">
-                      XUGOU
+                      Monitor
                     </Text>
                   </Flex>
                 </Link>

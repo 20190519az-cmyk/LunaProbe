@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Box, Flex, Text } from "@radix-ui/themes";
 import { ChevronRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import { MonitorWithDailyStatsAndStatusHistory } from "../types/monitors";
@@ -19,7 +19,10 @@ interface MonitorTreeProps {
 }
 
 // 构建树形结构
-const buildTree = (monitors: MonitorWithDailyStatsAndStatusHistory[]): TreeNode => {
+const buildTree = (
+  monitors: MonitorWithDailyStatsAndStatusHistory[], 
+  selectedMonitor: MonitorWithDailyStatsAndStatusHistory | null
+): TreeNode => {
   const root: TreeNode = {
     name: "root",
     path: "",
@@ -27,6 +30,15 @@ const buildTree = (monitors: MonitorWithDailyStatsAndStatusHistory[]): TreeNode 
     monitors: [],
     isExpanded: true,
   };
+
+  // 获取选中监控的路径部分
+  const selectedPaths = new Set<string>();
+  if (selectedMonitor) {
+    const parts = selectedMonitor.name.split("/").map(part => part.trim()).filter(part => part !== "");
+    for (let i = 0; i < parts.length - 1; i++) {
+      selectedPaths.add(parts.slice(0, i + 1).join("/"));
+    }
+  }
 
   monitors.forEach((monitor) => {
     // 分割并清理每个部分（trim 去除空格）
@@ -52,7 +64,7 @@ const buildTree = (monitors: MonitorWithDailyStatsAndStatusHistory[]): TreeNode 
             path,
             children: [],
             monitors: [],
-            isExpanded: true, // 默认展开
+            isExpanded: selectedPaths.has(path), // 只展开选中监控所在的路径
           };
           currentNode.children.push(childNode);
         }
@@ -91,12 +103,12 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
 };
 
 const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTreeProps) => {
-  const [tree, setTree] = useState(() => {
-    console.log("MonitorTree: 构建树形结构，监控数据:", monitors);
-    const builtTree = buildTree(monitors);
-    console.log("MonitorTree: 构建的树形结构:", builtTree);
-    return builtTree;
-  });
+  const [tree, setTree] = useState(() => buildTree(monitors, selectedMonitor));
+
+  // 当 selectedMonitor 改变时重建树
+  useEffect(() => {
+    setTree(buildTree(monitors, selectedMonitor));
+  }, [monitors, selectedMonitor]);
 
   // 切换节点展开/折叠状态
   const toggleNode = (path: string) => {
