@@ -185,7 +185,7 @@ const MonitorsList = () => {
         <Card>
           <Flex direction="column" gap="3" p="4">
             <Text>{error}</Text>
-            <Button variant="secondary" onClick={() => window.location.reload()}>
+            <Button variant="outline" onClick={() => window.location.reload()}>
               {t("monitors.retry")}
             </Button>
           </Flex>
@@ -206,7 +206,7 @@ const MonitorsList = () => {
           <Heading size="6">{t("monitors.pageTitle")}</Heading>
           <Flex gap="2">
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={handleRefresh}
               disabled={loading}
               style={{ display: "flex", alignItems: "center", gap: "4px" }}
@@ -299,7 +299,7 @@ const MonitorsList = () => {
                 {/* 移动端菜单按钮 */}
                 <Box className="lg:hidden mb-4">
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     onClick={() => setSidebarOpen(!sidebarOpen)}
                     style={{ display: "flex", alignItems: "center", gap: "8px" }}
                   >
@@ -315,14 +315,14 @@ const MonitorsList = () => {
                 {/* 操作按钮 */}
                 <Flex gap="2" style={{ marginBottom: "24px" }}>
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     onClick={() => navigate(`/monitors/${selectedMonitor.id}`)}
                     style={{ flex: 1 }}
                   >
                     {t("monitors.viewDetails")}
                   </Button>
                   <IconButton
-                    variant="secondary"
+                    variant="outline"
                     onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}`)}
                     title={t("monitors.edit")}
                   >
@@ -387,13 +387,13 @@ const MonitorsList = () => {
                         </Text>
                       </Box>
 
-                      {selectedMonitor.last_check && (
+                      {selectedMonitor.last_checked && (
                         <Box>
                           <Text size="2" weight="bold" color="gray">
                             最后检查时间
                           </Text>
                           <Text size="2">
-                            {new Date(selectedMonitor.last_check).toLocaleString()}
+                            {new Date(selectedMonitor.last_checked).toLocaleString()}
                           </Text>
                         </Box>
                       )}
@@ -423,7 +423,7 @@ const MonitorsList = () => {
           </DialogDescription>
           <Flex gap="3" mt="4" justify="end">
             <DialogClose>
-              <Button variant="secondary">{t("common.cancel")}</Button>
+              <Button variant="outline">{t("common.cancel")}</Button>
             </DialogClose>
             <Button onClick={handleDeleteConfirm}>{t("common.delete")}</Button>
           </Flex>

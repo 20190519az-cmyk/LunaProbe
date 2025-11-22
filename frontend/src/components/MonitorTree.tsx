@@ -143,17 +143,17 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTree
             </Text>
             <Flex gap="1" align="center">
               {stats.up > 0 && (
-                <Badge color="green" size="1">
+                <Badge color="green">
                   {stats.up}
                 </Badge>
               )}
               {stats.down > 0 && (
-                <Badge color="red" size="1">
+                <Badge color="red">
                   {stats.down}
                 </Badge>
               )}
               {stats.pending > 0 && (
-                <Badge color="gray" size="1">
+                <Badge color="gray">
                   {stats.pending}
                 </Badge>
               )}
