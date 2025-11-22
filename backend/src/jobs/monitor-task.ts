@@ -64,14 +64,24 @@ async function handleMonitorNotification(
       `上一状态: ${checkResult.previous_status}, 当前状态: ${checkResult.status}`
     );
 
-    // 如果监控状态没有变化，不需要继续处理
-    if (checkResult.status === checkResult.previous_status) {
-      console.log(`状态未变化，不发送通知`);
+    // 只在状态真正变化时发送通知
+    // 从正常变为异常，或从异常变为正常
+    const statusChanged = checkResult.status !== checkResult.previous_status;
+    const isRecovery = checkResult.previous_status === "down" && checkResult.status === "up";
+    const isFailure = checkResult.previous_status === "up" && checkResult.status === "down";
+
+    if (!statusChanged) {
+      console.log(`状态未变化 (${checkResult.status})，不发送通知`);
+      return;
+    }
+
+    if (!isRecovery && !isFailure) {
+      console.log(`状态变化但不是关键状态变化 (${checkResult.previous_status} -> ${checkResult.status})，不发送通知`);
       return;
     }
 
     console.log(
-      `状态已变化: ${checkResult.previous_status} -> ${checkResult.status}`
+      `状态关键变化: ${checkResult.previous_status} -> ${checkResult.status} (${isFailure ? '服务故障' : '服务恢复'})`
     );
 
     // 检查是否需要发送通知

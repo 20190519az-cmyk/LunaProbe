@@ -125,7 +125,7 @@ export async function insertMonitorStatusHistory(
   monitorId: number,
   status: string,
   response_time: number,
-  status_code: number,
+  status_code: number | null,
   error: string | null
 ) {
   // 使用ISO格式的时间戳
@@ -136,7 +136,7 @@ export async function insertMonitorStatusHistory(
     status: status,
     timestamp: now,
     response_time: response_time,
-    status_code: status_code,
+    status_code: status_code || 0,
     error: error,
   });
 }

@@ -6,6 +6,68 @@ export async function getMonitorsToCheck() {
   return await repositories.getMonitorsToCheck();
 }
 
+// 执行单次监控检查的辅助函数
+async function performSingleCheck(monitor: models.Monitor) {
+  const startTime = Date.now();
+  let headers: Headers = new Headers();
+
+  try {
+    // 设置超时
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      (monitor.timeout || 30) * 1000
+    );
+
+    // 如果headers是字符串，则转换为对象
+    if (typeof monitor.headers === "string") {
+      const parseHeaders = JSON.parse(monitor.headers);
+      if (
+        parseHeaders &&
+        typeof parseHeaders === "object" &&
+        !Array.isArray(parseHeaders)
+      ) {
+        const headerObj = Object.assign({}, parseHeaders);
+        if (Object.keys(headerObj).length === 0) {
+          headers = new Headers();
+        } else {
+          headers = new Headers(headerObj);
+        }
+      }
+    }
+
+    // 发送请求
+    const response = await fetch(monitor.url, {
+      method: monitor.method || "GET",
+      headers: headers,
+      body: monitor.method !== "GET" && monitor.method !== "HEAD" ? monitor.body || "" : undefined,
+      signal: controller.signal,
+    });
+
+    // 清除超时
+    clearTimeout(timeoutId);
+
+    const responseTime = Date.now() - startTime;
+
+    return {
+      success: true,
+      response,
+      responseTime,
+      error: null,
+    };
+  } catch (e) {
+    const error = e instanceof Error ? e.message : String(e);
+    const responseTime = Date.now() - startTime;
+    
+    return {
+      success: false,
+      response: null,
+      responseTime,
+      error,
+    };
+  }
+}
+
 export async function checkMonitor(monitor: models.Monitor) {
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
@@ -13,105 +75,104 @@ export async function checkMonitor(monitor: models.Monitor) {
     // 记录监控之前的状态
     const previousStatus = monitor.status;
 
-    const startTime = Date.now();
-    let response;
-    let headers: Headers = new Headers();
-    let error = null;
+    // 重试机制：最多重试3次
+    const maxRetries = 3;
+    let lastCheckResult = null;
+    let allChecksFailed = true;
 
-    try {
-      // 设置超时
-      const controller = new AbortController();
-      const timeoutId = setTimeout(
-        () => controller.abort(),
-        (monitor.timeout || 30) * 1000
-      );
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      console.log(`监控 ${monitor.name} - 尝试 ${attempt}/${maxRetries}`);
+      
+      lastCheckResult = await performSingleCheck(monitor);
 
-      // 如果headers是字符串，则转换为对象
-      if (typeof monitor.headers === "string") {
-        const parseHeaders = JSON.parse(monitor.headers);
-        if (
-          parseHeaders &&
-          typeof parseHeaders === "object" &&
-          !Array.isArray(parseHeaders)
-        ) {
-          const headerObj = Object.assign({}, parseHeaders);
-          if (Object.keys(headerObj).length === 0) {
-            headers = new Headers();
-          } else {
-            headers = new Headers(headerObj);
+      if (lastCheckResult.success && lastCheckResult.response) {
+        // 检查状态码是否符合预期
+        const expectedStatus = monitor.expected_status;
+        let isExpectedStatus = false;
+
+        // 处理范围状态码：如果预期状态码为个位数（1-5），则视为范围检查
+        if (expectedStatus >= 1 && expectedStatus <= 5) {
+          const statusCodeFirstDigit = Math.floor(lastCheckResult.response.status / 100);
+          isExpectedStatus = statusCodeFirstDigit === expectedStatus;
+        } else {
+          // 精确匹配状态码
+          isExpectedStatus = lastCheckResult.response.status === expectedStatus;
+        }
+
+        if (isExpectedStatus) {
+          // 请求成功且状态码符合预期
+          allChecksFailed = false;
+          console.log(`监控 ${monitor.name} - 尝试 ${attempt} 成功`);
+          break;
+        } else {
+          // 状态码不符合预期
+          console.log(`监控 ${monitor.name} - 尝试 ${attempt} 状态码不符: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(expectedStatus)}`);
+          if (attempt < maxRetries) {
+            // 等待1秒后重试
+            await new Promise(resolve => setTimeout(resolve, 1000));
           }
         }
+      } else {
+        // 请求失败（网络错误、超时等）
+        console.error(`监控 ${monitor.name} - 尝试 ${attempt} 失败: ${lastCheckResult.error}`);
+        if (attempt < maxRetries) {
+          // 等待1秒后重试
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
       }
-
-      // 发送请求
-      response = await fetch(monitor.url, {
-        method: monitor.method || "GET",
-        headers: headers,
-        body: monitor.method !== "GET" && monitor.method !== "HEAD" ? monitor.body || "" : undefined,
-        signal: controller.signal,
-      });
-
-      // 清除超时
-      clearTimeout(timeoutId);
-    } catch (e) {
-      // 处理请求错误
-      error = e instanceof Error ? e.message : String(e);
-      console.error(`监控 ${monitor.name} (${monitor.url}) 请求失败: ${error}`);
-
-      return {
-        success: false,
-        status: "down",
-        previous_status: previousStatus,
-        error,
-        responseTime: Date.now() - startTime,
-        statusCode: null,
-      };
     }
 
-    // 计算响应时间
-    const responseTime = Date.now() - startTime;
+    // 处理最终结果
+    let finalStatus: string;
+    let finalError: string | null = null;
+    let finalStatusCode: number | null = null;
 
-    // 检查状态码是否符合预期
-    let isExpectedStatus = false;
-    const expectedStatus = monitor.expected_status;
-
-    // 处理范围状态码：如果预期状态码为个位数（1-5），则视为范围检查
-    if (expectedStatus >= 1 && expectedStatus <= 5) {
-      // 例如，当预期状态码为2时，匹配所有2xx状态码
-      const statusCodeFirstDigit = Math.floor(response.status / 100);
-      isExpectedStatus = statusCodeFirstDigit === expectedStatus;
+    if (allChecksFailed) {
+      // 所有尝试都失败
+      finalStatus = "down";
+      
+      if (lastCheckResult?.response) {
+        // 有响应但状态码不符
+        finalStatusCode = lastCheckResult.response.status;
+        finalError = `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)} (重试${maxRetries}次后仍然失败)`;
+      } else {
+        // 网络错误或超时
+        finalError = `${lastCheckResult?.error || "未知错误"} (重试${maxRetries}次后仍然失败)`;
+      }
+      
+      console.error(`监控 ${monitor.name} - 所有${maxRetries}次尝试均失败`);
     } else {
-      // 精确匹配状态码
-      isExpectedStatus = response.status === expectedStatus;
+      // 至少有一次成功
+      finalStatus = "up";
+      finalStatusCode = lastCheckResult?.response?.status || null;
+      console.log(`监控 ${monitor.name} - 检查成功`);
     }
-
-    const status = isExpectedStatus ? "up" : "down";
 
     // 记录状态历史
     await repositories.insertMonitorStatusHistory(
       monitor.id,
-      status,
-      responseTime,
-      response.status,
-      error
+      finalStatus,
+      lastCheckResult?.responseTime || 0,
+      finalStatusCode,
+      finalError
     );
 
     console.log(`监控 ${monitor.name} (${monitor.url}) 检查完成.`);
 
     // 更新监控状态
-    await repositories.updateMonitorStatus(monitor.id, status, responseTime);
+    await repositories.updateMonitorStatus(
+      monitor.id,
+      finalStatus,
+      lastCheckResult?.responseTime || 0
+    );
 
     return {
-      success: true,
-      status,
+      success: finalStatus === "up",
+      status: finalStatus,
       previous_status: previousStatus,
-      responseTime,
-      statusCode: response.status,
-      error: isExpectedStatus
-        ? null
-        : `状态码不符合预期: ${
-            response.status
-          }, 预期: ${getExpectedStatusDisplay(expectedStatus)}`,
+      responseTime: lastCheckResult?.responseTime || 0,
+      statusCode: finalStatusCode,
+      error: finalError,
     };
   } catch (error) {
     console.error(`检查监控出错 (${monitor.name}):`, error);
