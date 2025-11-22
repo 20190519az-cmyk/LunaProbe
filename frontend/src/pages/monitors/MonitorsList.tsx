@@ -6,22 +6,12 @@ import {
   Heading,
   Text,
   IconButton,
-  Grid,
-  Container,
 } from "@radix-ui/themes";
 import {
   Button,
-  Table,
   Badge,
   Card,
-  Tabs,
   Dialog,
-  TableBody,
-  TableCell,
-  TableRow,
-  TableHeader,
-  TabsList,
-  TabsTrigger,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -35,10 +25,7 @@ import {
   CheckCircledIcon,
   CrossCircledIcon,
   QuestionMarkCircledIcon,
-  LayoutIcon,
-  ViewGridIcon,
   ReloadIcon,
-  InfoCircledIcon,
 } from "@radix-ui/react-icons";
 import {
   getAllMonitors,
@@ -48,6 +35,7 @@ import {
 } from "../../api/monitors";
 import { MonitorWithDailyStatsAndStatusHistory } from "../../types/monitors";
 import MonitorCard from "../../components/MonitorCard";
+import MonitorTree from "../../components/MonitorTree";
 import { useTranslation } from "react-i18next";
 
 const MonitorsList = () => {
@@ -57,11 +45,12 @@ const MonitorsList = () => {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"list" | "grid">("grid");
+  const [selectedMonitor, setSelectedMonitor] = useState<MonitorWithDailyStatsAndStatusHistory | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedMonitorId, setSelectedMonitorId] = useState<number | null>(
     null
   );
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -171,11 +160,18 @@ const MonitorsList = () => {
     pending: "gray",
   };
 
+  // 当数据加载完成并且有监控项时，自动选择第一个监控
+  useEffect(() => {
+    if (!loading && monitors.length > 0 && !selectedMonitor) {
+      setSelectedMonitor(monitors[0]);
+    }
+  }, [loading, monitors, selectedMonitor]);
+
   // 加载中显示
   if (loading) {
     return (
-      <Box>
-        <Flex justify="center" align="center" p="4">
+      <Box style={{ padding: "24px" }}>
+        <Flex justify="center" align="center" style={{ minHeight: "400px" }}>
           <Text>{t("common.loading")}</Text>
         </Flex>
       </Box>
@@ -185,54 +181,53 @@ const MonitorsList = () => {
   // 错误显示
   if (error) {
     return (
-      <Box>
+      <Box style={{ padding: "24px" }}>
         <Card>
-          <Flex>
+          <Flex direction="column" gap="3" p="4">
             <Text>{error}</Text>
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+              {t("monitors.retry")}
+            </Button>
           </Flex>
         </Card>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
-          {t("monitors.retry")}
-        </Button>
       </Box>
     );
   }
 
   return (
-    <Container className="sm:px-6 lg:px-[8%]">
-      <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }}>
-        <Heading size="6">{t("monitors.pageTitle")}</Heading>
-        <Flex className="mt-4 space-x-2">
-          <Tabs defaultValue="grid">
-            <TabsList>
-              <TabsTrigger value="grid" onClick={() => setView("grid")}>
-                <ViewGridIcon />
-              </TabsTrigger>
-              <TabsTrigger value="list" onClick={() => setView("list")}>
-                <LayoutIcon />
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button
-            variant="secondary"
-            onClick={handleRefresh}
-            disabled={loading}
-          >
-            <ReloadIcon />
-            {t("monitors.refresh")}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => navigate("/monitors/create")}
-          >
-            <PlusIcon />
-            {t("monitors.create")}
-          </Button>
+    <Box style={{ height: "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      {/* 顶部工具栏 */}
+      <Box style={{ 
+        borderBottom: "1px solid var(--gray-a5)", 
+        padding: "16px 24px",
+        flexShrink: 0
+      }}>
+        <Flex justify="between" align="center">
+          <Heading size="6">{t("monitors.pageTitle")}</Heading>
+          <Flex gap="2">
+            <Button
+              variant="secondary"
+              onClick={handleRefresh}
+              disabled={loading}
+              style={{ display: "flex", alignItems: "center", gap: "4px" }}
+            >
+              <ReloadIcon />
+              <Text className="hidden sm:inline">{t("monitors.refresh")}</Text>
+            </Button>
+            <Button
+              onClick={() => navigate("/monitors/create")}
+              style={{ display: "flex", alignItems: "center", gap: "4px" }}
+            >
+              <PlusIcon />
+              <Text className="hidden sm:inline">{t("monitors.create")}</Text>
+            </Button>
+          </Flex>
         </Flex>
-      </Flex>
+      </Box>
 
-      <Container className="my-4 space-x-2">
-        {monitors.length === 0 ? (
+      {/* 主内容区域 */}
+      {monitors.length === 0 ? (
+        <Box style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Card>
             <Flex
               direction="column"
@@ -248,115 +243,176 @@ const MonitorsList = () => {
               </Button>
             </Flex>
           </Card>
-        ) : view === "list" ? (
-          // 列表视图
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableCell>{t("monitors.table.name")}</TableCell>
-                <TableCell>{t("monitors.table.url")}</TableCell>
-                <TableCell>{t("monitors.table.status")}</TableCell>
-                <TableCell>{t("monitors.table.responseTime")}</TableCell>
-                <TableCell>{t("monitors.table.actions")}</TableCell>
-              </TableRow>
-            </TableHeader>
+        </Box>
+      ) : (
+        <Box style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
+          {/* 移动端遮罩层 */}
+          {sidebarOpen && (
+            <Box
+              onClick={() => setSidebarOpen(false)}
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0, 0, 0, 0.5)",
+                zIndex: 9,
+              }}
+              className="lg:hidden"
+            />
+          )}
 
-            <TableBody>
-              {monitors.map((monitor) => (
-                <TableRow key={`${monitor.id}-${Math.random()}`}>
-                  <TableCell>
-                    <Text weight="medium">{monitor.name}</Text>
-                  </TableCell>
-                  <TableCell>
-                    <Text>{monitor.url}</Text>
-                  </TableCell>
-                  <TableCell>
-                    <Flex align="center" gap="2">
-                      <StatusIcon status={monitor.status} />
-                      <Badge color={statusColors[monitor.status]}>
-                        {monitor.status === "up"
-                          ? t("monitors.status.up")
-                          : monitor.status === "down"
-                          ? t("monitors.status.down")
-                          : t("monitor.status.pending")}
-                      </Badge>
-                    </Flex>
-                  </TableCell>
-                  <TableCell>
-                    <Text>
-                      {monitor.response_time
-                        ? `${monitor.response_time}ms`
-                        : "-"}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Flex gap="2">
-                      <IconButton
-                        variant="soft"
-                        onClick={() => navigate(`/monitors/${monitor.id}`)}
-                        title={t("monitors.viewDetails")}
-                      >
-                        <InfoCircledIcon />
-                      </IconButton>
-                      <IconButton
-                        variant="soft"
-                        onClick={() => navigate(`/monitors/edit/${monitor.id}`)}
-                        title={t("monitors.edit")}
-                      >
-                        <Pencil1Icon />
-                      </IconButton>
-                      <IconButton
-                        variant="soft"
-                        color="red"
-                        onClick={() => handleDeleteClick(monitor.id)}
-                        title={t("monitors.delete")}
-                      >
-                        <TrashIcon />
-                      </IconButton>
-                    </Flex>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          // 网格视图 - 使用 MonitorCard 组件
-          <Grid columns={{ initial: "1" }} gap="4">
-            {monitors.map((monitor) => (
-              <Box key={`${monitor.id}-${Math.random()}`} className="relative">
-                <MonitorCard monitor={monitor} />
-                <Flex gap="2" className="absolute top-4 right-4">
-                  <IconButton
-                    variant="ghost"
-                    size="1"
-                    onClick={() => navigate(`/monitors/${monitor.id}`)}
-                    title={t("monitors.viewDetails")}
+          {/* 左侧目录树 - 桌面端始终显示,移动端可切换 */}
+          <Box
+            style={{
+              width: "100%",
+              maxWidth: "320px",
+              borderRight: "1px solid var(--gray-a5)",
+              backgroundColor: "var(--color-background)",
+              overflowY: "auto",
+              position: "fixed",
+              top: "73px",
+              left: sidebarOpen ? 0 : "-100%",
+              bottom: 0,
+              zIndex: 10,
+              transition: "left 0.3s ease-in-out",
+            }}
+            className="lg:relative lg:top-0 lg:left-0"
+          >
+            <Box style={{ padding: "16px" }}>
+              <MonitorTree
+                monitors={monitors}
+                selectedMonitor={selectedMonitor}
+                onSelectMonitor={(monitor) => {
+                  setSelectedMonitor(monitor);
+                  setSidebarOpen(false); // 移动端选择后关闭侧边栏
+                }}
+              />
+            </Box>
+          </Box>
+
+          {/* 右侧详情区域 */}
+          <Box style={{ flex: 1, overflowY: "auto", backgroundColor: "var(--gray-a1)" }}>
+            {selectedMonitor ? (
+              <Box style={{ padding: "24px" }}>
+                {/* 移动端菜单按钮 */}
+                <Box className="lg:hidden mb-4">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                    style={{ display: "flex", alignItems: "center", gap: "8px" }}
                   >
-                    <InfoCircledIcon />
-                  </IconButton>
+                    <Text>{selectedMonitor.name.split("/").pop()}</Text>
+                  </Button>
+                </Box>
+
+                {/* 监控卡片 */}
+                <Box style={{ marginBottom: "16px" }}>
+                  <MonitorCard monitor={selectedMonitor} />
+                </Box>
+
+                {/* 操作按钮 */}
+                <Flex gap="2" style={{ marginBottom: "24px" }}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => navigate(`/monitors/${selectedMonitor.id}`)}
+                    style={{ flex: 1 }}
+                  >
+                    {t("monitors.viewDetails")}
+                  </Button>
                   <IconButton
-                    variant="ghost"
-                    size="1"
-                    onClick={() => navigate(`/monitors/edit/${monitor.id}`)}
+                    variant="secondary"
+                    onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}`)}
                     title={t("monitors.edit")}
                   >
                     <Pencil1Icon />
                   </IconButton>
                   <IconButton
-                    variant="ghost"
-                    size="1"
+                    variant="soft"
                     color="red"
-                    onClick={() => handleDeleteClick(monitor.id)}
+                    onClick={() => handleDeleteClick(selectedMonitor.id)}
                     title={t("monitors.delete")}
                   >
                     <TrashIcon />
                   </IconButton>
                 </Flex>
+
+                {/* 监控详细信息 */}
+                <Card>
+                  <Box p="4">
+                    <Heading size="4" mb="4">{t("monitors.details")}</Heading>
+                    
+                    <Flex direction="column" gap="3">
+                      <Box>
+                        <Text size="2" weight="bold" color="gray">
+                          {t("monitors.table.name")}
+                        </Text>
+                        <Text size="2">{selectedMonitor.name}</Text>
+                      </Box>
+
+                      <Box>
+                        <Text size="2" weight="bold" color="gray">
+                          {t("monitors.table.url")}
+                        </Text>
+                        <Text size="2" style={{ wordBreak: "break-all" }}>
+                          {selectedMonitor.url}
+                        </Text>
+                      </Box>
+
+                      <Box>
+                        <Text size="2" weight="bold" color="gray">
+                          {t("monitors.table.status")}
+                        </Text>
+                        <Flex align="center" gap="2" mt="1">
+                          <StatusIcon status={selectedMonitor.status} />
+                          <Badge color={statusColors[selectedMonitor.status]}>
+                            {selectedMonitor.status === "up"
+                              ? t("monitors.status.up")
+                              : selectedMonitor.status === "down"
+                              ? t("monitors.status.down")
+                              : t("monitor.status.pending")}
+                          </Badge>
+                        </Flex>
+                      </Box>
+
+                      <Box>
+                        <Text size="2" weight="bold" color="gray">
+                          {t("monitors.table.responseTime")}
+                        </Text>
+                        <Text size="2">
+                          {selectedMonitor.response_time
+                            ? `${selectedMonitor.response_time}ms`
+                            : "-"}
+                        </Text>
+                      </Box>
+
+                      {selectedMonitor.last_check && (
+                        <Box>
+                          <Text size="2" weight="bold" color="gray">
+                            最后检查时间
+                          </Text>
+                          <Text size="2">
+                            {new Date(selectedMonitor.last_check).toLocaleString()}
+                          </Text>
+                        </Box>
+                      )}
+                    </Flex>
+                  </Box>
+                </Card>
               </Box>
-            ))}
-          </Grid>
-        )}
-      </Container>
+            ) : (
+              <Flex 
+                align="center" 
+                justify="center" 
+                style={{ height: "100%", padding: "24px" }}
+              >
+                <Text color="gray">{t("monitors.selectOne")}</Text>
+              </Flex>
+            )}
+          </Box>
+        </Box>
+      )}
 
       {/* 删除确认对话框 */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -373,7 +429,7 @@ const MonitorsList = () => {
           </Flex>
         </DialogContent>
       </Dialog>
-    </Container>
+    </Box>
   );
 };
 

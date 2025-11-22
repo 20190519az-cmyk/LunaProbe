@@ -584,7 +584,11 @@ const zhCN = {
     "notifications.templates.updateSuccess": "模板更新成功。",
     "notifications.templates.deleteConfirmTitle": "确认删除",
     "notifications.templates.deleteConfirmMessage": "你确定要删除这个模板吗？",
-    "notifications.templates.deleteSuccess": "模板删除成功。"
+    "notifications.templates.deleteSuccess": "模板删除成功。",
+    
+    // 监控详情页面新增翻译
+    "monitors.details": "监控详情",
+    "monitors.selectOne": "请选择一个监控项查看详情"
   },
 };
 
