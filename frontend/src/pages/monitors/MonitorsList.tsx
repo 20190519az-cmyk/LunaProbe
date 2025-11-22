@@ -338,7 +338,7 @@ const MonitorsList = () => {
           {/* 右侧详情区域 */}
           <Box style={{ flex: 1, overflowY: "auto", backgroundColor: "var(--gray-a1)" }}>
             {selectedMonitor ? (
-              <Box style={{ padding: "16px" }}>
+              <Box style={{ padding: "16px", paddingBottom: "80px" }}>
                 {/* 移动端菜单按钮 */}
                 <Card className="lg:hidden" style={{ marginBottom: "16px", padding: "12px" }}>
                   <Flex align="center" gap="2">
@@ -397,16 +397,16 @@ const MonitorsList = () => {
                   <Box p="4">
                     <Heading size="4" mb="4">{t("monitors.details")}</Heading>
                     
-                    <Flex direction="column" gap="3">
+                    <Flex direction="column" gap="4">
                       <Box>
-                        <Text size="2" weight="bold" color="gray">
+                        <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
                           {t("monitors.table.name")}
                         </Text>
                         <Text size="2">{selectedMonitor.name}</Text>
                       </Box>
 
                       <Box>
-                        <Text size="2" weight="bold" color="gray">
+                        <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
                           {t("monitors.table.url")}
                         </Text>
                         <Text size="2" style={{ wordBreak: "break-all" }}>
@@ -415,10 +415,10 @@ const MonitorsList = () => {
                       </Box>
 
                       <Box>
-                        <Text size="2" weight="bold" color="gray">
+                        <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
                           {t("monitors.table.status")}
                         </Text>
-                        <Flex align="center" gap="2" mt="1">
+                        <Flex align="center" gap="2">
                           <StatusIcon status={selectedMonitor.status} />
                           <Badge color={statusColors[selectedMonitor.status]}>
                             {selectedMonitor.status === "up"
@@ -431,7 +431,7 @@ const MonitorsList = () => {
                       </Box>
 
                       <Box>
-                        <Text size="2" weight="bold" color="gray">
+                        <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
                           {t("monitors.table.responseTime")}
                         </Text>
                         <Text size="2">
@@ -443,7 +443,7 @@ const MonitorsList = () => {
 
                       {selectedMonitor.last_checked && (
                         <Box>
-                          <Text size="2" weight="bold" color="gray">
+                          <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
                             最后检查时间
                           </Text>
                           <Text size="2">
