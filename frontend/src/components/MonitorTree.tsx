@@ -29,7 +29,8 @@ const buildTree = (monitors: MonitorWithDailyStatsAndStatusHistory[]): TreeNode 
   };
 
   monitors.forEach((monitor) => {
-    const parts = monitor.name.split("/").filter(part => part.trim() !== "");
+    // 分割并清理每个部分（trim 去除空格）
+    const parts = monitor.name.split("/").map(part => part.trim()).filter(part => part !== "");
     
     if (parts.length === 1) {
       // 没有目录层级，直接放在根节点
@@ -51,7 +52,7 @@ const buildTree = (monitors: MonitorWithDailyStatsAndStatusHistory[]): TreeNode 
             path,
             children: [],
             monitors: [],
-            isExpanded: false,
+            isExpanded: true, // 默认展开
           };
           currentNode.children.push(childNode);
         }
@@ -90,7 +91,12 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
 };
 
 const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTreeProps) => {
-  const [tree, setTree] = useState(() => buildTree(monitors));
+  const [tree, setTree] = useState(() => {
+    console.log("MonitorTree: 构建树形结构，监控数据:", monitors);
+    const builtTree = buildTree(monitors);
+    console.log("MonitorTree: 构建的树形结构:", builtTree);
+    return builtTree;
+  });
 
   // 切换节点展开/折叠状态
   const toggleNode = (path: string) => {
