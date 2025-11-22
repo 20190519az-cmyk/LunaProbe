@@ -557,7 +557,7 @@ const enUS = {
     "register.error.tryAgain": "Registration failed, please try again later",
 
     // Footer
-    "footer.copyright": "© {year} XUGOU. All rights reserved.",
+    "footer.copyright": "© {year} SanyueQi. All rights reserved.",
     "footer.blog": "Blog",
     "footer.youtube": "YouTube Channel",
     "footer.tempMail": "24-hour Temporary Email",

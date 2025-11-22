@@ -26,6 +26,8 @@ import {
   CrossCircledIcon,
   QuestionMarkCircledIcon,
   ReloadIcon,
+  HamburgerMenuIcon,
+  Cross2Icon,
 } from "@radix-ui/react-icons";
 import {
   getAllMonitors,
@@ -263,7 +265,29 @@ const MonitorsList = () => {
             />
           )}
 
-          {/* 左侧目录树 - 桌面端始终显示,移动端可切换 */}
+          {/* 左侧目录树 */}
+          <Box
+            style={{
+              width: "100%",
+              maxWidth: "320px",
+              borderRight: "1px solid var(--gray-a5)",
+              backgroundColor: "var(--color-background)",
+              overflowY: "auto",
+            }}
+            className="hidden lg:block lg:relative"
+          >
+            <Box style={{ padding: "16px" }}>
+              <MonitorTree
+                monitors={monitors}
+                selectedMonitor={selectedMonitor}
+                onSelectMonitor={(monitor) => {
+                  setSelectedMonitor(monitor);
+                }}
+              />
+            </Box>
+          </Box>
+
+          {/* 移动端侧边栏 */}
           <Box
             style={{
               width: "100%",
@@ -272,14 +296,33 @@ const MonitorsList = () => {
               backgroundColor: "var(--color-background)",
               overflowY: "auto",
               position: "fixed",
-              top: "73px",
+              top: 0,
               left: sidebarOpen ? 0 : "-100%",
               bottom: 0,
               zIndex: 10,
               transition: "left 0.3s ease-in-out",
             }}
-            className="lg:relative lg:top-0 lg:left-0"
+            className="lg:hidden"
           >
+            {/* 移动端侧边栏头部 */}
+            <Box style={{ 
+              padding: "16px", 
+              borderBottom: "1px solid var(--gray-a5)",
+              position: "sticky",
+              top: 0,
+              backgroundColor: "var(--color-background)",
+              zIndex: 1,
+            }}>
+              <Flex justify="between" align="center">
+                <Heading size="4">监控目录</Heading>
+                <IconButton
+                  variant="ghost"
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  <Cross2Icon />
+                </IconButton>
+              </Flex>
+            </Box>
             <Box style={{ padding: "16px" }}>
               <MonitorTree
                 monitors={monitors}
@@ -295,16 +338,27 @@ const MonitorsList = () => {
           {/* 右侧详情区域 */}
           <Box style={{ flex: 1, overflowY: "auto", backgroundColor: "var(--gray-a1)" }}>
             {selectedMonitor ? (
-              <Box style={{ padding: "24px" }}>
+              <Box style={{ padding: "16px" }}>
                 {/* 移动端菜单按钮 */}
-                <Box className="lg:hidden mb-4">
-                  <Button
-                    variant="outline"
-                    onClick={() => setSidebarOpen(!sidebarOpen)}
-                    style={{ display: "flex", alignItems: "center", gap: "8px" }}
-                  >
-                    <Text>{selectedMonitor.name.split("/").pop()}</Text>
-                  </Button>
+                <Card className="lg:hidden" style={{ marginBottom: "16px", padding: "12px" }}>
+                  <Flex align="center" gap="2">
+                    <IconButton
+                      variant="soft"
+                      onClick={() => setSidebarOpen(!sidebarOpen)}
+                    >
+                      <HamburgerMenuIcon />
+                    </IconButton>
+                    <Box style={{ flex: 1 }}>
+                      <Text size="2" weight="bold">
+                        {selectedMonitor.name}
+                      </Text>
+                    </Box>
+                  </Flex>
+                </Card>
+
+                {/* 桌面端标题 */}
+                <Box className="hidden lg:block" style={{ marginBottom: "16px" }}>
+                  <Heading size="5">{selectedMonitor.name}</Heading>
                 </Box>
 
                 {/* 监控卡片 */}
