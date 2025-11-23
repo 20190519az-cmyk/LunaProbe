@@ -244,7 +244,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                     !monitor.active
                       ? "var(--orange-9)"
                       : monitor.is_retrying
-                        ? "var(--blue-9)"
+                        ? "var(--yellow-9)"
                         : monitor.status === "up" 
                           ? "var(--green-9)" 
                           : monitor.status === "down"
@@ -261,7 +261,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                   暂停
                 </Badge>
               ) : monitor.is_retrying ? (
-                <Badge color="blue" style={{ fontSize: "10px" }}>
+                <Badge color="yellow" style={{ fontSize: "10px" }}>
                   重试中
                 </Badge>
               ) : monitor.response_time ? (

@@ -47,7 +47,7 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     up: "green",
     down: "red",
     pending: "amber",
-    retrying: "blue",
+    retrying: "yellow",
   };
 
   // 状态文本映射
