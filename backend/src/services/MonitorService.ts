@@ -69,13 +69,11 @@ async function performSingleCheck(monitor: models.Monitor) {
 }
 
 export async function checkMonitor(monitor: models.Monitor) {
-  let retryingSet = false;
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
     // 设置重试标记
     await repositories.setMonitorRetrying(monitor.id, true);
-    retryingSet = true;
 
     // 记录监控之前的状态
     const previousStatus = monitor.status;
@@ -192,13 +190,11 @@ export async function checkMonitor(monitor: models.Monitor) {
     };
   } finally {
     // 无论成功还是失败，都要清除重试标记
-    if (retryingSet) {
-      try {
-        await repositories.setMonitorRetrying(monitor.id, false);
-        console.log(`已清除监控 ${monitor.name} 的重试标记`);
-      } catch (finallyError) {
-        console.error(`清除重试标记失败 (${monitor.name}):`, finallyError);
-      }
+    try {
+      await repositories.setMonitorRetrying(monitor.id, false);
+      console.log(`已清除监控 ${monitor.name} 的重试标记`);
+    } catch (finallyError) {
+      console.error(`清除重试标记失败 (${monitor.name}):`, finallyError);
     }
   }
 }
@@ -304,6 +300,7 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
       updateData.response_time = data.responseTime;
     if (data.lastChecked !== undefined)
       updateData.last_checked = data.lastChecked;
+    updateData.is_retrying = 0; // 更新时重置重试标记
 
     // 执行更新
     const updatedMonitor = await repositories.updateMonitorConfig(
