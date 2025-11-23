@@ -274,7 +274,7 @@ export async function createMonitor(data: any, userId: number) {
   }
 }
 
-export async function updateMonitor(id: number, data: any, userId: number, userRole: string) {
+export async function updateMonitor(id: number, data: any, userId: number, userRole: string, ctx?: any) {
   try {
     // 检查监控是否存在并验证权限
     const monitor = await repositories.getMonitorById(id, userId, userRole);
@@ -314,10 +314,12 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
     // 如果是从暂停状态恢复，立即执行一次检查（异步非阻塞）
     if (isResuming) {
       console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，异步启动检查...`);
-      // 异步执行检查，不阻塞响应
-      checkMonitor(updatedMonitor as models.Monitor).catch(error => {
-        console.error(`恢复监控后检查出错 (${monitor.name}):`, error);
-      });
+      const checkTask = checkMonitorAsync(updatedMonitor as models.Monitor, userId);
+      if (ctx?.waitUntil) {
+        ctx.waitUntil(checkTask);
+      } else {
+        checkTask.catch(error => console.error(`恢复监控后检查出错 (${monitor.name}):`, error));
+      }
     }
 
     if (typeof updatedMonitor === "object" && "message" in updatedMonitor) {
@@ -425,7 +427,7 @@ export async function getAllMonitorStatusHistory(userId: number) {
   };
 }
 
-export async function manualCheckMonitor(id: number, userId: number, userRole: string) {
+export async function manualCheckMonitor(id: number, userId: number, userRole: string, ctx?: any) {
   try {
     // 检查监控是否存在并验证权限
     const monitor = await repositories.getMonitorById(id, userId, userRole);
@@ -435,9 +437,12 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
     }
 
     // 异步执行检查，不阻塞响应
-    checkMonitorAsync(monitor, userId).catch(error => {
-      console.error(`异步检查监控出错 (${monitor.name}):`, error);
-    });
+    const checkTask = checkMonitorAsync(monitor, userId);
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(checkTask);
+    } else {
+      checkTask.catch(error => console.error(`异步检查监控出错 (${monitor.name}):`, error));
+    }
 
     return {
       success: true,

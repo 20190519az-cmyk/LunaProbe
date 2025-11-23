@@ -91,7 +91,7 @@ monitors.put("/:id", async (c) => {
   const payload = c.get("jwtPayload"); // 获取用户信息
 
   // 调用服务层更新监控，并传入用户信息以进行权限验证
-  const result = await MonitorService.updateMonitor(id, data, payload.id, payload.role);
+  const result = await MonitorService.updateMonitor(id, data, payload.id, payload.role, c.executionCtx);
 
   return c.json(
     {
@@ -163,7 +163,7 @@ monitors.post("/:id/check", async (c) => {
   const payload = c.get("jwtPayload");
 
   // 调用服务层手动检查监控，并传入用户信息以进行权限验证
-  const result = await MonitorService.manualCheckMonitor(id, payload.id, payload.role);
+  const result = await MonitorService.manualCheckMonitor(id, payload.id, payload.role, c.executionCtx);
 
   return c.json(
     {

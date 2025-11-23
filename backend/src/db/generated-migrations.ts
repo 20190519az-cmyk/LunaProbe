@@ -233,5 +233,9 @@ CREATE INDEX IF NOT EXISTS \`monitor_status_history_24h_monitor_timestamp_idx\` 
 	\`key\` text PRIMARY KEY NOT NULL,
 	\`value\` text
 );`
+  },
+  {
+    name: "0005_add_is_retrying.sql",
+    sql: `ALTER TABLE monitors ADD COLUMN is_retrying INTEGER DEFAULT 0;`
   }
 ];
