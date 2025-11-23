@@ -139,6 +139,8 @@ const enUS = {
     "monitors.viewDetails": "View Details",
     "monitors.edit": "Edit Monitor",
     "monitors.delete": "Delete Monitor",
+    "monitors.pause": "Pause Monitor",
+    "monitors.resume": "Resume Monitor",
 
     // Monitor details
     "monitor.details": "Monitor Details",

@@ -270,6 +270,9 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
     // 准备更新数据
     const updateData: Partial<models.Monitor> = {};
 
+    // 检查是否是从暂停状态恢复
+    const isResuming = (data.active === true || data.active === 1) && (monitor.active === 0 || monitor.active === false);
+
     if (data.name !== undefined) updateData.name = data.name;
     if (data.url !== undefined) updateData.url = data.url;
     if (data.method !== undefined) updateData.method = data.method;
@@ -291,6 +294,14 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
       id,
       updateData
     );
+
+    // 如果是从暂停状态恢复，立即执行一次检查
+    if (isResuming) {
+      console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，立即执行检查...`);
+      // 异步执行检查，不阻塞响应，或者如果需要立即更新状态，可以await
+      // 这里选择 await 以确保状态更新
+      await checkMonitor(updatedMonitor as models.Monitor);
+    }
 
     if (typeof updatedMonitor === "object" && "message" in updatedMonitor) {
       return {

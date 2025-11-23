@@ -81,6 +81,7 @@ export interface UpdateMonitorRequest {
   expected_status?: number;
   interval?: number;
   timeout?: number;
+  active?: boolean | number;
 }
 
 // 新增每日统计数据类型

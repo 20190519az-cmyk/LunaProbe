@@ -139,6 +139,8 @@ const zhCN = {
     "monitors.viewDetails": "查看详情",
     "monitors.edit": "编辑监控",
     "monitors.delete": "删除监控",
+    "monitors.pause": "暂停监控",
+    "monitors.resume": "恢复监控",
 
     // 监控详情
     "monitor.details": "监控详情",

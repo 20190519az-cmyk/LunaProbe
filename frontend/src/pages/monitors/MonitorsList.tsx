@@ -28,10 +28,13 @@ import {
   ReloadIcon,
   HamburgerMenuIcon,
   Cross2Icon,
+  PlayIcon,
+  PauseIcon,
 } from "@radix-ui/react-icons";
 import {
   getAllMonitors,
   deleteMonitor,
+  updateMonitor,
   getAllDailyStats,
   getAllMonitorHistory,
 } from "../../api/monitors";
@@ -140,6 +143,39 @@ const MonitorsList = () => {
         setSelectedMonitorId(null);
         setLoading(false);
       }
+    }
+  };
+
+  // 切换监控激活状态
+  const handleToggleActive = async (monitor: MonitorWithDailyStatsAndStatusHistory) => {
+    try {
+      // 乐观更新：先更新UI，再发送请求
+      // 但因为后端有"立即检查"的逻辑，可能会更新状态，所以最好还是等待响应
+      // 不过为了响应速度，我们可以先切换active状态
+      
+      const newActiveState = !monitor.active;
+      
+      // 发送请求
+      const response = await updateMonitor(monitor.id, { active: newActiveState });
+      
+      if (response.success && response.monitor) {
+        // 更新本地状态
+        // 注意：如果后端进行了立即检查，response.monitor 中可能包含新的 status
+        const updatedMonitor = {
+          ...monitor,
+          ...response.monitor,
+          // 确保保留原有的统计数据，因为 updateMonitor 返回的可能不包含这些
+          dailyStats: monitor.dailyStats,
+          history: monitor.history
+        };
+        
+        setMonitors(monitors.map(m => m.id === monitor.id ? updatedMonitor : m));
+        if (selectedMonitor?.id === monitor.id) {
+          setSelectedMonitor(updatedMonitor);
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling monitor status:", error);
     }
   };
 
@@ -375,6 +411,16 @@ const MonitorsList = () => {
                   >
                     {t("monitors.viewDetails")}
                   </Button>
+                  
+                  <IconButton
+                    variant="outline"
+                    onClick={() => handleToggleActive(selectedMonitor)}
+                    title={selectedMonitor.active ? t("monitors.pause") : t("monitors.resume")}
+                    color={selectedMonitor.active ? "orange" : "green"}
+                  >
+                    {selectedMonitor.active ? <PauseIcon /> : <PlayIcon />}
+                  </IconButton>
+
                   <IconButton
                     variant="outline"
                     onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}`)}

@@ -20,6 +20,9 @@ export async function getMonitorsToCheck() {
   // 在JavaScript中进行日期计算筛选
   const now = new Date().getTime();
   const monitorsToCheck = allmonitors.filter((monitor: Monitor) => {
+    // 如果监控未激活，则跳过
+    if (!monitor.active) return false;
+
     if (!monitor.last_checked) return true; // 如果没有检查过，需要检查
 
     const lastCheckedTime = new Date(monitor.last_checked).getTime();
