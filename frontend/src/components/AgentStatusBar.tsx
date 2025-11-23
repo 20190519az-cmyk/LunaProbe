@@ -76,7 +76,11 @@ const MetricCard = ({
   <div className="flex flex-col space-y-1 min-w-[80px] flex-1">
     <span className="text-xs text-gray-500 dark:text-gray-400">{label}</span>
     <span className="text-base font-semibold">{value}</span>
-    {subValue && <span className="text-xs text-gray-500">{subValue}</span>}
+    {subValue && (
+      <span className="text-xs text-gray-500 truncate" title={subValue}>
+        {subValue}
+      </span>
+    )}
     {percent !== undefined && color && (
       <ProgressBar percent={percent} color={color} />
     )}

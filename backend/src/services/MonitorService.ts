@@ -108,8 +108,8 @@ export async function checkMonitor(monitor: models.Monitor) {
           // 状态码不符合预期
           console.log(`监控 ${monitor.name} - 尝试 ${attempt} 状态码不符: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(expectedStatus)}`);
           if (attempt < maxRetries) {
-            // 等待1秒后重试
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // 等待30秒后重试
+            await new Promise(resolve => setTimeout(resolve, 30000));
           }
         }
       } else {
@@ -447,7 +447,7 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
             name: monitor.name,
             status: result.status,
             previous_status: result.previous_status || "未知",
-            time: new Date().toLocaleString("zh-CN"),
+            time: new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }),
             response_time: `${result.responseTime}ms`,
             url: monitor.url,
             status_code: result.statusCode

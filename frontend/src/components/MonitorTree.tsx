@@ -77,6 +77,18 @@ const buildTree = (
     }
   });
 
+  // 递归排序所有节点的子节点和监控项
+  const sortNode = (node: TreeNode) => {
+    // 按字典序排序子目录
+    node.children.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    // 按字典序排序监控项
+    node.monitors.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    // 递归排序子节点
+    node.children.forEach(sortNode);
+  };
+  
+  sortNode(root);
+
   return root;
 };
 

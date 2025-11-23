@@ -120,7 +120,7 @@ async function handleMonitorNotification(
       name: monitor.name,
       status: checkResult.status,
       previous_status: checkResult.previous_status || "未知",
-      time: new Date().toLocaleString("zh-CN"),
+      time: new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" }),
       url: monitor.url,
       response_time: `${checkResult.responseTime}ms`,
       status_code: checkResult.statusCode
