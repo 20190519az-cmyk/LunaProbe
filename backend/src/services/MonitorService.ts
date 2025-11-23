@@ -72,9 +72,6 @@ export async function checkMonitor(monitor: models.Monitor) {
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
-    // 设置重试标记
-    await repositories.setMonitorRetrying(monitor.id, true);
-
     // 记录监控之前的状态
     const previousStatus = monitor.status;
 
@@ -85,6 +82,11 @@ export async function checkMonitor(monitor: models.Monitor) {
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       console.log(`监控 ${monitor.name} - 尝试 ${attempt}/${maxRetries}`);
+
+      if (attempt === 2) {
+        // 设置重试标记
+        await repositories.setMonitorRetrying(monitor.id, true);
+      }
       
       lastCheckResult = await performSingleCheck(monitor);
 
@@ -431,6 +433,15 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
 
     if (!monitor) {
       return { success: false, message: "监控不存在或无权访问", status: 404 };
+    }
+
+    // 检查监控是否正在重试中
+    if (monitor.is_retrying) {
+      return {
+        success: false,
+        message: "监控正在检查中，请稍后再试",
+        status: 409,
+      };
     }
 
     // 异步执行检查，不阻塞响应
