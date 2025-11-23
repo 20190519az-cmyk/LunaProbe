@@ -262,7 +262,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                 </Badge>
               ) : monitor.is_retrying ? (
                 <Badge color="yellow" style={{ fontSize: "10px" }}>
-                  重试中
+                  检测中
                 </Badge>
               ) : monitor.response_time ? (
                 <Text size="1" color="gray">

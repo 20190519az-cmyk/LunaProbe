@@ -72,6 +72,9 @@ export async function checkMonitor(monitor: models.Monitor) {
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
+    // 设置重试标记
+    await repositories.setMonitorRetrying(monitor.id, true);
+
     // 记录监控之前的状态
     const previousStatus = monitor.status;
 
@@ -82,11 +85,6 @@ export async function checkMonitor(monitor: models.Monitor) {
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       console.log(`监控 ${monitor.name} - 尝试 ${attempt}/${maxRetries}`);
-
-      if (attempt === 2) {
-        // 设置重试标记
-        await repositories.setMonitorRetrying(monitor.id, true);
-      }
       
       lastCheckResult = await performSingleCheck(monitor);
 
