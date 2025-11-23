@@ -18,6 +18,8 @@ import {
   DialogTitle,
 } from "@/components/ui";
 
+import LoadingSpinner from "../../components/LoadingSpinner";
+
 import {
   PlusIcon,
   Pencil1Icon,
@@ -321,8 +323,9 @@ const MonitorsList = () => {
   if (loading) {
     return (
       <Box style={{ padding: "24px" }}>
-        <Flex justify="center" align="center" style={{ minHeight: "400px" }}>
-          <Text>{t("common.loading")}</Text>
+        <Flex justify="center" align="center" style={{ minHeight: "400px" }} direction="column" gap="3">
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
         </Flex>
       </Box>
     );

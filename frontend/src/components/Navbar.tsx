@@ -77,14 +77,13 @@ const Navbar = () => {
                   <Box className="lg:hidden">
                     <DropdownMenu>
                       <DropdownMenuTrigger>
-                        <Flex className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" style={{ cursor: "pointer" }}>
+                        <Flex className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
                           <HamburgerMenuIcon width="20" height="20" />
                         </Flex>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         <DropdownMenuItem
                           onClick={() => navigate("/dashboard")}
-                          style={{ cursor: "pointer" }}
                         >
                           <Flex gap="2" align="center">
                             <DashboardIcon width="14" height="14" />
@@ -93,7 +92,7 @@ const Navbar = () => {
                             </Text>
                           </Flex>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/monitors")} style={{ cursor: "pointer" }}>
+                        <DropdownMenuItem onClick={() => navigate("/monitors")}>
                           <Flex gap="2" align="center">
                             <ActivityLogIcon width="14" height="14" />
                             <Text className="pl-2" size="2">
@@ -101,7 +100,7 @@ const Navbar = () => {
                             </Text>
                           </Flex>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/agents")} style={{ cursor: "pointer" }}>
+                        <DropdownMenuItem onClick={() => navigate("/agents")}>
                           <Flex gap="2" align="center">
                             <CubeIcon width="14" height="14" />
                             <Text className="pl-2" size="2">
@@ -111,7 +110,6 @@ const Navbar = () => {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => navigate("/status/config")}
-                          style={{ cursor: "pointer" }}
                         >
                           <Flex gap="2" align="center">
                             <PieChartIcon width="14" height="14" />
@@ -122,7 +120,6 @@ const Navbar = () => {
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => navigate("/notifications")}
-                          style={{ cursor: "pointer" }}
                         >
                           <Flex gap="2" align="center">
                             <BellIcon width="14" height="14" />
@@ -131,7 +128,7 @@ const Navbar = () => {
                             </Text>
                           </Flex>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={promptPWAInstall} style={{ cursor: "pointer" }}>
+                        <DropdownMenuItem onClick={promptPWAInstall}>
                           <Flex gap="2" align="center">
                             <DownloadIcon width="14" height="14" />
                             <Text className="pl-2" size="2">
@@ -176,7 +173,6 @@ const Navbar = () => {
                       className={`nav-link ${
                         isActive("/dashboard") ? "active" : ""
                       }`}
-                      style={{ cursor: "pointer" }}
                     >
                       <Button variant="ghost">
                         <DashboardIcon width="14" height="14" />
@@ -191,7 +187,6 @@ const Navbar = () => {
                       className={`nav-link ${
                         isActive("/monitors") ? "active" : ""
                       }`}
-                      style={{ cursor: "pointer" }}
                     >
                       <Button variant="ghost">
                         <ActivityLogIcon width="14" height="14" />
@@ -206,7 +201,6 @@ const Navbar = () => {
                       className={`nav-link ${
                         isActive("/agents") ? "active" : ""
                       }`}
-                      style={{ cursor: "pointer" }}
                     >
                       <Button variant="ghost">
                         <CubeIcon width="14" height="14" />
@@ -221,7 +215,6 @@ const Navbar = () => {
                       className={`nav-link ${
                         isActive("/status/config") ? "active" : ""
                       }`}
-                      style={{ cursor: "pointer" }}
                     >
                       <Button variant="ghost">
                         <PieChartIcon width="14" height="14" />
@@ -236,7 +229,6 @@ const Navbar = () => {
                       className={`nav-link ${
                         isActive("/notifications") ? "active" : ""
                       }`}
-                      style={{ cursor: "pointer" }}
                     >
                       <Button variant="ghost">
                         <BellIcon width="14" height="14" />
@@ -246,7 +238,7 @@ const Navbar = () => {
                       </Button>
                     </Link>
 
-                    <Button onClick={promptPWAInstall} variant="ghost" style={{ cursor: "pointer" }}>
+                    <Button onClick={promptPWAInstall} variant="ghost">
                       <Flex gap="1" align="center">
                         <DownloadIcon width="14" height="14" />
                         <Text className="pl-2" size="2">
@@ -272,7 +264,6 @@ const Navbar = () => {
                         align="center"
                         gap="1"
                         className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        style={{ cursor: "pointer" }}
                       >
                         <Avatar className="border">
                           <AvatarImage
@@ -308,7 +299,7 @@ const Navbar = () => {
                       <DropdownMenuSeparator />
 
                       {user?.role === "admin" && (
-                        <DropdownMenuItem onClick={() => navigate("/users")} style={{ cursor: "pointer" }}>
+                        <DropdownMenuItem onClick={() => navigate("/users")}>
                           <Flex gap="2" align="center">
                             <UserIcon width="14" height="14" />
                             <Text size="2">{t("navbar.userManagement")}</Text>
@@ -316,7 +307,7 @@ const Navbar = () => {
                         </DropdownMenuItem>
                       )}
 
-                      <DropdownMenuItem onClick={() => navigate("/profile")} style={{ cursor: "pointer" }}>
+                      <DropdownMenuItem onClick={() => navigate("/profile")}>
                         <Flex gap="2" align="center">
                           <PersonIcon width="14" height="14" />
                           <Text size="2">{t("navbar.profile")}</Text>
@@ -325,7 +316,7 @@ const Navbar = () => {
 
                       <DropdownMenuSeparator />
 
-                      <DropdownMenuItem color="red" onClick={handleLogout} style={{ cursor: "pointer" }}>
+                      <DropdownMenuItem color="red" onClick={handleLogout}>
                         <Flex gap="2" align="center">
                           <ExitIcon width="14" height="14" />
                           <Text size="2">{t("navbar.logout")}</Text>
@@ -341,7 +332,7 @@ const Navbar = () => {
 
                   <Separator orientation="vertical" className="!h-6" />
 
-                  <Button variant="ghost" onClick={() => navigate("/login")} style={{ cursor: "pointer" }}>
+                  <Button variant="ghost" onClick={() => navigate("/login")}>
                     {t("navbar.login")}
                   </Button>
                 </Flex>
