@@ -72,6 +72,9 @@ export async function checkMonitor(monitor: models.Monitor) {
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
+    // 设置重试标记
+    await repositories.setMonitorRetrying(monitor.id, true);
+
     // 记录监控之前的状态
     const previousStatus = monitor.status;
 
@@ -116,8 +119,8 @@ export async function checkMonitor(monitor: models.Monitor) {
         // 请求失败（网络错误、超时等）
         console.error(`监控 ${monitor.name} - 尝试 ${attempt} 失败: ${lastCheckResult.error}`);
         if (attempt < maxRetries) {
-          // 等待1秒后重试
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          // 等待30秒后重试
+          await new Promise(resolve => setTimeout(resolve, 30000));
         }
       }
     }
@@ -166,6 +169,9 @@ export async function checkMonitor(monitor: models.Monitor) {
       lastCheckResult?.responseTime || 0
     );
 
+    // 清除重试标记
+    await repositories.setMonitorRetrying(monitor.id, false);
+
     return {
       success: finalStatus === "up",
       status: finalStatus,
@@ -176,6 +182,10 @@ export async function checkMonitor(monitor: models.Monitor) {
     };
   } catch (error) {
     console.error(`检查监控出错 (${monitor.name}):`, error);
+    
+    // 发生错误时也要清除重试标记
+    await repositories.setMonitorRetrying(monitor.id, false);
+    
     return {
       success: false,
       status: "error",

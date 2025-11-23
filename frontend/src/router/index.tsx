@@ -54,7 +54,7 @@ const protectedRoutes: RouteObject[] = [
   {
     path: "/dashboard",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <Dashboard />
       </Suspense>
     ),
@@ -66,7 +66,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <AgentsList />
           </Suspense>
         ),
@@ -74,7 +74,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: ":id",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <AgentDetail />
           </Suspense>
         ),
@@ -82,7 +82,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "create",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <CreateAgent />
           </Suspense>
         ),
@@ -90,7 +90,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "edit/:id",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <EditAgent />
           </Suspense>
         ),
@@ -104,7 +104,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "public/:userId",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <StatusPage />
           </Suspense>
         ),
@@ -112,7 +112,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "config",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <StatusPageConfig />
           </Suspense>
         ),
@@ -126,7 +126,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <MonitorsList />
           </Suspense>
         ),
@@ -134,7 +134,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: ":id",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <MonitorDetail />
           </Suspense>
         ),
@@ -142,7 +142,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "create",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <CreateMonitor />
           </Suspense>
         ),
@@ -150,7 +150,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "edit/:id",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <EditMonitor />
           </Suspense>
         ),
@@ -161,7 +161,7 @@ const protectedRoutes: RouteObject[] = [
   {
     path: "/notifications",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <NotificationsConfig />
       </Suspense>
     ),
@@ -173,7 +173,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <UsersList />
           </Suspense>
         ),
@@ -181,7 +181,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: "create",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <CreateUser />
           </Suspense>
         ),
@@ -189,7 +189,7 @@ const protectedRoutes: RouteObject[] = [
       {
         path: ":id",
         element: (
-          <Suspense fallback={<div>加载中...</div>}>
+          <Suspense>
             <EditUser />
           </Suspense>
         ),
@@ -201,7 +201,7 @@ const protectedRoutes: RouteObject[] = [
   {
     path: "/profile",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <UserProfile />
       </Suspense>
     ),
@@ -213,7 +213,7 @@ const publicRoutes: RouteObject[] = [
   {
     path: "/",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <Dashboard />
       </Suspense>
     ),
@@ -221,7 +221,7 @@ const publicRoutes: RouteObject[] = [
   {
     path: "/login",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <Login />
       </Suspense>
     ),
@@ -229,7 +229,7 @@ const publicRoutes: RouteObject[] = [
   {
     path: "/register",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <Register />
       </Suspense>
     ),
@@ -237,7 +237,7 @@ const publicRoutes: RouteObject[] = [
   {
     path: "*",
     element: (
-      <Suspense fallback={<div>加载中...</div>}>
+      <Suspense>
         <NotFound />
       </Suspense>
     ),

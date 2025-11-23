@@ -243,11 +243,13 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                   backgroundColor: 
                     !monitor.active
                       ? "var(--orange-9)"
-                      : monitor.status === "up" 
-                        ? "var(--green-9)" 
-                        : monitor.status === "down"
-                        ? "var(--red-9)"
-                        : "var(--gray-9)",
+                      : monitor.is_retrying
+                        ? "var(--blue-9)"
+                        : monitor.status === "up" 
+                          ? "var(--green-9)" 
+                          : monitor.status === "down"
+                          ? "var(--red-9)"
+                          : "var(--gray-9)",
                   marginRight: "8px",
                 }}
               />
@@ -257,6 +259,10 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
               {!monitor.active ? (
                 <Badge color="amber" style={{ fontSize: "10px" }}>
                   暂停
+                </Badge>
+              ) : monitor.is_retrying ? (
+                <Badge color="blue" style={{ fontSize: "10px" }}>
+                  重试中
                 </Badge>
               ) : monitor.response_time ? (
                 <Text size="1" color="gray">

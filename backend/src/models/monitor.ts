@@ -14,6 +14,7 @@ export interface Monitor {
   status: string;
   response_time: number;
   last_checked: string;
+  is_retrying: number; // 是否正在重试，0=否，1=是
   created_at: string;
   updated_at: string;
 }

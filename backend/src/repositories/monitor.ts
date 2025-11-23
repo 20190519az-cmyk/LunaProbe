@@ -23,6 +23,9 @@ export async function getMonitorsToCheck() {
     // 如果监控未激活，则跳过
     if (!monitor.active) return false;
 
+    // 如果正在重试，则跳过
+    if (monitor.is_retrying) return false;
+
     if (!monitor.last_checked) return true; // 如果没有检查过，需要检查
 
     const lastCheckedTime = new Date(monitor.last_checked).getTime();
@@ -163,6 +166,16 @@ export async function updateMonitorStatus(
     .where(eq(monitors.id, monitorId));
 }
 
+// 设置监控正在重试标记
+export async function setMonitorRetrying(monitorId: number, isRetrying: boolean) {
+  await db
+    .update(monitors)
+    .set({
+      is_retrying: isRetrying ? 1 : 0,
+    })
+    .where(eq(monitors.id, monitorId));
+}
+
 // 创建新监控
 export async function createMonitor(
   name: string,
@@ -193,6 +206,7 @@ export async function createMonitor(
       status: "pending",
       response_time: 0,
       last_checked: null,
+      is_retrying: 0,
       created_at: now,
       updated_at: now,
     })

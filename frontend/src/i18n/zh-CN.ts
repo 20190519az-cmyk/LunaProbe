@@ -574,6 +574,7 @@ const zhCN = {
     "monitorCard.status.up": "正常",
     "monitorCard.status.down": "故障",
     "monitorCard.status.pending": "等待检查",
+    "monitorCard.status.retrying": "重试中",
     "monitorCard.responseTime": "响应时间",
     "monitorCard.unknown": "未知",
 
