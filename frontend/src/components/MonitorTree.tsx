@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Box, Flex, Text } from "@radix-ui/themes";
-import { ChevronRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
+import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { MonitorWithDailyStatsAndStatusHistory } from "../types/monitors";
 import { Badge } from "@/components/ui";
 
@@ -16,6 +16,7 @@ interface MonitorTreeProps {
   monitors: MonitorWithDailyStatsAndStatusHistory[];
   selectedMonitor: MonitorWithDailyStatsAndStatusHistory | null;
   onSelectMonitor: (monitor: MonitorWithDailyStatsAndStatusHistory) => void;
+  onShowOverview?: () => void;
 }
 
 // 构建树形结构
@@ -93,14 +94,20 @@ const buildTree = (
 };
 
 // 统计节点状态
-const getNodeStats = (node: TreeNode): { up: number; down: number; pending: number } => {
-  let stats = { up: 0, down: 0, pending: 0 };
+const getNodeStats = (node: TreeNode): { up: number; down: number; pending: number; paused: number } => {
+  let stats = { up: 0, down: 0, pending: 0, paused: 0 };
   
   // 统计当前节点的监控
   node.monitors.forEach(monitor => {
-    if (monitor.status === "up") stats.up++;
-    else if (monitor.status === "down") stats.down++;
-    else stats.pending++;
+    if (!monitor.active) {
+      stats.paused++;
+    } else if (monitor.status === "up") {
+      stats.up++;
+    } else if (monitor.status === "down") {
+      stats.down++;
+    } else {
+      stats.pending++;
+    }
   });
   
   // 递归统计子节点
@@ -109,12 +116,13 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
     stats.up += childStats.up;
     stats.down += childStats.down;
     stats.pending += childStats.pending;
+    stats.paused += childStats.paused;
   });
   
   return stats;
 };
 
-const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTreeProps) => {
+const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOverview }: MonitorTreeProps) => {
   const [tree, setTree] = useState(() => buildTree(monitors, selectedMonitor));
 
   // 当 selectedMonitor 改变时重建树
@@ -155,17 +163,17 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTree
               backgroundColor: "var(--gray-a2)",
               borderRadius: "var(--radius-2)",
               marginBottom: "2px",
+              transition: "all 0.2s ease",
             }}
             onClick={() => hasChildren && toggleNode(node.path)}
-            className="hover:bg-[var(--gray-a3)] transition-colors"
+            className="hover:bg-[var(--gray-a3)]"
           >
             {hasChildren && (
-              <Box mr="2">
-                {node.isExpanded ? (
-                  <ChevronDownIcon width="16" height="16" />
-                ) : (
-                  <ChevronRightIcon width="16" height="16" />
-                )}
+              <Box mr="2" style={{ 
+                transition: "transform 0.2s ease",
+                transform: node.isExpanded ? "rotate(0deg)" : "rotate(-90deg)"
+              }}>
+                <ChevronDownIcon width="16" height="16" />
               </Box>
             )}
             <Text weight="medium" size="2" style={{ flex: 1 }}>
@@ -182,6 +190,11 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTree
                   {stats.down}
                 </Badge>
               )}
+              {stats.paused > 0 && (
+                <Badge color="orange">
+                  {stats.paused}
+                </Badge>
+              )}
               {stats.pending > 0 && (
                 <Badge color="gray">
                   {stats.pending}
@@ -191,62 +204,121 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor }: MonitorTree
           </Flex>
         )}
 
-        {(node.name === "root" || node.isExpanded) && (
-          <>
-            {/* 渲染子目录 */}
-            {node.children.map((child) => renderNode(child, level + 1))}
-            
-            {/* 渲染监控项 */}
-            {node.monitors.map((monitor) => (
-              <Flex
-                key={monitor.id}
-                align="center"
-                py="2"
-                px="2"
+        <Box
+          style={{
+            maxHeight: node.name === "root" || node.isExpanded ? "10000px" : "0",
+            overflow: "hidden",
+            transition: "max-height 0.3s ease-in-out",
+          }}
+        >
+          {/* 渲染子目录 */}
+          {node.children.map((child) => renderNode(child, level + 1))}
+          
+          {/* 渲染监控项 */}
+          {node.monitors.map((monitor) => (
+            <Flex
+              key={monitor.id}
+              align="center"
+              py="2"
+              px="2"
+              style={{
+                paddingLeft: `${(level + 1) * 16 + 24}px`,
+                cursor: "pointer",
+                backgroundColor: selectedMonitor?.id === monitor.id 
+                  ? "var(--accent-a3)" 
+                  : "transparent",
+                borderRadius: "var(--radius-2)",
+                marginBottom: "2px",
+                transition: "all 0.2s ease",
+              }}
+              onClick={() => onSelectMonitor(monitor)}
+              className="hover:bg-[var(--accent-a2)]"
+            >
+              <Box
                 style={{
-                  paddingLeft: `${(level + 1) * 16 + 24}px`,
-                  cursor: "pointer",
-                  backgroundColor: selectedMonitor?.id === monitor.id 
-                    ? "var(--accent-a3)" 
-                    : "transparent",
-                  borderRadius: "var(--radius-2)",
-                  marginBottom: "2px",
-                }}
-                onClick={() => onSelectMonitor(monitor)}
-                className="hover:bg-[var(--accent-a2)] transition-colors"
-              >
-                <Box
-                  style={{
-                    width: "8px",
-                    height: "8px",
-                    borderRadius: "50%",
-                    backgroundColor: 
-                      monitor.status === "up" 
+                  width: "8px",
+                  height: "8px",
+                  borderRadius: "50%",
+                  backgroundColor: 
+                    !monitor.active
+                      ? "var(--orange-9)"
+                      : monitor.status === "up" 
                         ? "var(--green-9)" 
                         : monitor.status === "down"
                         ? "var(--red-9)"
                         : "var(--gray-9)",
-                    marginRight: "8px",
-                  }}
-                />
-                <Text size="2" style={{ flex: 1 }}>
-                  {monitor.name.split("/").pop()}
+                  marginRight: "8px",
+                }}
+              />
+              <Text size="2" style={{ flex: 1, opacity: !monitor.active ? 0.6 : 1 }}>
+                {monitor.name.split("/").pop()}
+              </Text>
+              {monitor.response_time && monitor.active && (
+                <Text size="1" color="gray">
+                  {monitor.response_time}ms
                 </Text>
-                {monitor.response_time && (
-                  <Text size="1" color="gray">
-                    {monitor.response_time}ms
-                  </Text>
-                )}
-              </Flex>
-            ))}
-          </>
-        )}
+              )}
+              {!monitor.active && (
+                <Badge color="orange" style={{ fontSize: "10px" }}>
+                  暂停
+                </Badge>
+              )}
+            </Flex>
+          ))}
+        </Box>
       </Box>
     );
   };
 
+  // 计算全局统计
+  const globalStats = getNodeStats(tree);
+
   return (
     <Box style={{ overflowY: "auto", height: "100%" }}>
+      {/* 全局概览按钮 */}
+      {onShowOverview && (
+        <Flex
+          align="center"
+          py="2"
+          px="3"
+          mb="2"
+          style={{ 
+            cursor: "pointer",
+            backgroundColor: !selectedMonitor ? "var(--accent-a3)" : "var(--gray-a2)",
+            borderRadius: "var(--radius-2)",
+            transition: "all 0.2s ease",
+          }}
+          onClick={onShowOverview}
+          className="hover:bg-[var(--accent-a2)]"
+        >
+          <Text weight="bold" size="2" style={{ flex: 1 }}>
+            📊 全局概览
+          </Text>
+          <Flex gap="1" align="center">
+            {globalStats.up > 0 && (
+              <Badge color="green">
+                {globalStats.up}
+              </Badge>
+            )}
+            {globalStats.down > 0 && (
+              <Badge color="red">
+                {globalStats.down}
+              </Badge>
+            )}
+            {globalStats.paused > 0 && (
+              <Badge color="orange">
+                {globalStats.paused}
+              </Badge>
+            )}
+            {globalStats.pending > 0 && (
+              <Badge color="gray">
+                {globalStats.pending}
+              </Badge>
+            )}
+          </Flex>
+        </Flex>
+      )}
+
       {tree.children.length === 0 && tree.monitors.length === 0 ? (
         <Flex align="center" justify="center" p="4">
           <Text color="gray" size="2">暂无监控项</Text>

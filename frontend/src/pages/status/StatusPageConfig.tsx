@@ -128,7 +128,7 @@ const StatusPageConfig = () => {
     }));
   };
 
-  // 处理客户端监控选择变化
+  // 处理服务器监控选择变化
   const handleAgentChange = (id: number, checked: boolean) => {
     // 确保id是有效的数字
     if (isNaN(id) || id <= 0) {

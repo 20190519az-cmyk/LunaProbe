@@ -56,24 +56,39 @@ const MonitorsList = () => {
     null
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showOverview, setShowOverview] = useState(true); // 默认显示概览
   const { t } = useTranslation();
 
+  // 从 localStorage 恢复选中的监控
   useEffect(() => {
-    fetchData();
+    const savedMonitorId = localStorage.getItem('selectedMonitorId');
+    if (savedMonitorId && monitors.length > 0) {
+      const monitor = monitors.find(m => m.id === parseInt(savedMonitorId));
+      if (monitor) {
+        setSelectedMonitor(monitor);
+        setShowOverview(false); // 如果有选中的监控，关闭概览
+      }
+    }
+  }, [monitors]);
+
+  useEffect(() => {
+    fetchData(true); // 初次加载显示loading
 
     // 设置定时器，每分钟刷新一次数据
     const intervalId = setInterval(() => {
       console.log("MonitorsList: 自动刷新数据...");
-      fetchData();
+      fetchData(false); // 定时刷新不显示loading，避免闪烁
     }, 60000); // 60000ms = 1分钟
 
     // 组件卸载时清除定时器
     return () => clearInterval(intervalId);
   }, []);
 
-  // 获取监控数据
-  const fetchData = async () => {
-    setLoading(true);
+  // 获取监控数据 - 修改为不重置loading状态（定时刷新时）
+  const fetchData = async (showLoading = true) => {
+    if (showLoading) {
+      setLoading(true);
+    }
     const response = await getAllMonitors();
     const responseDailyStats = await getAllDailyStats();
     const responseMonitorHistory = await getAllMonitorHistory();
@@ -103,15 +118,51 @@ const MonitorsList = () => {
       });
       console.log("monitorsWithData: ", monitorsWithData);
       setMonitors(monitorsWithData || []);
+      
+      // 如果有选中的监控，更新选中的监控数据
+      if (selectedMonitor && monitorsWithData) {
+        const updatedSelectedMonitor = monitorsWithData.find(
+          (m: MonitorWithDailyStatsAndStatusHistory) => m.id === selectedMonitor.id
+        );
+        if (updatedSelectedMonitor) {
+          setSelectedMonitor(updatedSelectedMonitor);
+        }
+      }
     } else {
       setError(response.message || t("monitors.loadingError"));
     }
-    setLoading(false);
+    if (showLoading) {
+      setLoading(false);
+    }
   };
 
   // 处理刷新
   const handleRefresh = () => {
-    fetchData();
+    fetchData(false); // 手动刷新不显示loading
+  };
+
+  // 处理选择监控
+  const handleSelectMonitor = (monitor: MonitorWithDailyStatsAndStatusHistory) => {
+    setSelectedMonitor(monitor);
+    setShowOverview(false);
+    // 保存到 localStorage
+    localStorage.setItem('selectedMonitorId', monitor.id.toString());
+  };
+
+  // 返回概览
+  const handleShowOverview = () => {
+    setShowOverview(true);
+    setSelectedMonitor(null);
+    localStorage.removeItem('selectedMonitorId');
+  };
+
+  // 计算统计数据
+  const getStats = () => {
+    const total = monitors.length;
+    const up = monitors.filter((m: MonitorWithDailyStatsAndStatusHistory) => m.status === "up" && m.active).length;
+    const down = monitors.filter((m: MonitorWithDailyStatsAndStatusHistory) => m.status === "down" && m.active).length;
+    const paused = monitors.filter((m: MonitorWithDailyStatsAndStatusHistory) => !m.active).length;
+    return { total, up, down, paused };
   };
 
   // 打开删除确认对话框
@@ -198,12 +249,12 @@ const MonitorsList = () => {
     pending: "gray",
   };
 
-  // 当数据加载完成并且有监控项时，自动选择第一个监控
-  useEffect(() => {
-    if (!loading && monitors.length > 0 && !selectedMonitor) {
-      setSelectedMonitor(monitors[0]);
-    }
-  }, [loading, monitors, selectedMonitor]);
+  // 移除自动选择第一个监控的逻辑，改为显示概览
+  // useEffect(() => {
+  //   if (!loading && monitors.length > 0 && !selectedMonitor) {
+  //     setSelectedMonitor(monitors[0]);
+  //   }
+  // }, [loading, monitors, selectedMonitor]);
 
   // 加载中显示
   if (loading) {
@@ -316,9 +367,8 @@ const MonitorsList = () => {
               <MonitorTree
                 monitors={monitors}
                 selectedMonitor={selectedMonitor}
-                onSelectMonitor={(monitor) => {
-                  setSelectedMonitor(monitor);
-                }}
+                onSelectMonitor={handleSelectMonitor}
+                onShowOverview={handleShowOverview}
               />
             </Box>
           </Box>
@@ -364,8 +414,12 @@ const MonitorsList = () => {
                 monitors={monitors}
                 selectedMonitor={selectedMonitor}
                 onSelectMonitor={(monitor) => {
-                  setSelectedMonitor(monitor);
+                  handleSelectMonitor(monitor);
                   setSidebarOpen(false); // 移动端选择后关闭侧边栏
+                }}
+                onShowOverview={() => {
+                  handleShowOverview();
+                  setSidebarOpen(false);
                 }}
               />
             </Box>
@@ -373,7 +427,73 @@ const MonitorsList = () => {
 
           {/* 右侧详情区域 */}
           <Box style={{ flex: 1, overflowY: "auto", backgroundColor: "var(--gray-a1)" }}>
-            {selectedMonitor ? (
+            {showOverview ? (
+              <Box style={{ padding: "24px" }}>
+                {/* 移动端菜单按钮 */}
+                <Card className="lg:hidden" style={{ marginBottom: "16px", padding: "12px" }}>
+                  <Flex align="center" gap="2">
+                    <IconButton
+                      variant="soft"
+                      onClick={() => setSidebarOpen(!sidebarOpen)}
+                      style={{ cursor: "pointer" }}
+                    >
+                      <HamburgerMenuIcon />
+                    </IconButton>
+                    <Box style={{ flex: 1 }}>
+                      <Text size="2" weight="bold">
+                        监控概览
+                      </Text>
+                    </Box>
+                  </Flex>
+                </Card>
+
+                {/* 全局统计概览 */}
+                <Heading size="6" mb="4">监控概览</Heading>
+                
+                <Flex gap="4" mb="6" wrap="wrap">
+                  <Card style={{ flex: "1 1 200px", minWidth: "200px" }}>
+                    <Flex direction="column" p="4" gap="2">
+                      <Text size="2" color="gray">总数</Text>
+                      <Heading size="7">{getStats().total}</Heading>
+                    </Flex>
+                  </Card>
+                  
+                  <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--green-9)" }}>
+                    <Flex direction="column" p="4" gap="2">
+                      <Flex align="center" gap="2">
+                        <CheckCircledIcon color="var(--green-9)" />
+                        <Text size="2" color="gray">正常</Text>
+                      </Flex>
+                      <Heading size="7" style={{ color: "var(--green-11)" }}>{getStats().up}</Heading>
+                    </Flex>
+                  </Card>
+                  
+                  <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--red-9)" }}>
+                    <Flex direction="column" p="4" gap="2">
+                      <Flex align="center" gap="2">
+                        <CrossCircledIcon color="var(--red-9)" />
+                        <Text size="2" color="gray">异常</Text>
+                      </Flex>
+                      <Heading size="7" style={{ color: "var(--red-11)" }}>{getStats().down}</Heading>
+                    </Flex>
+                  </Card>
+                  
+                  <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--orange-9)" }}>
+                    <Flex direction="column" p="4" gap="2">
+                      <Flex align="center" gap="2">
+                        <PauseIcon color="var(--orange-9)" />
+                        <Text size="2" color="gray">暂停</Text>
+                      </Flex>
+                      <Heading size="7" style={{ color: "var(--orange-11)" }}>{getStats().paused}</Heading>
+                    </Flex>
+                  </Card>
+                </Flex>
+
+                <Text size="2" color="gray" mb="3">
+                  点击左侧目录选择具体监控项查看详情
+                </Text>
+              </Box>
+            ) : selectedMonitor ? (
               <Box style={{ padding: "16px", paddingBottom: "80px" }}>
                 {/* 移动端菜单按钮 */}
                 <Card className="lg:hidden" style={{ marginBottom: "16px", padding: "12px" }}>
@@ -381,6 +501,7 @@ const MonitorsList = () => {
                     <IconButton
                       variant="soft"
                       onClick={() => setSidebarOpen(!sidebarOpen)}
+                      style={{ cursor: "pointer" }}
                     >
                       <HamburgerMenuIcon />
                     </IconButton>
@@ -403,11 +524,11 @@ const MonitorsList = () => {
                 </Box>
 
                 {/* 操作按钮 */}
-                <Flex gap="2" style={{ marginBottom: "24px" }}>
+                <Flex gap="2" style={{ marginBottom: "24px", flexWrap: "wrap" }}>
                   <Button
                     variant="outline"
                     onClick={() => navigate(`/monitors/${selectedMonitor.id}`)}
-                    style={{ flex: 1 }}
+                    style={{ flex: "1 1 auto", cursor: "pointer" }}
                   >
                     {t("monitors.viewDetails")}
                   </Button>
@@ -417,6 +538,7 @@ const MonitorsList = () => {
                     onClick={() => handleToggleActive(selectedMonitor)}
                     title={selectedMonitor.active ? t("monitors.pause") : t("monitors.resume")}
                     color={selectedMonitor.active ? "orange" : "green"}
+                    style={{ cursor: "pointer" }}
                   >
                     {selectedMonitor.active ? <PauseIcon /> : <PlayIcon />}
                   </IconButton>
@@ -425,6 +547,7 @@ const MonitorsList = () => {
                     variant="outline"
                     onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}`)}
                     title={t("monitors.edit")}
+                    style={{ cursor: "pointer" }}
                   >
                     <Pencil1Icon />
                   </IconButton>
@@ -433,6 +556,7 @@ const MonitorsList = () => {
                     color="red"
                     onClick={() => handleDeleteClick(selectedMonitor.id)}
                     title={t("monitors.delete")}
+                    style={{ cursor: "pointer" }}
                   >
                     <TrashIcon />
                   </IconButton>

@@ -15,8 +15,8 @@ interface MonitorCardProps {
 }
 
 /**
- * API监控卡片组件
- * 用于显示单个API监控服务的状态信息
+ * 网站监控卡片组件
+ * 用于显示单个网站监控服务的状态信息
  */
 const MonitorCard = ({ monitor }: MonitorCardProps) => {
   const { t } = useTranslation();

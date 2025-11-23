@@ -2,8 +2,8 @@ const zhCN = {
   translation: {
     // 导航栏
     "navbar.dashboard": "仪表盘",
-    "navbar.apiMonitors": "API监控",
-    "navbar.agentMonitors": "客户端监控",
+    "navbar.apiMonitors": "网站监控",
+    "navbar.agentMonitors": "服务器监控",
     "navbar.statusPage": "状态页",
     "navbar.notifications": "通知",
     "navbar.installApp": "安装应用",
@@ -122,7 +122,7 @@ const zhCN = {
     "monitors.noMonitors": "暂无监控",
     "monitors.status.up": "正常",
     "monitors.status.down": "异常",
-    "monitors.pageTitle": "API监控",
+    "monitors.pageTitle": "网站监控",
     "monitors.loadingError": "获取监控数据失败",
     "monitors.delete.confirm": "确定要删除此监控吗？",
     "monitors.delete.failed": "删除监控失败",
@@ -221,11 +221,11 @@ const zhCN = {
     "monitor.form.unknownError": "未知错误",
     "monitor.form.required": "必填",
 
-    // 客户端监控
+    // 服务器监控
     "agents.title": "客户端列表",
     "agents.create": "添加客户端",
     "agents.noAgents": "暂无客户端",
-    "agents.pageTitle": "客户端监控",
+    "agents.pageTitle": "服务器监控",
     "agents.viewAll": "查看所有客户端",
     "agents.loadingDetail": "加载客户端详情中...",
     "agents.loadingList": "加载客户端列表中...",
@@ -266,7 +266,7 @@ const zhCN = {
     "agent.deleteSuccess": "客户端已成功删除",
     "agent.deleteError": "删除客户端失败",
 
-    // 客户端监控指标
+    // 服务器监控指标
     "agent.metrics.cpu": {
       title: "CPU",
       usage: "使用情况",
@@ -381,7 +381,7 @@ const zhCN = {
     "statusPage.lastUpdated": "上次更新",
     "statusPage.justNow": "刚刚",
     "statusPage.apiServices": "API服务状态",
-    "statusPage.agentStatus": "客户端监控状态",
+    "statusPage.agentStatus": "服务器监控状态",
 
     // 状态页配置
     "statusPageConfig.title": "状态页配置",
@@ -424,12 +424,12 @@ const zhCN = {
     // 通知设置
     "notifications.title": "通知配置",
     "notifications.description":
-      "配置系统通知设置，包括API监控、客户端的通知。",
+      "配置系统通知设置，包括网站监控、客户端的通知。",
     "notifications.tabs.channels": "通知渠道",
     "notifications.tabs.settings": "通知设置",
     "notifications.tabs.templates": "消息模板",
     "notifications.tabs.global": "全局通知设置",
-    "notifications.tabs.specificMonitors": "API监控配置",
+    "notifications.tabs.specificMonitors": "网站监控配置",
     "notifications.tabs.specificAgents": "客户端配置",
     "notifications.channels.title": "通知渠道",
     "notifications.channels.description":
@@ -481,16 +481,16 @@ const zhCN = {
     "notifications.channels.selected": "个已选择",
     "notifications.settings.title": "通知设置",
     "notifications.settings.description": "配置触发通知的事件和条件",
-    "notifications.settings.monitors": "API监控器通知",
+    "notifications.settings.monitors": "网站监控器通知",
     "notifications.settings.monitors.description":
-      "当API监控状态变化时发送通知",
-    "notifications.settings.agents": "客户端监控通知",
+      "当网站监控状态变化时发送通知",
+    "notifications.settings.agents": "服务器监控通知",
     "notifications.settings.agents.description":
       "当客户端状态或资源使用超出阈值时发送通知",
     "notifications.settings.enable": "启用通知",
     "notifications.settings.threshold": "触发阈值",
     "notifications.specificMonitors.description":
-      "配置针对特定API监控的通知设置，这些设置将覆盖全局通知设置",
+      "配置针对特定网站监控的通知设置，这些设置将覆盖全局通知设置",
     "notifications.specificAgents.description":
       "配置针对特定客户端的通知设置，这些设置将覆盖全局通知设置",
     "notifications.specificSettings.override": "自定义设置",

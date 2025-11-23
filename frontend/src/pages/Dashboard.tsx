@@ -54,7 +54,7 @@ const Dashboard = () => {
     );
   }
 
-  // 准备API监控状态摘要数据
+  // 准备网站监控状态摘要数据
   const apiMonitorItems = [
     {
       icon: <CheckCircledIcon width="16" height="16" />,
@@ -120,7 +120,7 @@ const Dashboard = () => {
               direction={{ initial: "column", sm: "row" }}
               style={{ width: "100%" }}
             >
-              {/* API监控状态摘要 */}
+              {/* 网站监控状态摘要 */}
               <Box style={{ flex: 1 }}>
                 <StatusSummaryCard
                   title={t("navbar.apiMonitors")}
@@ -128,7 +128,7 @@ const Dashboard = () => {
                 />
               </Box>
 
-              {/* 客户端监控状态摘要 */}
+              {/* 服务器监控状态摘要 */}
               <Box style={{ flex: 1 }}>
                 <StatusSummaryCard
                   title={t("navbar.agentMonitors")}
