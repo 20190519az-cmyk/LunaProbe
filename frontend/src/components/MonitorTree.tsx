@@ -191,7 +191,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                 </Badge>
               )}
               {stats.paused > 0 && (
-                <Badge color="orange">
+                <Badge color="amber">
                   {stats.paused}
                 </Badge>
               )}
@@ -259,7 +259,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                 </Text>
               )}
               {!monitor.active && (
-                <Badge color="orange" style={{ fontSize: "10px" }}>
+                <Badge color="amber" style={{ fontSize: "10px" }}>
                   暂停
                 </Badge>
               )}
@@ -306,7 +306,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
               </Badge>
             )}
             {globalStats.paused > 0 && (
-              <Badge color="orange">
+              <Badge color="amber">
                 {globalStats.paused}
               </Badge>
             )}
