@@ -170,7 +170,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
           >
             {hasChildren && (
               <Box mr="2" style={{ 
-                transition: "transform 0.2s ease",
+                transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                 transform: node.isExpanded ? "rotate(0deg)" : "rotate(-90deg)"
               }}>
                 <ChevronDownIcon width="16" height="16" />
@@ -206,9 +206,10 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
 
         <Box
           style={{
-            maxHeight: node.name === "root" || node.isExpanded ? "10000px" : "0",
+            maxHeight: node.name === "root" || node.isExpanded ? "5000px" : "0",
             overflow: "hidden",
-            transition: "max-height 0.3s ease-in-out",
+            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease",
+            opacity: node.name === "root" || node.isExpanded ? 1 : 0,
           }}
         >
           {/* 渲染子目录 */}
@@ -253,16 +254,15 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
               <Text size="2" style={{ flex: 1, opacity: !monitor.active ? 0.6 : 1 }}>
                 {monitor.name.split("/").pop()}
               </Text>
-              {monitor.response_time && monitor.active && (
-                <Text size="1" color="gray">
-                  {monitor.response_time}ms
-                </Text>
-              )}
-              {!monitor.active && (
+              {!monitor.active ? (
                 <Badge color="amber" style={{ fontSize: "10px" }}>
                   暂停
                 </Badge>
-              )}
+              ) : monitor.response_time ? (
+                <Text size="1" color="gray">
+                  {monitor.response_time}ms
+                </Text>
+              ) : null}
             </Flex>
           ))}
         </Box>

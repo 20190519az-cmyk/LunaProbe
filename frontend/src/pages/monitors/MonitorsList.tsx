@@ -165,6 +165,67 @@ const MonitorsList = () => {
     return { total, up, down, paused };
   };
 
+  // 获取最近动态 - 从历史记录中提取状态变化
+  const getRecentActivities = () => {
+    interface Activity {
+      monitorId: number;
+      monitorName: string;
+      previousStatus: string;
+      currentStatus: string;
+      timestamp: string;
+    }
+
+    const activities: Activity[] = [];
+    
+    monitors.forEach((monitor: MonitorWithDailyStatsAndStatusHistory) => {
+      if (monitor.history && monitor.history.length > 1) {
+        // 按时间排序
+        const sortedHistory = [...monitor.history].sort((a, b) => 
+          new Date(b.timestamp || '').getTime() - new Date(a.timestamp || '').getTime()
+        );
+        
+        // 检查最近的状态变化
+        for (let i = 0; i < sortedHistory.length - 1; i++) {
+          const current = sortedHistory[i];
+          const previous = sortedHistory[i + 1];
+          
+          if (current.status !== previous.status) {
+            activities.push({
+              monitorId: monitor.id,
+              monitorName: monitor.name,
+              previousStatus: previous.status,
+              currentStatus: current.status,
+              timestamp: current.timestamp || '',
+            });
+            break; // 只取最近一次变化
+          }
+        }
+      }
+    });
+    
+    // 按时间倒序排列，取最近10条
+    return activities
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 10);
+  };
+
+  // 格式化相对时间
+  const formatRelativeTime = (timestamp: string) => {
+    const now = new Date().getTime();
+    const time = new Date(timestamp).getTime();
+    const diff = now - time;
+    
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    
+    if (minutes < 1) return '刚刚';
+    if (minutes < 60) return `${minutes}分钟前`;
+    if (hours < 24) return `${hours}小时前`;
+    if (days < 7) return `${days}天前`;
+    return new Date(timestamp).toLocaleDateString('zh-CN');
+  };
+
   // 打开删除确认对话框
   const handleDeleteClick = (id: number) => {
     setSelectedMonitorId(id);
@@ -489,7 +550,100 @@ const MonitorsList = () => {
                   </Card>
                 </Flex>
 
-                <Text size="2" color="gray" mb="3">
+                {/* 最近动态 */}
+                <Card style={{ marginTop: "24px" }}>
+                  <Box p="4">
+                    <Flex align="center" gap="2" mb="3">
+                      <Heading size="4">📋 最近动态</Heading>
+                      <Badge color="gray" style={{ fontSize: "11px" }}>
+                        最近24小时
+                      </Badge>
+                    </Flex>
+                    
+                    {getRecentActivities().length > 0 ? (
+                      <Flex direction="column" gap="2">
+                        {getRecentActivities().map((activity, index) => (
+                          <Flex
+                            key={`${activity.monitorId}-${index}`}
+                            align="center"
+                            p="3"
+                            gap="3"
+                            style={{
+                              backgroundColor: "var(--gray-a2)",
+                              borderRadius: "var(--radius-3)",
+                              borderLeft: `4px solid ${
+                                activity.currentStatus === "up"
+                                  ? "var(--green-9)"
+                                  : activity.currentStatus === "down"
+                                  ? "var(--red-9)"
+                                  : "var(--gray-9)"
+                              }`,
+                              cursor: "pointer",
+                              transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                            }}
+                            onClick={() => {
+                              const monitor = monitors.find((m: MonitorWithDailyStatsAndStatusHistory) => m.id === activity.monitorId);
+                              if (monitor) {
+                                handleSelectMonitor(monitor);
+                              }
+                            }}
+                            className="hover:bg-[var(--gray-a3)] hover:shadow-sm"
+                          >
+                            <Box
+                              style={{
+                                width: "4px",
+                                height: "40px",
+                                backgroundColor: activity.currentStatus === "up" ? "var(--green-9)" : "var(--red-9)",
+                                borderRadius: "2px",
+                              }}
+                            />
+                            <Box style={{ flex: 1 }}>
+                              <Text size="2" weight="medium" mb="1" style={{ display: "block" }}>
+                                {activity.monitorName}
+                              </Text>
+                              <Flex align="center" gap="2">
+                                <Flex align="center" gap="1">
+                                  <Badge color={activity.previousStatus === "up" ? "green" : "red"} style={{ fontSize: "10px" }}>
+                                    {activity.previousStatus === "up" ? "正常" : "异常"}
+                                  </Badge>
+                                  <Text size="1" color="gray" weight="bold">→</Text>
+                                  <Badge color={activity.currentStatus === "up" ? "green" : "red"} style={{ fontSize: "10px" }}>
+                                    {activity.currentStatus === "up" ? "正常" : "异常"}
+                                  </Badge>
+                                </Flex>
+                                <Text size="1" color="gray">•</Text>
+                                <Text size="1" color="gray">
+                                  {formatRelativeTime(activity.timestamp)}
+                                </Text>
+                              </Flex>
+                            </Box>
+                            <Box
+                              style={{
+                                padding: "8px",
+                                backgroundColor: activity.currentStatus === "up" 
+                                  ? "var(--green-a3)" 
+                                  : "var(--red-a3)",
+                                borderRadius: "var(--radius-2)",
+                              }}
+                            >
+                              {activity.currentStatus === "up" ? (
+                                <CheckCircledIcon color="var(--green-11)" width="18" height="18" />
+                              ) : (
+                                <CrossCircledIcon color="var(--red-11)" width="18" height="18" />
+                              )}
+                            </Box>
+                          </Flex>
+                        ))}
+                      </Flex>
+                    ) : (
+                      <Flex align="center" justify="center" p="6">
+                        <Text color="gray" size="2">暂无状态变化记录</Text>
+                      </Flex>
+                    )}
+                  </Box>
+                </Card>
+
+                <Text size="2" color="gray" mt="4">
                   点击左侧目录选择具体监控项查看详情
                 </Text>
               </Box>
