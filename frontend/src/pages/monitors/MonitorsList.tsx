@@ -359,14 +359,14 @@ const MonitorsList = () => {
               variant="outline"
               onClick={handleRefresh}
               disabled={loading}
-              style={{ display: "flex", alignItems: "center", gap: "4px" }}
+              style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
             >
               <ReloadIcon />
               <Text className="hidden sm:inline">{t("monitors.refresh")}</Text>
             </Button>
             <Button
               onClick={() => navigate("/monitors/create")}
-              style={{ display: "flex", alignItems: "center", gap: "4px" }}
+              style={{ display: "flex", alignItems: "center", gap: "4px", cursor: "pointer" }}
             >
               <PlusIcon />
               <Text className="hidden sm:inline">{t("monitors.create")}</Text>
