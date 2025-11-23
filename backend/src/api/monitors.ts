@@ -169,7 +169,6 @@ monitors.post("/:id/check", async (c) => {
     {
       success: result.success,
       message: result.message,
-      result: result.result,
     },
     result.status as any
   );
