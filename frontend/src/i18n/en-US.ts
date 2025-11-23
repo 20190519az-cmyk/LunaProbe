@@ -577,7 +577,7 @@ const enUS = {
     "monitorCard.status.up": "Up",
     "monitorCard.status.down": "Down",
     "monitorCard.status.pending": "Pending",
-    "monitorCard.status.retrying": "Checking",
+    "monitorCard.status.retrying": "Retrying",
     "monitorCard.responseTime": "Response Time",
     "monitorCard.unknown": "Unknown",
 
