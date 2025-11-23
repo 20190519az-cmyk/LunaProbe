@@ -79,6 +79,7 @@ CREATE TABLE `monitors` (
 	`body` text,
 	`created_by` integer NOT NULL,
 	`active` integer NOT NULL,
+	`is_retrying` INTEGER DEFAULT 0,
 	`status` text DEFAULT 'pending',
 	`response_time` integer DEFAULT 0,
 	`last_checked` text,
