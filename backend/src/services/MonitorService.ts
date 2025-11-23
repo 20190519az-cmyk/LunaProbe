@@ -69,11 +69,13 @@ async function performSingleCheck(monitor: models.Monitor) {
 }
 
 export async function checkMonitor(monitor: models.Monitor) {
+  let retryingSet = false;
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
     // 设置重试标记
     await repositories.setMonitorRetrying(monitor.id, true);
+    retryingSet = true;
 
     // 记录监控之前的状态
     const previousStatus = monitor.status;
@@ -169,9 +171,6 @@ export async function checkMonitor(monitor: models.Monitor) {
       lastCheckResult?.responseTime || 0
     );
 
-    // 清除重试标记
-    await repositories.setMonitorRetrying(monitor.id, false);
-
     return {
       success: finalStatus === "up",
       status: finalStatus,
@@ -183,9 +182,6 @@ export async function checkMonitor(monitor: models.Monitor) {
   } catch (error) {
     console.error(`检查监控出错 (${monitor.name}):`, error);
     
-    // 发生错误时也要清除重试标记
-    await repositories.setMonitorRetrying(monitor.id, false);
-    
     return {
       success: false,
       status: "error",
@@ -194,6 +190,16 @@ export async function checkMonitor(monitor: models.Monitor) {
       responseTime: 0,
       statusCode: null,
     };
+  } finally {
+    // 无论成功还是失败，都要清除重试标记
+    if (retryingSet) {
+      try {
+        await repositories.setMonitorRetrying(monitor.id, false);
+        console.log(`已清除监控 ${monitor.name} 的重试标记`);
+      } catch (finallyError) {
+        console.error(`清除重试标记失败 (${monitor.name}):`, finallyError);
+      }
+    }
   }
 }
 
@@ -305,12 +311,13 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
       updateData
     );
 
-    // 如果是从暂停状态恢复，立即执行一次检查
+    // 如果是从暂停状态恢复，立即执行一次检查（异步非阻塞）
     if (isResuming) {
-      console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，立即执行检查...`);
-      // 异步执行检查，不阻塞响应，或者如果需要立即更新状态，可以await
-      // 这里选择 await 以确保状态更新
-      await checkMonitor(updatedMonitor as models.Monitor);
+      console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，异步启动检查...`);
+      // 异步执行检查，不阻塞响应
+      checkMonitor(updatedMonitor as models.Monitor).catch(error => {
+        console.error(`恢复监控后检查出错 (${monitor.name}):`, error);
+      });
     }
 
     if (typeof updatedMonitor === "object" && "message" in updatedMonitor) {
@@ -427,6 +434,30 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
       return { success: false, message: "监控不存在或无权访问", status: 404 };
     }
 
+    // 异步执行检查，不阻塞响应
+    checkMonitorAsync(monitor, userId).catch(error => {
+      console.error(`异步检查监控出错 (${monitor.name}):`, error);
+    });
+
+    return {
+      success: true,
+      message: "监控检查已启动",
+      status: 200,
+    };
+  } catch (error) {
+    console.error("手动检查监控错误:", error);
+    return {
+      success: false,
+      message: "手动检查监控失败",
+      error: error instanceof Error ? error.message : String(error),
+      status: 500,
+    };
+  }
+}
+
+// 异步检查监控并处理通知
+async function checkMonitorAsync(monitor: models.Monitor, userId: number) {
+  try {
     // 使用抽象出来的通用检查监控函数进行检查
     const result = await checkMonitor(monitor);
 
@@ -518,23 +549,10 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
       }
     } catch (notificationError) {
       console.error("处理通知时出错:", notificationError);
-      // 通知处理错误不影响主流程返回
+      // 通知处理错误不影响主流程
     }
-
-    return {
-      success: true,
-      message: "监控检查完成",
-      result,
-      status: 200,
-    };
   } catch (error) {
-    console.error("手动检查监控错误:", error);
-    return {
-      success: false,
-      message: "手动检查监控失败",
-      error: error instanceof Error ? error.message : String(error),
-      status: 500,
-    };
+    console.error("异步检查监控出错:", error);
   }
 }
 
