@@ -10,6 +10,7 @@ import {
 import { Monitor, Agent } from "../types";
 import { getDashboardData } from "../api/dashboard";
 import StatusSummaryCard from "../components/StatusSummaryCard";
+import LoadingSpinner from "../components/LoadingSpinner";
 import { useTranslation } from "react-i18next";
 
 const Dashboard = () => {
@@ -46,8 +47,9 @@ const Dashboard = () => {
     return (
       <Box className="dashboard-container">
         <Container size="3">
-          <Flex justify="center" align="center" style={{ minHeight: "50vh" }}>
-            <Text size="3">{t("common.loading")}</Text>
+          <Flex justify="center" align="center" style={{ minHeight: "50vh" }} direction="column" gap="3">
+            <LoadingSpinner />
+            <Text size="3" color="gray">{t("common.loading")}</Text>
           </Flex>
         </Container>
       </Box>

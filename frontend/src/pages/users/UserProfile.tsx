@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Flex, Heading, Text, TextField, Box } from "@radix-ui/themes";
 import { Button, Card } from "@/components/ui";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { useAuth } from "../../providers/AuthProvider";
 import { updateUser, changePassword, getUser } from "../../api/users";
 import { UpdateUserRequest, ChangePasswordRequest } from "../../types/users";
@@ -101,7 +102,12 @@ const UserProfile = () => {
   };
 
   if (!user) {
-    return <Text>{t("common.loading")}</Text>;
+    return (
+      <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+        <LoadingSpinner />
+        <Text color="gray">{t("common.loading")}</Text>
+      </Flex>
+    );
   }
 
   return (

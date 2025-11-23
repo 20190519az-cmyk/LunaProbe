@@ -9,6 +9,7 @@ import {
   IconButton,
   Container,
 } from "@radix-ui/themes";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 import {
   Button,
@@ -220,8 +221,9 @@ const EditMonitor = () => {
   if (loadingData) {
     return (
       <Box>
-        <Flex justify="center" align="center">
-          <Text>{t("common.loading")}</Text>
+        <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
         </Flex>
       </Box>
     );

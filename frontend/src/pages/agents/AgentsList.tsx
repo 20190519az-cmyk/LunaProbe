@@ -9,6 +9,7 @@ import {
   Grid,
   Container,
 } from "@radix-ui/themes";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import {
   Button,
   Card,
@@ -277,8 +278,9 @@ const AgentsList = () => {
   if (loading) {
     return (
       <Box>
-        <Flex justify="center" align="center" p="4">
-          <Text>{t("common.loading")}</Text>
+        <Flex justify="center" align="center" p="4" direction="column" gap="3" style={{ minHeight: "400px" }}>
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
         </Flex>
       </Box>
     );

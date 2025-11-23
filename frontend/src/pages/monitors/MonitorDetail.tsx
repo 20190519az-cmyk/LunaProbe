@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Box, Flex, Heading, Text, Grid, Container } from "@radix-ui/themes";
 import { Button, Card, Badge } from "@/components/ui";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import {
   ArrowLeftIcon,
   Pencil1Icon,
@@ -125,7 +126,10 @@ const MonitorDetail = () => {
   if (loading) {
     return (
       <Box className="monitor-detail" p="4">
-        <Text>{t("common.loading")}</Text>
+        <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
+        </Flex>
       </Box>
     );
   }

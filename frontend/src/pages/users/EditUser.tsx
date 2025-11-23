@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { getUser, updateUser } from "../../api/users";
 import { useTranslation } from "react-i18next";
@@ -82,7 +83,12 @@ const EditUser = () => {
   };
 
   if (loading) {
-    return <Text>{t("common.loading")}</Text>;
+    return (
+      <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+        <LoadingSpinner />
+        <Text color="gray">{t("common.loading")}</Text>
+      </Flex>
+    );
   }
 
   return (

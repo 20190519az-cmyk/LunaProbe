@@ -8,6 +8,7 @@ import {
   Container,
   TextArea,
 } from "@radix-ui/themes";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 import {
   Button,
@@ -1709,7 +1710,10 @@ const NotificationsConfig = () => {
         </Box>
 
         {loading ? (
-          <Text>{t("common.loading")}...</Text>
+          <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+            <LoadingSpinner />
+            <Text color="gray">{t("common.loading")}</Text>
+          </Flex>
         ) : (
           <Card className="mb-4">
             <Tabs defaultValue="global">

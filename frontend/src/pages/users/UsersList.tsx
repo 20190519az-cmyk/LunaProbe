@@ -12,6 +12,7 @@ import {
   Card, // 导入 Card
   Switch, // 导入 Switch
 } from "@/components/ui";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { getAllUsers, deleteUser } from "../../api/users";
 import { getAllSettings, updateAllowNewUserRegistration } from "../../api/settings"; // 导入 settings API
 import { User } from "../../types";
@@ -151,7 +152,10 @@ const UsersList = () => {
       )}
 
       {loading ? (
-        <Text>{t("common.loading")}</Text>
+        <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
+        </Flex>
       ) : (
         <Table.Root variant="surface">
           <Table.Header>

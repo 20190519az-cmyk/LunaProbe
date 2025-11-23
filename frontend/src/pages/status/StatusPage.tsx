@@ -4,6 +4,7 @@ import { getStatusPageData } from "../../api/status";
 import AgentCard from "../../components/AgentCard";
 import MonitorCard from "../../components/MonitorCard";
 import AgentStatusBar from "../../components/AgentStatusBar";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import { useTranslation } from "react-i18next";
 import {
   Agent,
@@ -124,8 +125,9 @@ const StatusPage = () => {
       <Theme appearance="light">
         <Box>
           <div className="page-container">
-            <Flex justify="center" align="center">
-              <Text size="3">{t("common.loading")}</Text>
+            <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+              <LoadingSpinner />
+              <Text size="3" color="gray">{t("common.loading")}</Text>
             </Flex>
           </div>
         </Box>
