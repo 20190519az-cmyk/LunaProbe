@@ -737,7 +737,14 @@ const MonitorsList = () => {
                           {t("monitors.table.url")}
                         </Text>
                         <Text size="2" style={{ wordBreak: "break-all" }}>
-                          {selectedMonitor.url}
+                          <a 
+                            href={selectedMonitor.url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            style={{ color: "var(--accent-9)", textDecoration: "underline" }}
+                          >
+                            {selectedMonitor.url}
+                          </a>
                         </Text>
                       </Box>
 
