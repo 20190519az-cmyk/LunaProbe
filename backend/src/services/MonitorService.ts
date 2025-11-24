@@ -68,22 +68,22 @@ async function performSingleCheck(monitor: models.Monitor) {
   }
 }
 
-export async function checkMonitor(monitor: models.Monitor) {
+export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean = false) {
   try {
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
 
     // 记录监控之前的状态
     const previousStatus = monitor.status;
 
-    // 重试机制：最多重试3次
-    const maxRetries = 3;
+    // 重试机制：最多重试3次（如果skipRetry为true则只执行1次）
+    const maxRetries = skipRetry ? 1 : 3;
     let lastCheckResult = null;
     let allChecksFailed = true;
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       console.log(`监控 ${monitor.name} - 尝试 ${attempt}/${maxRetries}`);
 
-      if (attempt === 2) {
+      if (attempt === 2 && !skipRetry) {
         // 设置重试标记
         await repositories.setMonitorRetrying(monitor.id, true);
       }
@@ -112,7 +112,7 @@ export async function checkMonitor(monitor: models.Monitor) {
         } else {
           // 状态码不符合预期
           console.log(`监控 ${monitor.name} - 尝试 ${attempt} 状态码不符: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(expectedStatus)}`);
-          if (attempt < maxRetries) {
+          if (attempt < maxRetries && !skipRetry) {
             // 等待30秒后重试
             await new Promise(resolve => setTimeout(resolve, 30000));
           }
@@ -120,7 +120,7 @@ export async function checkMonitor(monitor: models.Monitor) {
       } else {
         // 请求失败（网络错误、超时等）
         console.error(`监控 ${monitor.name} - 尝试 ${attempt} 失败: ${lastCheckResult.error}`);
-        if (attempt < maxRetries) {
+        if (attempt < maxRetries && !skipRetry) {
           // 等待30秒后重试
           await new Promise(resolve => setTimeout(resolve, 30000));
         }
@@ -139,10 +139,14 @@ export async function checkMonitor(monitor: models.Monitor) {
       if (lastCheckResult?.response) {
         // 有响应但状态码不符
         finalStatusCode = lastCheckResult.response.status;
-        finalError = `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)} (重试${maxRetries}次后仍然失败)`;
+        finalError = skipRetry 
+          ? `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)}`
+          : `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)} (重试${maxRetries}次后仍然失败)`;
       } else {
         // 网络错误或超时
-        finalError = `${lastCheckResult?.error || "未知错误"} (重试${maxRetries}次后仍然失败)`;
+        finalError = skipRetry
+          ? `${lastCheckResult?.error || "未知错误"}`
+          : `${lastCheckResult?.error || "未知错误"} (重试${maxRetries}次后仍然失败)`;
       }
       
       console.error(`监控 ${monitor.name} - 所有${maxRetries}次尝试均失败`);
@@ -310,15 +314,10 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
       updateData
     );
 
-    // 如果是从暂停状态恢复，立即执行一次检查（异步非阻塞）
+    // 如果是从暂停状态恢复，立即执行一次检查（同步阻塞，不带重试）
     if (isResuming) {
-      console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，异步启动检查...`);
-      const checkTask = checkMonitorAsync(updatedMonitor as models.Monitor, userId);
-      if (ctx?.waitUntil) {
-        ctx.waitUntil(checkTask);
-      } else {
-        checkTask.catch(error => console.error(`恢复监控后检查出错 (${monitor.name}):`, error));
-      }
+      console.log(`监控 ${monitor.name} (ID: ${id}) 从暂停状态恢复，同步执行检查...`);
+      await checkMonitor(updatedMonitor as models.Monitor, true);
     }
 
     if (typeof updatedMonitor === "object" && "message" in updatedMonitor) {
@@ -444,17 +443,12 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
       };
     }
 
-    // 异步执行检查，不阻塞响应
-    const checkTask = checkMonitorAsync(monitor, userId);
-    if (ctx?.waitUntil) {
-      ctx.waitUntil(checkTask);
-    } else {
-      checkTask.catch(error => console.error(`异步检查监控出错 (${monitor.name}):`, error));
-    }
+    // 同步执行检查，不带重试
+    await checkMonitor(monitor, true);
 
     return {
       success: true,
-      message: "监控检查已启动",
+      message: "监控检查完成",
       status: 200,
     };
   } catch (error) {

@@ -92,6 +92,8 @@ const MonitorDetail = () => {
     const response = await checkMonitor(parseInt(id));
     if (response.success) {
       toast.success(t("monitor.checkCompleted"));
+      // 检查完成后刷新数据
+      await fetchMonitorData();
     } else {
       toast.error(t("monitor.checkFailed"));
     }
@@ -188,7 +190,16 @@ const MonitorDetail = () => {
             <Heading size="4">{t("monitor.detailInfo")}</Heading>
             <Grid columns="2" gap="3">
               <Text>URL:</Text>
-              <Text>{monitor.url}</Text>
+              <Text>
+                <a 
+                  href={monitor.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  style={{ color: "var(--accent-9)", textDecoration: "underline" }}
+                >
+                  {monitor.url}
+                </a>
+              </Text>
               <Text>{t("monitor.method")}:</Text>
               <Text>{monitor.method}</Text>
               <Text>{t("monitor.interval")}:</Text>
