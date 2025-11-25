@@ -578,12 +578,13 @@ const enUS = {
     "monitorCard.status.down": "Down",
     "monitorCard.status.pending": "Pending",
     "monitorCard.status.retrying": "Retrying",
+    "monitorCard.status.checking": "Checking",
     "monitorCard.responseTime": "Response Time",
     "monitorCard.unknown": "Unknown",
 
     // StatusSummaryCard Component
     "statusSummary.title": "Status Summary",
-    
+
     //补全
     "notifications.fetch.error": "Failed to fetch notification configuration.",
     "notifications.templates.createSuccess": "Template created successfully.",
@@ -591,7 +592,7 @@ const enUS = {
     "notifications.templates.deleteConfirmTitle": "Confirm Delete",
     "notifications.templates.deleteConfirmMessage": "Are you sure you want to delete this template?",
     "notifications.templates.deleteSuccess": "Template deleted successfully.",
-    
+
     // Monitor Details Page
     "monitors.details": "Monitor Details",
     "monitors.selectOne": "Please select a monitor to view details"

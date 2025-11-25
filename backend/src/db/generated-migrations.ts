@@ -2,14 +2,14 @@
 // 请不要手动修改
 
 export interface Migration {
-  name: string;
-  sql: string;
+	name: string;
+	sql: string;
 }
 
 export const MIGRATIONS: Migration[] = [
-  {
-    name: "0000_romantic_next_avengers.sql",
-    sql: `CREATE TABLE IF NOT EXISTS \`agent_metrics_24h\` (
+	{
+		name: "0000_romantic_next_avengers.sql",
+		sql: `CREATE TABLE IF NOT EXISTS \`agent_metrics_24h\` (
 	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	\`agent_id\` integer NOT NULL,
 	\`timestamp\` text DEFAULT 'CURRENT_TIMESTAMP',
@@ -198,10 +198,10 @@ CREATE TABLE IF NOT EXISTS \`users\` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS \`users_username_unique\` ON \`users\` (\`username\`);`
-  },
-  {
-    name: "0001_fluffy_pestilence.sql",
-    sql: `ALTER TABLE \`agents\` DROP COLUMN \`cpu_usage\`;
+	},
+	{
+		name: "0001_fluffy_pestilence.sql",
+		sql: `ALTER TABLE \`agents\` DROP COLUMN \`cpu_usage\`;
 --> statement-breakpoint
 ALTER TABLE \`agents\` DROP COLUMN \`memory_total\`;
 --> statement-breakpoint
@@ -214,28 +214,32 @@ ALTER TABLE \`agents\` DROP COLUMN \`disk_used\`;
 ALTER TABLE \`agents\` DROP COLUMN \`network_rx\`;
 --> statement-breakpoint
 ALTER TABLE \`agents\` DROP COLUMN \`network_tx\`;`
-  },
-  {
-    name: "0002_public_domino.sql",
-    sql: `CREATE INDEX IF NOT EXISTS \`agent_metrics_24h_agent_timestamp_idx\` ON \`agent_metrics_24h\` (\`agent_id\`,\`timestamp\`);
+	},
+	{
+		name: "0002_public_domino.sql",
+		sql: `CREATE INDEX IF NOT EXISTS \`agent_metrics_24h_agent_timestamp_idx\` ON \`agent_metrics_24h\` (\`agent_id\`,\`timestamp\`);
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS \`monitor_daily_stats_monitor_id_date_idx\` ON \`monitor_daily_stats\` (\`monitor_id\`,\`date\`);
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS \`monitor_status_history_24h_monitor_timestamp_idx\` ON \`monitor_status_history_24h\` (\`monitor_id\`,\`timestamp\`);`
-  },
-  {
-    name: "0003_reflective_random.sql",
-    sql: `CREATE INDEX IF NOT EXISTS \`monitor_status_history_24h_timestamp_idx\` ON \`monitor_status_history_24h\` (\`timestamp\`);`
-  },
-  {
-    name: "0004_many_avengers.sql",
-    sql: `CREATE TABLE IF NOT EXISTS \`settings\` (
+	},
+	{
+		name: "0003_reflective_random.sql",
+		sql: `CREATE INDEX IF NOT EXISTS \`monitor_status_history_24h_timestamp_idx\` ON \`monitor_status_history_24h\` (\`timestamp\`);`
+	},
+	{
+		name: "0004_many_avengers.sql",
+		sql: `CREATE TABLE IF NOT EXISTS \`settings\` (
 	\`key\` text PRIMARY KEY NOT NULL,
 	\`value\` text
 );`
-  },
-  {
-    name: "0005_add_is_retrying.sql",
-    sql: `ALTER TABLE monitors ADD COLUMN is_retrying INTEGER DEFAULT 0;`
-  }
+	},
+	{
+		name: "0005_add_is_retrying.sql",
+		sql: `ALTER TABLE monitors ADD COLUMN is_retrying INTEGER DEFAULT 0;`
+	},
+	{
+		name: "0006_add_is_checking.sql",
+		sql: `ALTER TABLE monitors ADD COLUMN is_checking INTEGER DEFAULT 0;`
+	}
 ];
