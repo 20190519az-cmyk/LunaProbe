@@ -573,6 +573,7 @@ const zhCN = {
     // MonitorCard 组件
     "monitorCard.status.up": "正常",
     "monitorCard.status.down": "异常",
+    "monitorCard.status.paused": "暂停",
     "monitorCard.status.pending": "等待检查",
     "monitorCard.status.retrying": "重试中",
     "monitorCard.status.checking": "检查中",

@@ -576,6 +576,7 @@ const enUS = {
     // MonitorCard Component
     "monitorCard.status.up": "Up",
     "monitorCard.status.down": "Down",
+    "monitorCard.status.paused": "paused",
     "monitorCard.status.pending": "Pending",
     "monitorCard.status.retrying": "Retrying",
     "monitorCard.status.checking": "Checking",
