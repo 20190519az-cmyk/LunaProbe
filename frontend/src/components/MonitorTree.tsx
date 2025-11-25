@@ -21,7 +21,7 @@ interface MonitorTreeProps {
 
 // 构建树形结构
 const buildTree = (
-  monitors: MonitorWithDailyStatsAndStatusHistory[], 
+  monitors: MonitorWithDailyStatsAndStatusHistory[],
   selectedMonitor: MonitorWithDailyStatsAndStatusHistory | null
 ): TreeNode => {
   const root: TreeNode = {
@@ -44,21 +44,21 @@ const buildTree = (
   monitors.forEach((monitor) => {
     // 分割并清理每个部分（trim 去除空格）
     const parts = monitor.name.split("/").map(part => part.trim()).filter(part => part !== "");
-    
+
     if (parts.length === 1) {
       // 没有目录层级，直接放在根节点
       root.monitors.push(monitor);
     } else {
       // 有目录层级
       let currentNode = root;
-      
+
       // 遍历除最后一个部分外的所有部分（目录部分）
       for (let i = 0; i < parts.length - 1; i++) {
         const part = parts[i];
         const path = parts.slice(0, i + 1).join("/");
-        
+
         let childNode = currentNode.children.find(child => child.name === part);
-        
+
         if (!childNode) {
           childNode = {
             name: part,
@@ -69,10 +69,10 @@ const buildTree = (
           };
           currentNode.children.push(childNode);
         }
-        
+
         currentNode = childNode;
       }
-      
+
       // 将监控添加到最后一个目录节点
       currentNode.monitors.push(monitor);
     }
@@ -87,7 +87,7 @@ const buildTree = (
     // 递归排序子节点
     node.children.forEach(sortNode);
   };
-  
+
   sortNode(root);
 
   return root;
@@ -96,7 +96,7 @@ const buildTree = (
 // 统计节点状态
 const getNodeStats = (node: TreeNode): { up: number; down: number; pending: number; paused: number } => {
   let stats = { up: 0, down: 0, pending: 0, paused: 0 };
-  
+
   // 统计当前节点的监控
   node.monitors.forEach(monitor => {
     if (!monitor.active) {
@@ -109,7 +109,7 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
       stats.pending++;
     }
   });
-  
+
   // 递归统计子节点
   node.children.forEach(child => {
     const childStats = getNodeStats(child);
@@ -118,7 +118,7 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
     stats.pending += childStats.pending;
     stats.paused += childStats.paused;
   });
-  
+
   return stats;
 };
 
@@ -141,7 +141,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
         children: node.children.map(updateNode),
       };
     };
-    
+
     setTree(updateNode(tree));
   };
 
@@ -157,7 +157,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
             align="center"
             py="2"
             px="2"
-            style={{ 
+            style={{
               paddingLeft: `${level * 16 + 8}px`,
               cursor: hasChildren ? "pointer" : "default",
               backgroundColor: "var(--gray-a2)",
@@ -169,7 +169,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
             className="hover:bg-[var(--gray-a3)]"
           >
             {hasChildren && (
-              <Box mr="2" style={{ 
+              <Box mr="2" style={{
                 transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                 transform: node.isExpanded ? "rotate(0deg)" : "rotate(-90deg)"
               }}>
@@ -214,7 +214,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
         >
           {/* 渲染子目录 */}
           {node.children.map((child) => renderNode(child, level + 1))}
-          
+
           {/* 渲染监控项 */}
           {node.monitors.map((monitor) => (
             <Flex
@@ -225,8 +225,8 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
               style={{
                 paddingLeft: `${(level + 1) * 16 + 24}px`,
                 cursor: "pointer",
-                backgroundColor: selectedMonitor?.id === monitor.id 
-                  ? "var(--accent-a3)" 
+                backgroundColor: selectedMonitor?.id === monitor.id
+                  ? "var(--accent-a3)"
                   : "transparent",
                 borderRadius: "var(--radius-2)",
                 marginBottom: "2px",
@@ -240,16 +240,18 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
                   width: "8px",
                   height: "8px",
                   borderRadius: "50%",
-                  backgroundColor: 
+                  backgroundColor:
                     !monitor.active
                       ? "var(--orange-9)"
                       : monitor.is_retrying
                         ? "var(--yellow-9)"
-                        : monitor.status === "up" 
-                          ? "var(--green-9)" 
-                          : monitor.status === "down"
-                          ? "var(--red-9)"
-                          : "var(--gray-9)",
+                        : monitor.is_checking
+                          ? "var(--blue-9)"
+                          : monitor.status === "up"
+                            ? "var(--green-9)"
+                            : monitor.status === "down"
+                              ? "var(--red-9)"
+                              : "var(--gray-9)",
                   marginRight: "8px",
                 }}
               />
@@ -263,6 +265,10 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
               ) : monitor.is_retrying ? (
                 <Badge color="yellow" style={{ fontSize: "10px" }}>
                   重试中
+                </Badge>
+              ) : monitor.is_checking ? (
+                <Badge color="blue" style={{ fontSize: "10px" }}>
+                  检查中
                 </Badge>
               ) : monitor.response_time ? (
                 <Text size="1" color="gray">
@@ -288,7 +294,7 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
           py="2"
           px="3"
           mb="2"
-          style={{ 
+          style={{
             cursor: "pointer",
             backgroundColor: !selectedMonitor ? "var(--accent-a3)" : "var(--gray-a2)",
             borderRadius: "var(--radius-2)",
