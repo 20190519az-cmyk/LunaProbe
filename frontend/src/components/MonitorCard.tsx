@@ -36,6 +36,16 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
             color="var(--amber-9)"
           />
         );
+      case "checking":
+      case "retrying":
+        return (
+          <QuestionMarkCircledIcon
+            width="16"
+            height="16"
+            color="var(--blue-9)"
+            style={{ animation: "spin 2s linear infinite" }}
+          />
+        );
       case "down":
       default:
         return <CrossCircledIcon width="16" height="16" color="var(--red-9)" />;
@@ -48,6 +58,7 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     down: "red",
     pending: "amber",
     retrying: "yellow",
+    checking: "blue",
   };
 
   // 状态文本映射
@@ -56,10 +67,13 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     down: t("monitorCard.status.down"),
     pending: t("monitorCard.status.pending"),
     retrying: t("monitorCard.status.retrying"),
+    checking: t("monitorCard.status.checking") || "检查中",
   };
 
-  // 获取当前监控的状态（如果正在重试，显示重试状态）
-  const currentStatus = monitor.is_retrying ? "retrying" : (monitor.status || "pending");
+  // 获取当前监控的状态（优先级：重试中 > 检查中 > 其他）
+  const currentStatus = monitor.is_retrying
+    ? "retrying"
+    : (monitor.is_checking ? "checking" : (monitor.status || "pending"));
 
   return (
     <Card>

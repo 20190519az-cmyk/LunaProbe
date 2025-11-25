@@ -24,7 +24,7 @@ export async function getMonitorsToCheck() {
     if (!monitor.active) return false;
 
     // 如果正在重试，则跳过
-    if (monitor.is_retrying) return false;
+    if (monitor.is_retrying || monitor.is_checking) return false;
 
     if (!monitor.last_checked) return true; // 如果没有检查过，需要检查
 
@@ -61,7 +61,7 @@ export async function getMonitorById(id: number, userId: number, userRole: strin
   if (userRole !== 'admin' && monitor[0].created_by !== userId) {
     return null;
   }
-  
+
   // 解析 headers 字段
   const monitorData = monitor[0];
   if (monitorData && typeof monitorData.headers === "string") {
@@ -176,6 +176,16 @@ export async function setMonitorRetrying(monitorId: number, isRetrying: boolean)
     .where(eq(monitors.id, monitorId));
 }
 
+// 设置监控正在检查标记
+export async function setMonitorChecking(monitorId: number, isChecking: boolean) {
+  await db
+    .update(monitors)
+    .set({
+      is_checking: isChecking ? 1 : 0,
+    })
+    .where(eq(monitors.id, monitorId));
+}
+
 // 创建新监控
 export async function createMonitor(
   name: string,
@@ -218,10 +228,10 @@ export async function createMonitor(
 
   if (newMonitor && typeof newMonitor.headers === "string") {
     try {
-        // @ts-ignore
+      // @ts-ignore
       newMonitor.headers = JSON.parse(newMonitor.headers);
     } catch (e) {
-        // @ts-ignore
+      // @ts-ignore
       newMonitor.headers = {};
     }
   }
@@ -235,7 +245,7 @@ export async function updateMonitorConfig(
   // fix: 修正 Monitor 类型的使用
   updates: Partial<Monitor>
 ) {
-  
+
   // 准备更新数据对象
   const updateData: { [key: string]: any } = {
     updated_at: new Date().toISOString(),
@@ -272,10 +282,10 @@ export async function updateMonitorConfig(
   // 解析 headers 字段
   if (updatedMonitor && typeof updatedMonitor.headers === "string") {
     try {
-        // @ts-ignore
+      // @ts-ignore
       updatedMonitor.headers = JSON.parse(updatedMonitor.headers);
     } catch (e) {
-        // @ts-ignore
+      // @ts-ignore
       updatedMonitor.headers = {};
     }
   }

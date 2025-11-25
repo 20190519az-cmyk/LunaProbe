@@ -37,6 +37,7 @@ export const monitors = sqliteTable("monitors", {
   response_time: int("response_time").default(0),
   last_checked: text("last_checked"),
   is_retrying: int("is_retrying").default(0), // 是否正在重试，0=否，1=是
+  is_checking: int("is_checking").default(0), // 是否正在检查，0=否，1=是
   created_at: text("created_at").notNull(),
   updated_at: text("updated_at").notNull(),
 });

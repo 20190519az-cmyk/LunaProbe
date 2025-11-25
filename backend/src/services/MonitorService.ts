@@ -58,7 +58,7 @@ async function performSingleCheck(monitor: models.Monitor) {
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
     const responseTime = Date.now() - startTime;
-    
+
     return {
       success: false,
       response: null,
@@ -70,7 +70,23 @@ async function performSingleCheck(monitor: models.Monitor) {
 
 export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean = false) {
   try {
+    // 检查是否正在检查中
+    if (monitor.is_checking) {
+      console.log(`监控 ${monitor.name} (${monitor.url}) 正在检查中，跳过本次检查`);
+      return {
+        success: false,
+        status: "checking",
+        previous_status: monitor.status,
+        error: "Monitor is currently being checked",
+        responseTime: 0,
+        statusCode: null,
+      };
+    }
+
     console.log(`开始检查监控项: ${monitor.name} (${monitor.url})`);
+
+    // 设置正在检查标记
+    await repositories.setMonitorChecking(monitor.id, true);
 
     // 记录监控之前的状态
     const previousStatus = monitor.status;
@@ -87,7 +103,7 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
         // 设置重试标记
         await repositories.setMonitorRetrying(monitor.id, true);
       }
-      
+
       lastCheckResult = await performSingleCheck(monitor);
 
       if (lastCheckResult.success && lastCheckResult.response) {
@@ -135,11 +151,11 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
     if (allChecksFailed) {
       // 所有尝试都失败
       finalStatus = "down";
-      
+
       if (lastCheckResult?.response) {
         // 有响应但状态码不符
         finalStatusCode = lastCheckResult.response.status;
-        finalError = skipRetry 
+        finalError = skipRetry
           ? `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)}`
           : `状态码不符合预期: ${lastCheckResult.response.status}, 预期: ${getExpectedStatusDisplay(monitor.expected_status)} (重试${maxRetries}次后仍然失败)`;
       } else {
@@ -148,7 +164,7 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
           ? `${lastCheckResult?.error || "未知错误"}`
           : `${lastCheckResult?.error || "未知错误"} (重试${maxRetries}次后仍然失败)`;
       }
-      
+
       console.error(`监控 ${monitor.name} - 所有${maxRetries}次尝试均失败`);
     } else {
       // 至少有一次成功
@@ -185,7 +201,7 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
     };
   } catch (error) {
     console.error(`检查监控出错 (${monitor.name}):`, error);
-    
+
     return {
       success: false,
       status: "error",
@@ -195,12 +211,13 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
       statusCode: null,
     };
   } finally {
-    // 无论成功还是失败，都要清除重试标记
+    // 无论成功还是失败，都要清除重试标记和检查标记
     try {
       await repositories.setMonitorRetrying(monitor.id, false);
-      console.log(`已清除监控 ${monitor.name} 的重试标记`);
+      await repositories.setMonitorChecking(monitor.id, false);
+      console.log(`已清除监控 ${monitor.name} 的重试和检查标记`);
     } catch (finallyError) {
-      console.error(`清除重试标记失败 (${monitor.name}):`, finallyError);
+      console.error(`清除标记失败 (${monitor.name}):`, finallyError);
     }
   }
 }
@@ -435,7 +452,7 @@ export async function manualCheckMonitor(id: number, userId: number, userRole: s
     }
 
     // 检查监控是否正在重试中
-    if (monitor.is_retrying) {
+    if (monitor.is_retrying || monitor.is_checking) {
       return {
         success: false,
         message: "监控正在检查中，请稍后再试",
@@ -488,8 +505,7 @@ async function checkMonitorAsync(monitor: models.Monitor, userId: number) {
           );
 
         console.log(
-          `通知判断结果: shouldSend=${
-            notificationCheck.shouldSend
+          `通知判断结果: shouldSend=${notificationCheck.shouldSend
           }, channels=${JSON.stringify(notificationCheck.channels)}`
         );
 
@@ -514,11 +530,9 @@ async function checkMonitorAsync(monitor: models.Monitor, userId: number) {
               : "无",
             expected_status: monitor.expected_status.toString(),
             error: result.error || "无",
-            details: `URL: ${monitor.url}\n响应时间: ${
-              result.responseTime
-            }ms\n状态码: ${result.statusCode || "无"}\n错误信息: ${
-              result.error || "无"
-            }`,
+            details: `URL: ${monitor.url}\n响应时间: ${result.responseTime
+              }ms\n状态码: ${result.statusCode || "无"}\n错误信息: ${result.error || "无"
+              }`,
           };
 
           console.log(`通知变量: ${JSON.stringify(variables)}`);
@@ -574,9 +588,9 @@ export async function getMonitorDailyStats(id: number, userId: number, userRole:
   // 权限检查
   const monitor = await repositories.getMonitorById(id, userId, userRole);
   if (!monitor) {
-    return { 
-      success: false, 
-      message: "监控不存在或无权访问", 
+    return {
+      success: false,
+      message: "监控不存在或无权访问",
       status: 404,
       dailyStats: []
     };
