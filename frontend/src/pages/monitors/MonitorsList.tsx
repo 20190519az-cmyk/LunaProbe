@@ -348,7 +348,7 @@ const MonitorsList = () => {
   }
 
   return (
-    <Box className="flex flex-col h-auto min-h-screen lg:h-[calc(100vh-64px)] overflow-visible lg:overflow-hidden">
+    <Box className="flex flex-col h-auto min-h-screen overflow-visible">
       {/* 顶部工具栏 */}
       <Box style={{
         borderBottom: "1px solid var(--gray-a5)",
@@ -398,7 +398,7 @@ const MonitorsList = () => {
           </Card>
         </Box>
       ) : (
-        <Box className="flex-1 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden relative">
+        <Box className="flex-1 flex flex-col lg:flex-row overflow-visible relative">
           {/* 移动端遮罩层 */}
           {sidebarOpen && (
             <Box
@@ -423,9 +423,8 @@ const MonitorsList = () => {
               maxWidth: "320px",
               borderRight: "1px solid var(--gray-a5)",
               backgroundColor: "var(--color-background)",
-              overflowY: "auto",
             }}
-            className="hidden lg:block lg:relative"
+            className="hidden lg:block lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto"
           >
             <Box style={{ padding: "16px" }}>
               <MonitorTree
@@ -490,7 +489,7 @@ const MonitorsList = () => {
           </Box>
 
           {/* 右侧详情区域 */}
-          <Box style={{ backgroundColor: "var(--gray-a1)" }} className="flex-1 overflow-visible lg:overflow-y-auto">
+          <Box style={{ backgroundColor: "var(--gray-a1)" }} className="flex-1 overflow-visible">
             {showOverview ? (
               <Box style={{ padding: "24px" }}>
                 {/* 移动端菜单按钮 */}
@@ -575,10 +574,10 @@ const MonitorsList = () => {
                               backgroundColor: "var(--gray-a2)",
                               borderRadius: "var(--radius-3)",
                               borderLeft: `4px solid ${activity.currentStatus === "up"
-                                  ? "var(--green-9)"
-                                  : activity.currentStatus === "down"
-                                    ? "var(--red-9)"
-                                    : "var(--gray-9)"
+                                ? "var(--green-9)"
+                                : activity.currentStatus === "down"
+                                  ? "var(--red-9)"
+                                  : "var(--gray-9)"
                                 }`,
                               cursor: "pointer",
                               transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
