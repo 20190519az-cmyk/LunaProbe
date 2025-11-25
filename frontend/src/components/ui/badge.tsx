@@ -28,6 +28,7 @@ const badgeVariants = cva(
         amber:
           "border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-400",
         gray: "border-transparent bg-gray-500/15 text-gray-700 dark:text-gray-400",
+        blue: "border-transparent bg-blue-500/15 text-blue-700 dark:text-blue-400",
       },
     },
     defaultVariants: {
