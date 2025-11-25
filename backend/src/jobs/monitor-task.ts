@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { Bindings } from "../models/db";
 import { Monitor } from "../models/monitor";
 import { getMonitorsToCheck, checkMonitor } from "../services";
+import * as repositories from "../repositories";
 import { shouldSendNotification, sendNotification } from "../services";
 import { db } from "../config";
 import {
@@ -19,6 +20,8 @@ async function checkMonitors(c: any) {
     console.log("开始执行监控检查...");
 
     // 查询需要检查的监控
+    // 先重置卡住的监控
+    await repositories.resetStuckMonitors();
     const monitors = await getMonitorsToCheck();
 
     console.log(`找到 ${monitors?.length || 0} 个需要检查的监控`);
@@ -95,8 +98,7 @@ async function handleMonitorNotification(
     );
 
     console.log(
-      `通知判断结果: shouldSend=${
-        notificationCheck.shouldSend
+      `通知判断结果: shouldSend=${notificationCheck.shouldSend
       }, channels=${JSON.stringify(notificationCheck.channels)}`
     );
 
@@ -128,11 +130,9 @@ async function handleMonitorNotification(
         : "无",
       expected_status: monitor.expected_status.toString(),
       error: checkResult.error || "无",
-      details: `URL: ${monitor.url}\n响应时间: ${
-        checkResult.responseTime
-      }ms\n状态码: ${checkResult.statusCode || "无"}\n错误信息: ${
-        checkResult.error || "无"
-      }`,
+      details: `URL: ${monitor.url}\n响应时间: ${checkResult.responseTime
+        }ms\n状态码: ${checkResult.statusCode || "无"}\n错误信息: ${checkResult.error || "无"
+        }`,
     };
 
     console.log(`通知变量: ${JSON.stringify(variables)}`);
@@ -290,10 +290,8 @@ async function generateDailyStats(c: any) {
 
       try {
         console.log(
-          `监控 ${monitorName} (ID: ${monitorId}) 数据: 总检查=${
-            stats.totalChecks
-          }, 正常=${stats.upChecks}, 故障=${
-            stats.downChecks
+          `监控 ${monitorName} (ID: ${monitorId}) 数据: 总检查=${stats.totalChecks
+          }, 正常=${stats.upChecks}, 故障=${stats.downChecks
           }, 可用率=${stats.availability.toFixed(2)}%`
         );
 

@@ -6,7 +6,7 @@ import {
   monitorStatusHistory24h,
   monitorDailyStats,
 } from "../db/schema";
-import { eq, desc, asc, and, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, inArray, lt } from "drizzle-orm";
 
 /**
  * 监控相关的数据库操作
@@ -168,20 +168,24 @@ export async function updateMonitorStatus(
 
 // 设置监控正在重试标记
 export async function setMonitorRetrying(monitorId: number, isRetrying: boolean) {
+  const now = new Date().toISOString();
   await db
     .update(monitors)
     .set({
       is_retrying: isRetrying ? 1 : 0,
+      updated_at: now,
     })
     .where(eq(monitors.id, monitorId));
 }
 
 // 设置监控正在检查标记
 export async function setMonitorChecking(monitorId: number, isChecking: boolean) {
+  const now = new Date().toISOString();
   await db
     .update(monitors)
     .set({
       is_checking: isChecking ? 1 : 0,
+      updated_at: now,
     })
     .where(eq(monitors.id, monitorId));
 }
@@ -349,5 +353,24 @@ export async function getAllMonitorDailyStats(userId: number) {
     // fix: 使用 inArray 查询多个监控项
     .where(inArray(monitorDailyStats.monitor_id, monitorIds))
     .orderBy(asc(monitorDailyStats.date));
+}
+
+// 重置卡住的监控（is_checking=1 且 updated_at 超过10分钟）
+export async function resetStuckMonitors() {
+  const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+
+  await db
+    .update(monitors)
+    .set({
+      is_checking: 0,
+      is_retrying: 0,
+      updated_at: new Date().toISOString()
+    })
+    .where(
+      and(
+        eq(monitors.is_checking, 1),
+        lt(monitors.updated_at, tenMinutesAgo)
+      )
+    );
 }
 
