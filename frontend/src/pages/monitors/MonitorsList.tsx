@@ -120,7 +120,7 @@ const MonitorsList = () => {
       });
       console.log("monitorsWithData: ", monitorsWithData);
       setMonitors(monitorsWithData || []);
-      
+
       // 如果有选中的监控，更新选中的监控数据
       if (selectedMonitor && monitorsWithData) {
         const updatedSelectedMonitor = monitorsWithData.find(
@@ -178,19 +178,19 @@ const MonitorsList = () => {
     }
 
     const activities: Activity[] = [];
-    
+
     monitors.forEach((monitor: MonitorWithDailyStatsAndStatusHistory) => {
       if (monitor.history && monitor.history.length > 1) {
         // 按时间排序
-        const sortedHistory = [...monitor.history].sort((a, b) => 
+        const sortedHistory = [...monitor.history].sort((a, b) =>
           new Date(b.timestamp || '').getTime() - new Date(a.timestamp || '').getTime()
         );
-        
+
         // 检查最近的状态变化
         for (let i = 0; i < sortedHistory.length - 1; i++) {
           const current = sortedHistory[i];
           const previous = sortedHistory[i + 1];
-          
+
           if (current.status !== previous.status) {
             activities.push({
               monitorId: monitor.id,
@@ -204,7 +204,7 @@ const MonitorsList = () => {
         }
       }
     });
-    
+
     // 按时间倒序排列，取最近10条
     return activities
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
@@ -216,11 +216,11 @@ const MonitorsList = () => {
     const now = new Date().getTime();
     const time = new Date(timestamp).getTime();
     const diff = now - time;
-    
+
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
-    
+
     if (minutes < 1) return '刚刚';
     if (minutes < 60) return `${minutes}分钟前`;
     if (hours < 24) return `${hours}小时前`;
@@ -266,12 +266,12 @@ const MonitorsList = () => {
       // 乐观更新：先更新UI，再发送请求
       // 但因为后端有"立即检查"的逻辑，可能会更新状态，所以最好还是等待响应
       // 不过为了响应速度，我们可以先切换active状态
-      
+
       const newActiveState = !monitor.active;
-      
+
       // 发送请求
       const response = await updateMonitor(monitor.id, { active: newActiveState });
-      
+
       if (response.success && response.monitor) {
         // 更新本地状态
         // 注意：如果后端进行了立即检查，response.monitor 中可能包含新的 status
@@ -282,7 +282,7 @@ const MonitorsList = () => {
           dailyStats: monitor.dailyStats,
           history: monitor.history
         };
-        
+
         setMonitors(monitors.map(m => m.id === monitor.id ? updatedMonitor : m));
         if (selectedMonitor?.id === monitor.id) {
           setSelectedMonitor(updatedMonitor);
@@ -348,10 +348,10 @@ const MonitorsList = () => {
   }
 
   return (
-    <Box style={{ height: "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <Box className="flex flex-col h-auto min-h-screen lg:h-[calc(100vh-64px)] overflow-visible lg:overflow-hidden">
       {/* 顶部工具栏 */}
-      <Box style={{ 
-        borderBottom: "1px solid var(--gray-a5)", 
+      <Box style={{
+        borderBottom: "1px solid var(--gray-a5)",
         padding: "16px 24px",
         flexShrink: 0
       }}>
@@ -398,7 +398,7 @@ const MonitorsList = () => {
           </Card>
         </Box>
       ) : (
-        <Box style={{ flex: 1, display: "flex", overflow: "hidden", position: "relative" }}>
+        <Box className="flex-1 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden relative">
           {/* 移动端遮罩层 */}
           {sidebarOpen && (
             <Box
@@ -455,8 +455,8 @@ const MonitorsList = () => {
             className="lg:hidden"
           >
             {/* 移动端侧边栏头部 */}
-            <Box style={{ 
-              padding: "16px", 
+            <Box style={{
+              padding: "16px",
               borderBottom: "1px solid var(--gray-a5)",
               position: "sticky",
               top: 0,
@@ -490,7 +490,7 @@ const MonitorsList = () => {
           </Box>
 
           {/* 右侧详情区域 */}
-          <Box style={{ flex: 1, overflowY: "auto", backgroundColor: "var(--gray-a1)" }}>
+          <Box style={{ backgroundColor: "var(--gray-a1)" }} className="flex-1 overflow-visible lg:overflow-y-auto">
             {showOverview ? (
               <Box style={{ padding: "24px" }}>
                 {/* 移动端菜单按钮 */}
@@ -513,7 +513,7 @@ const MonitorsList = () => {
 
                 {/* 全局统计概览 */}
                 <Heading size="6" mb="4">监控概览</Heading>
-                
+
                 <Flex gap="4" mb="6" wrap="wrap">
                   <Card style={{ flex: "1 1 200px", minWidth: "200px" }}>
                     <Flex direction="column" p="4" gap="2">
@@ -521,7 +521,7 @@ const MonitorsList = () => {
                       <Heading size="7">{getStats().total}</Heading>
                     </Flex>
                   </Card>
-                  
+
                   <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--green-9)" }}>
                     <Flex direction="column" p="4" gap="2">
                       <Flex align="center" gap="2">
@@ -531,7 +531,7 @@ const MonitorsList = () => {
                       <Heading size="7" style={{ color: "var(--green-11)" }}>{getStats().up}</Heading>
                     </Flex>
                   </Card>
-                  
+
                   <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--red-9)" }}>
                     <Flex direction="column" p="4" gap="2">
                       <Flex align="center" gap="2">
@@ -541,7 +541,7 @@ const MonitorsList = () => {
                       <Heading size="7" style={{ color: "var(--red-11)" }}>{getStats().down}</Heading>
                     </Flex>
                   </Card>
-                  
+
                   <Card style={{ flex: "1 1 200px", minWidth: "200px", borderLeft: "3px solid var(--orange-9)" }}>
                     <Flex direction="column" p="4" gap="2">
                       <Flex align="center" gap="2">
@@ -562,7 +562,7 @@ const MonitorsList = () => {
                         最近24小时
                       </Badge>
                     </Flex>
-                    
+
                     {getRecentActivities().length > 0 ? (
                       <Flex direction="column" gap="2">
                         {getRecentActivities().map((activity, index) => (
@@ -574,13 +574,12 @@ const MonitorsList = () => {
                             style={{
                               backgroundColor: "var(--gray-a2)",
                               borderRadius: "var(--radius-3)",
-                              borderLeft: `4px solid ${
-                                activity.currentStatus === "up"
+                              borderLeft: `4px solid ${activity.currentStatus === "up"
                                   ? "var(--green-9)"
                                   : activity.currentStatus === "down"
-                                  ? "var(--red-9)"
-                                  : "var(--gray-9)"
-                              }`,
+                                    ? "var(--red-9)"
+                                    : "var(--gray-9)"
+                                }`,
                               cursor: "pointer",
                               transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
                             }}
@@ -623,8 +622,8 @@ const MonitorsList = () => {
                             <Box
                               style={{
                                 padding: "8px",
-                                backgroundColor: activity.currentStatus === "up" 
-                                  ? "var(--green-a3)" 
+                                backgroundColor: activity.currentStatus === "up"
+                                  ? "var(--green-a3)"
                                   : "var(--red-a3)",
                                 borderRadius: "var(--radius-2)",
                               }}
@@ -689,7 +688,7 @@ const MonitorsList = () => {
                   >
                     {t("monitors.viewDetails")}
                   </Button>
-                  
+
                   <IconButton
                     variant="outline"
                     onClick={() => handleToggleActive(selectedMonitor)}
@@ -723,7 +722,7 @@ const MonitorsList = () => {
                 <Card>
                   <Box p="4">
                     <Heading size="4" mb="4">{t("monitors.details")}</Heading>
-                    
+
                     <Flex direction="column" gap="4">
                       <Box>
                         <Text size="2" weight="bold" color="gray" mb="1" style={{ display: "block" }}>
@@ -737,9 +736,9 @@ const MonitorsList = () => {
                           {t("monitors.table.url")}
                         </Text>
                         <Text size="2" style={{ wordBreak: "break-all" }}>
-                          <a 
-                            href={selectedMonitor.url} 
-                            target="_blank" 
+                          <a
+                            href={selectedMonitor.url}
+                            target="_blank"
                             rel="noopener noreferrer"
                             style={{ color: "var(--accent-9)", textDecoration: "underline" }}
                           >
@@ -758,8 +757,8 @@ const MonitorsList = () => {
                             {selectedMonitor.status === "up"
                               ? t("monitors.status.up")
                               : selectedMonitor.status === "down"
-                              ? t("monitors.status.down")
-                              : t("monitor.status.pending")}
+                                ? t("monitors.status.down")
+                                : t("monitor.status.pending")}
                           </Badge>
                         </Flex>
                       </Box>
@@ -790,9 +789,9 @@ const MonitorsList = () => {
                 </Card>
               </Box>
             ) : (
-              <Flex 
-                align="center" 
-                justify="center" 
+              <Flex
+                align="center"
+                justify="center"
                 style={{ height: "100%", padding: "24px" }}
               >
                 <Text color="gray">{t("monitors.selectOne")}</Text>
