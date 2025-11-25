@@ -132,7 +132,7 @@ const enUS = {
     "monitors.retry": "Retry",
     "monitors.table.name": "Name",
     "monitors.table.url": "URL",
-    "monitors.table.status": "Status",
+    "monitors.table.status": "状态",
     "monitors.table.responseTime": "Response Time",
     "monitors.table.uptime": "Uptime",
     "monitors.table.actions": "Actions",

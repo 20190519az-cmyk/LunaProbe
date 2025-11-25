@@ -59,6 +59,7 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     pending: "amber",
     retrying: "yellow",
     checking: "blue",
+    paused: "amber",
   };
 
   // 状态文本映射
@@ -68,12 +69,17 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     pending: t("monitorCard.status.pending"),
     retrying: t("monitorCard.status.retrying"),
     checking: t("monitorCard.status.checking") || "检查中",
+    paused: t("monitorCard.status.paused") || "已暂停",
   };
 
-  // 获取当前监控的状态（优先级：重试中 > 检查中 > 其他）
-  const currentStatus = monitor.is_retrying
-    ? "retrying"
-    : (monitor.is_checking ? "checking" : (monitor.status || "pending"));
+  // 获取当前监控的状态（优先级：暂停 > 重试中 > 检查中 > 其他）
+  const currentStatus = !monitor.active
+    ? "paused"
+    : monitor.is_retrying
+      ? "retrying"
+      : monitor.is_checking
+        ? "checking"
+        : monitor.status || "pending";
 
   return (
     <Card>

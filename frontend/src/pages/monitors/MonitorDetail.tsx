@@ -118,10 +118,13 @@ const MonitorDetail = () => {
   };
 
   // 状态颜色映射
-  const statusColors: { [key: string]: "green" | "red" | "gray" } = {
+  const statusColors: { [key: string]: "green" | "red" | "gray" | "amber" | "yellow" | "blue" } = {
     up: "green",
     down: "red",
     pending: "gray",
+    paused: "amber",
+    retrying: "yellow",
+    checking: "blue",
   };
 
   // 加载中显示
@@ -158,12 +161,18 @@ const MonitorDetail = () => {
             <ArrowLeftIcon />
           </Button>
           <Heading size="6">{monitor.name}</Heading>
-          <Badge color={statusColors[monitor.status]}>
-            {monitor.status === "up"
-              ? t("monitor.status.normal")
-              : monitor.status === "down"
-              ? t("monitor.status.failure")
-              : t("monitor.status.pending")}
+          <Badge color={statusColors[!monitor.active ? "paused" : monitor.is_retrying ? "retrying" : monitor.is_checking ? "checking" : monitor.status]}>
+            {!monitor.active
+              ? t("monitor.status.paused") || "已暂停"
+              : monitor.is_retrying
+                ? t("monitor.status.retrying") || "重试中"
+                : monitor.is_checking
+                  ? t("monitor.status.checking") || "检查中"
+                  : monitor.status === "up"
+                    ? t("monitor.status.normal")
+                    : monitor.status === "down"
+                      ? t("monitor.status.failure")
+                      : t("monitor.status.pending")}
           </Badge>
         </Flex>
         <Flex gap="2">
@@ -191,9 +200,9 @@ const MonitorDetail = () => {
             <Grid columns="2" gap="3">
               <Text>URL:</Text>
               <Text>
-                <a 
-                  href={monitor.url} 
-                  target="_blank" 
+                <a
+                  href={monitor.url}
+                  target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: "var(--accent-9)", textDecoration: "underline" }}
                 >
