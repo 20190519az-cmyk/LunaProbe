@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Box, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 import { Button, Card, Textarea } from "@/components/ui";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
@@ -10,9 +10,22 @@ import type { Agent } from "../../types/agents";
 
 const EditAgent = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const [loading, setLoading] = useState(false);
   const [notFound, setNotFound] = useState(false);
+
+  // 检查是否从列表页面进入
+  const searchParams = new URLSearchParams(location.search);
+  const fromList = searchParams.get("from") === "list";
+
+  const handleGoBack = () => {
+    if (fromList) {
+      navigate("/agents");
+    } else {
+      navigate(`/agents/${id}`);
+    }
+  };
   const [formData, setFormData] = useState<{
     name: string;
     status: Agent["status"];
@@ -109,7 +122,7 @@ const EditAgent = () => {
           <Flex align="center" gap="2">
             <Button
               variant="secondary"
-              onClick={() => navigate(`/agents/${id}`)}
+              onClick={handleGoBack}
             >
               <ArrowLeftIcon />
             </Button>
@@ -155,7 +168,7 @@ const EditAgent = () => {
               <Flex justify="end" mt="4" gap="2">
                 <Button
                   variant="secondary"
-                  onClick={() => navigate(`/agents/${id}`)}
+                  onClick={handleGoBack}
                 >
                   {t("common.cancel")}
                 </Button>

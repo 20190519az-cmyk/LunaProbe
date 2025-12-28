@@ -170,7 +170,7 @@ const AgentsList = () => {
               <IconButton
                 variant="ghost"
                 size="1"
-                onClick={() => navigate(`/agents/edit/${agent.id}`)}
+                onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
                 title={t("agent.edit")}
               >
                 <Pencil1Icon />
@@ -258,7 +258,7 @@ const AgentsList = () => {
                   </IconButton>
                   <IconButton
                     variant="soft"
-                    onClick={() => navigate(`/agents/edit/${agent.id}`)}
+                    onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
                   >
                     <Pencil1Icon />
                   </IconButton>
