@@ -3,7 +3,7 @@ const zhCN = {
     // 导航栏
     "navbar.dashboard": "仪表盘",
     "navbar.apiMonitors": "网站监控",
-    "navbar.agentMonitors": "服务器监控",
+    "navbar.agentMonitors": "主机监控",
     "navbar.statusPage": "状态页",
     "navbar.notifications": "通知",
     "navbar.installApp": "安装应用",
@@ -221,11 +221,11 @@ const zhCN = {
     "monitor.form.unknownError": "未知错误",
     "monitor.form.required": "必填",
 
-    // 服务器监控
+    // 主机监控
     "agents.title": "客户端列表",
     "agents.create": "添加客户端",
     "agents.noAgents": "暂无客户端",
-    "agents.pageTitle": "服务器监控",
+    "agents.pageTitle": "主机监控",
     "agents.viewAll": "查看所有客户端",
     "agents.loadingDetail": "加载客户端详情中...",
     "agents.loadingList": "加载客户端列表中...",
@@ -266,7 +266,7 @@ const zhCN = {
     "agent.deleteSuccess": "客户端已成功删除",
     "agent.deleteError": "删除客户端失败",
 
-    // 服务器监控指标
+    // 主机监控指标
     "agent.metrics.cpu": {
       title: "CPU",
       usage: "使用情况",
@@ -381,7 +381,7 @@ const zhCN = {
     "statusPage.lastUpdated": "上次更新",
     "statusPage.justNow": "刚刚",
     "statusPage.apiServices": "API服务状态",
-    "statusPage.agentStatus": "服务器监控状态",
+    "statusPage.agentStatus": "主机监控状态",
 
     // 状态页配置
     "statusPageConfig.title": "状态页配置",
@@ -484,7 +484,7 @@ const zhCN = {
     "notifications.settings.monitors": "网站监控器通知",
     "notifications.settings.monitors.description":
       "当网站监控状态变化时发送通知",
-    "notifications.settings.agents": "服务器监控通知",
+    "notifications.settings.agents": "主机监控通知",
     "notifications.settings.agents.description":
       "当客户端状态或资源使用超出阈值时发送通知",
     "notifications.settings.enable": "启用通知",

@@ -159,7 +159,7 @@ const StatusPage = () => {
             </Text>
           </Flex>
 
-          {/* 服务器监控状态 */}
+          {/* 主机监控状态 */}
           {data.agents.length > 0 && (
             <Box py="6">
               <Heading size="5" mb="4">

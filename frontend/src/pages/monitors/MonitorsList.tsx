@@ -700,7 +700,7 @@ const MonitorsList = () => {
 
                   <IconButton
                     variant="outline"
-                    onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}`)}
+                    onClick={() => navigate(`/monitors/edit/${selectedMonitor.id}?from=list`)}
                     title={t("monitors.edit")}
                     style={{ cursor: "pointer" }}
                   >

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   Box,
   Flex,
@@ -38,11 +38,25 @@ import { useTranslation } from "react-i18next";
 
 const EditMonitor = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { t } = useTranslation();
+
+  // 检查是否从列表页进入
+  const searchParams = new URLSearchParams(location.search);
+  const fromList = searchParams.get('from') === 'list';
+
+  // 返回上一页（列表或详情）
+  const handleGoBack = () => {
+    if (fromList) {
+      navigate('/monitors');
+    } else {
+      navigate(`/monitors/${id}`);
+    }
+  };
   const [formData, setFormData] = useState({
     name: "",
     url: "",
@@ -202,8 +216,7 @@ const EditMonitor = () => {
         navigate(`/monitors/${id}`);
       } else {
         alert(
-          `${t("monitor.form.updateFailed")}: ${
-            response.message || t("monitor.form.unknownError")
+          `${t("monitor.form.updateFailed")}: ${response.message || t("monitor.form.unknownError")
           }`
         );
       }
@@ -253,7 +266,7 @@ const EditMonitor = () => {
         <Flex align="center" gap="2">
           <Button
             variant="secondary"
-            onClick={() => navigate(`/monitors/${id}`)}
+            onClick={handleGoBack}
           >
             <ArrowLeftIcon />
           </Button>
@@ -456,7 +469,7 @@ const EditMonitor = () => {
           <Flex justify="end" mt="4" gap="2">
             <Button
               variant="secondary"
-              onClick={() => navigate(`/monitors/${id}`)}
+              onClick={handleGoBack}
             >
               {t("monitor.form.cancel")}
             </Button>

@@ -50,7 +50,7 @@ const MonitorDetail = () => {
     // 设置定时器，每分钟刷新一次数据
     const intervalId = setInterval(() => {
       console.log("MonitorDetail: 自动刷新数据...");
-      fetchMonitorData();
+      fetchMonitorData(false);
     }, 60000); // 60000ms = 1分钟
 
     // 组件卸载时清除定时器
@@ -58,9 +58,11 @@ const MonitorDetail = () => {
   }, [id]);
 
   // 获取监控详情数据
-  const fetchMonitorData = async () => {
+  const fetchMonitorData = async (showLoading = true) => {
     if (!id) return;
-    setLoading(true);
+    if (showLoading) {
+      setLoading(true);
+    }
     let monitorData: MonitorWithDailyStatsAndStatusHistory | null = null;
     const monitor = await getMonitor(parseInt(id));
     const history = await getMonitorStatusHistoryById(parseInt(id));
@@ -82,7 +84,9 @@ const MonitorDetail = () => {
     } else {
       setError(t("common.error.fetch"));
     }
-    setLoading(false);
+    if (showLoading) {
+      setLoading(false);
+    }
   };
 
   // 手动检查监控状态

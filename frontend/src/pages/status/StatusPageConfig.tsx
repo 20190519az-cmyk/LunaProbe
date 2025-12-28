@@ -67,7 +67,7 @@ const StatusPageConfig = () => {
     monitors: [],
     agents: [],
   });
-  
+
   useEffect(() => {
     if (user) {
       setConfig(prev => ({
@@ -129,7 +129,7 @@ const StatusPageConfig = () => {
     }));
   };
 
-  // 处理服务器监控选择变化
+  // 处理主机监控选择变化
   const handleAgentChange = (id: number, checked: boolean) => {
     // 确保id是有效的数字
     if (isNaN(id) || id <= 0) {
@@ -355,8 +355,7 @@ const StatusPageConfig = () => {
                   <Box>
                     {config.monitors.map((monitor) => {
                       console.log(
-                        `【${t("statusPageConfig.serviceRendering")}】${
-                          monitor.name
+                        `【${t("statusPageConfig.serviceRendering")}】${monitor.name
                         }(${monitor.id}), ${t(
                           "statusPageConfig.selectedStatus"
                         )}: ${monitor.selected}`
@@ -403,8 +402,7 @@ const StatusPageConfig = () => {
                   <Box>
                     {config.agents.map((agent) => {
                       console.log(
-                        `【${t("statusPageConfig.agentRendering")}】${
-                          agent.name
+                        `【${t("statusPageConfig.agentRendering")}】${agent.name
                         }(${agent.id}), ${t(
                           "statusPageConfig.selectedStatus"
                         )}: ${agent.selected}`
@@ -422,10 +420,8 @@ const StatusPageConfig = () => {
                             onCheckedChange={(checked) => {
                               const newCheckedState = !!checked;
                               console.log(
-                                `${t("statusPageConfig.agentStatusChange")}: ${
-                                  agent.name
-                                }(${agent.id}), ${t("statusPageConfig.from")} ${
-                                  agent.selected
+                                `${t("statusPageConfig.agentStatusChange")}: ${agent.name
+                                }(${agent.id}), ${t("statusPageConfig.from")} ${agent.selected
                                 } ${t(
                                   "statusPageConfig.to"
                                 )} ${newCheckedState}`

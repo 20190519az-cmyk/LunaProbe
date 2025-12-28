@@ -130,7 +130,7 @@ const Dashboard = () => {
                 />
               </Box>
 
-              {/* 服务器监控状态摘要 */}
+              {/* 主机监控状态摘要 */}
               <Box style={{ flex: 1 }}>
                 <StatusSummaryCard
                   title={t("navbar.agentMonitors")}
