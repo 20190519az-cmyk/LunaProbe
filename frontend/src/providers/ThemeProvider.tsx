@@ -35,8 +35,8 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-    const [mode, setModeState] = useState<ThemeMode>(getStoredMode);
-    const [systemPreference, setSystemPreference] = useState<Appearance>(getSystemPreference);
+    const [mode, setModeState] = useState<ThemeMode>(() => getStoredMode());
+    const [systemPreference, setSystemPreference] = useState<Appearance>(() => getSystemPreference());
 
     // Listen to system preference changes
     useEffect(() => {
