@@ -57,6 +57,15 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
     const appearance: Appearance = mode === "system" ? systemPreference : mode;
 
+    // Sync dark class on document root for CSS variables
+    useEffect(() => {
+        if (appearance === "dark") {
+            document.documentElement.classList.add("dark");
+        } else {
+            document.documentElement.classList.remove("dark");
+        }
+    }, [appearance]);
+
     return (
         <ThemeContext.Provider value={{ mode, appearance, setMode }}>
             {children}
