@@ -12,6 +12,7 @@ export interface Agent {
   ip_addresses: string | null; // 存储多个IP地址的JSON字符串
   os: string | null;
   version: string | null;
+  remark: string | null;
 }
 
 // 客户端类型定义

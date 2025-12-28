@@ -265,6 +265,7 @@ export async function updateMonitorConfig(
   if (updates.body !== undefined) updateData.body = updates.body;
   if (updates.active !== undefined) updateData.active = updates.active ? 1 : 0;
   if (updates.is_retrying !== undefined) updateData.is_retrying = updates.is_retrying;
+  if (updates.remark !== undefined) updateData.remark = updates.remark;
 
 
   // 如果没有要更新的字段，则提前返回
