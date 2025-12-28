@@ -70,7 +70,7 @@ const AgentsList = () => {
     // 设置定时器，每分钟刷新一次数据
     const intervalId = setInterval(() => {
       console.log("AgentsList: 自动刷新数据...");
-      fetchAgents();
+      fetchAgents(false);
     }, 60000); // 60000ms = 1分钟
 
     // 组件卸载时清除定时器
@@ -78,8 +78,10 @@ const AgentsList = () => {
   }, [t]);
 
   // 获取客户端数据
-  const fetchAgents = async () => {
-    setLoading(true);
+  const fetchAgents = async (showLoading = true) => {
+    if (showLoading) {
+      setLoading(true);
+    }
     setError(null);
     // 获取所有客户端
     const response = await getAllAgents();
@@ -109,7 +111,9 @@ const AgentsList = () => {
       setAgents(agentsWithMetrics as AgentWithLatestMetrics[]);
     }
 
-    setLoading(false);
+    if (showLoading) {
+      setLoading(false);
+    }
   };
 
   // 刷新客户端列表
@@ -215,17 +219,17 @@ const AgentsList = () => {
                 <Text>
                   {agent.ip_addresses
                     ? (() => {
-                        try {
-                          const ipArray = JSON.parse(
-                            String(agent.ip_addresses)
-                          );
-                          return Array.isArray(ipArray) && ipArray.length > 0
-                            ? ipArray.join(", ")
-                            : String(agent.ip_addresses);
-                        } catch (e) {
-                          return String(agent.ip_addresses);
-                        }
-                      })()
+                      try {
+                        const ipArray = JSON.parse(
+                          String(agent.ip_addresses)
+                        );
+                        return Array.isArray(ipArray) && ipArray.length > 0
+                          ? ipArray.join(", ")
+                          : String(agent.ip_addresses);
+                      } catch (e) {
+                        return String(agent.ip_addresses);
+                      }
+                    })()
                     : t("common.notFound")}
                 </Text>
               </TableCell>
@@ -234,8 +238,8 @@ const AgentsList = () => {
                   {agent.status === "active"
                     ? t("agent.status.online")
                     : agent.status === "connecting"
-                    ? t("agent.status.connecting")
-                    : t("agent.status.offline")}
+                      ? t("agent.status.connecting")
+                      : t("agent.status.offline")}
                 </Badge>
               </TableCell>
               <TableCell>

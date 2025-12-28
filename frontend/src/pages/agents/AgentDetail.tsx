@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Box, Flex, Heading, Text, Grid, Container } from "@radix-ui/themes";
 
 import { Button, Card, Badge } from "@/components/ui";
+import LoadingSpinner from "../../components/LoadingSpinner";
 
 import {
   ArrowLeftIcon,
@@ -40,8 +41,10 @@ const AgentDetail = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const { t } = useTranslation();
 
-  const fetchAgentData = async () => {
-    setLoading(true);
+  const fetchAgentData = async (showLoading = true) => {
+    if (showLoading) {
+      setLoading(true);
+    }
     setError(null);
 
     console.log("AgentDetail: 正在获取客户端数据...");
@@ -61,7 +64,9 @@ const AgentDetail = () => {
     }
     console.log("AgentDetail: 客户端数据处理完成");
     console.log("AgentInfo ", agent);
-    setLoading(false);
+    if (showLoading) {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -72,7 +77,7 @@ const AgentDetail = () => {
       // 设置定时器，每分钟刷新一次数据
       const intervalId = setInterval(() => {
         console.log("AgentDetail: 自动刷新数据...");
-        fetchAgentData();
+        fetchAgentData(false);
       }, 60000); // 60000ms = 1分钟
 
       // 组件卸载时清除定时器
@@ -151,8 +156,9 @@ const AgentDetail = () => {
   if (loading) {
     return (
       <Box>
-        <Flex>
-          <Text>{t("agents.loadingDetail")}</Text>
+        <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
+          <LoadingSpinner />
+          <Text color="gray">{t("common.loading")}</Text>
         </Flex>
       </Box>
     );

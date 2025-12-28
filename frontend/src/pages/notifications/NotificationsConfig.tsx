@@ -600,7 +600,7 @@ const NotificationsConfig = () => {
 
   // 渲染渠道Tab
   const renderChannelsTab = () => {
-    if (!settings) return <Text>{t("common.loading")}...</Text>;
+    if (!settings) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
 
     return (
       <Flex direction="column" gap="2">
@@ -674,7 +674,7 @@ const NotificationsConfig = () => {
 
   // 渲染模板Tab
   const renderTemplatesTab = () => {
-    if (!settings) return <Text>{t("common.loading")}...</Text>;
+    if (!settings) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
 
     return (
       <Flex direction="column" gap="2">
@@ -755,7 +755,7 @@ const NotificationsConfig = () => {
 
   // 渲染全局设置Tab
   const renderGlobalSettingsTab = () => {
-    if (!settings) return <Text>{t("common.loading")}...</Text>;
+    if (!settings) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
 
     return (
       <Flex direction="column" gap="2">
@@ -1007,8 +1007,8 @@ const NotificationsConfig = () => {
 
   // 渲染特定监控设置Tab
   const renderSpecificMonitorsTab = () => {
-    if (!settings) return <Text>{t("common.loading")}...</Text>;
-    if (monitorsLoading) return <Text>{t("common.loading")}...</Text>;
+    if (!settings) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
+    if (monitorsLoading) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
 
     if (monitors.length === 0) {
       return <Text color="gray">{t("monitors.noMonitors")}</Text>;
@@ -1113,8 +1113,8 @@ const NotificationsConfig = () => {
 
   // 渲染特定客户端设置Tab
   const renderSpecificAgentsTab = () => {
-    if (!settings) return <Text>{t("common.loading")}...</Text>;
-    if (agentsLoading) return <Text>{t("common.loading")}...</Text>;
+    if (!settings) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
+    if (agentsLoading) return <Flex justify="center" py="4"><LoadingSpinner /></Flex>;
 
     if (agents.length === 0) {
       return <Text color="gray">{t("agents.noAgents")}</Text>;
@@ -1506,27 +1506,27 @@ const NotificationsConfig = () => {
             )}
             {(channelForm.type === "feishu" ||
               channelForm.type === "wecom") && (
-              <>
-                <TextField.Input
-                  placeholder={t("notifications.channels.webhookUrl")}
-                  value={channelForm.config.webhookUrl}
-                  onChange={(e) =>
-                    setChannelForm({
-                      ...channelForm,
-                      config: {
-                        ...channelForm.config,
-                        webhookUrl: e.target.value,
-                      },
-                    })
-                  }
-                />
-                {channelFormErrors.webhookUrl && (
-                  <Text size="1" color="red">
-                    {channelFormErrors.webhookUrl}
-                  </Text>
-                )}
-              </>
-            )}
+                <>
+                  <TextField.Input
+                    placeholder={t("notifications.channels.webhookUrl")}
+                    value={channelForm.config.webhookUrl}
+                    onChange={(e) =>
+                      setChannelForm({
+                        ...channelForm,
+                        config: {
+                          ...channelForm.config,
+                          webhookUrl: e.target.value,
+                        },
+                      })
+                    }
+                  />
+                  {channelFormErrors.webhookUrl && (
+                    <Text size="1" color="red">
+                      {channelFormErrors.webhookUrl}
+                    </Text>
+                  )}
+                </>
+              )}
           </Flex>
           <Flex gap="3" mt="4" justify="end">
             <DialogClose asChild>

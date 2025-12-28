@@ -182,9 +182,7 @@ const StatusPage = () => {
                       <div className="mt-4">
                         {cardLoading ? (
                           <div className="flex items-center justify-center h-40">
-                            <span className="text-lg text-gray-500">
-                              {t("common.loading")}
-                            </span>
+                            <LoadingSpinner />
                           </div>
                         ) : (
                           <AgentCard
