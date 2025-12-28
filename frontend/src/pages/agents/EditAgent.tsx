@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Box, Flex, Heading, Text, TextField } from "@radix-ui/themes";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, Textarea } from "@/components/ui";
 import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { getAgent, updateAgent } from "../../api/agents";
 import { useTranslation } from "react-i18next";
@@ -16,9 +16,11 @@ const EditAgent = () => {
   const [formData, setFormData] = useState<{
     name: string;
     status: Agent["status"];
+    remark: string;
   }>({
     name: "",
     status: "inactive",
+    remark: "",
   });
   const { t } = useTranslation();
 
@@ -39,6 +41,7 @@ const EditAgent = () => {
       setFormData({
         name: agent.name,
         status: agent.status ?? "inactive",
+        remark: agent.remark ?? "",
       });
     } else {
       setNotFound(true);
@@ -60,9 +63,10 @@ const EditAgent = () => {
     e.preventDefault();
     setLoading(true);
 
-    // 准备提交数据 - 只包含名称
+    // 准备提交数据 - 包含名称和备注
     const payload = {
       name: formData.name,
+      remark: formData.remark,
     };
 
     // 调用API更新客户端
@@ -135,6 +139,18 @@ const EditAgent = () => {
                 <Text size="1" color="gray" mt="1">
                   {t("agent.form.nameHelp")}
                 </Text>
+              </Box>
+
+              <Box mb="4">
+                <Text as="label" size="2" mb="1" weight="bold">
+                  {t("agent.form.remark")}
+                </Text>
+                <Textarea
+                  name="remark"
+                  value={formData.remark}
+                  onChange={handleChange}
+                  placeholder={t("agent.form.remarkPlaceholder")}
+                />
               </Box>
 
               <Flex justify="end" mt="4" gap="2">

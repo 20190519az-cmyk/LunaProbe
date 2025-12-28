@@ -65,6 +65,7 @@ const EditMonitor = () => {
     timeout: 30,
     expectedStatus: 200,
     body: "",
+    remark: "",
   });
 
   // 请求头部分使用键值对数组
@@ -91,6 +92,7 @@ const EditMonitor = () => {
             timeout: monitor.timeout,
             expectedStatus: monitor.expected_status || 200,
             body: monitor.body || "",
+            remark: monitor.remark || "",
           });
 
           // 处理请求头
@@ -210,6 +212,7 @@ const EditMonitor = () => {
         expected_status: formData.expectedStatus, // 使用统一字段名
         headers: headersData,
         body: formData.body,
+        remark: formData.remark,
       });
 
       if (response.success) {
@@ -463,6 +466,18 @@ const EditMonitor = () => {
                   />
                 </Box>
               )}
+
+              <Box>
+                <Text as="label" size="2">
+                  {t("monitor.form.remark")}
+                </Text>
+                <Textarea
+                  name="remark"
+                  value={formData.remark}
+                  onChange={handleChange}
+                  placeholder={t("monitor.form.remarkPlaceholder")}
+                />
+              </Box>
             </Flex>
           </Box>
 

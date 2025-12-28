@@ -237,6 +237,10 @@ const MonitorDetail = () => {
               <Text style={{ overflowWrap: "break-word" }}>
                 {monitor.body || "-"}
               </Text>
+              <Text>{t("monitor.remark")}:</Text>
+              <Text style={{ overflowWrap: "break-word" }}>
+                {monitor.remark || "-"}
+              </Text>
             </Grid>
           </Flex>
         </Card>

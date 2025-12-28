@@ -174,6 +174,7 @@ const enUS = {
     "monitor.createTime": "Creation Time",
     "monitor.headers": "Request Headers",
     "monitor.body": "Request Body",
+    "monitor.remark": "Remark",
 
     // Check history
     "monitor.history.time": "Time",
@@ -219,6 +220,8 @@ const enUS = {
     "monitor.form.updateFailed": "Failed to update monitor",
     "monitor.form.unknownError": "Unknown error",
     "monitor.form.required": "Required",
+    "monitor.form.remark": "Remark",
+    "monitor.form.remarkPlaceholder": "Enter remark (optional)",
 
     // Server Monitors
     "agents.title": "Agent List",
@@ -264,6 +267,7 @@ const enUS = {
     "agent.deleting": "Deleting agent...",
     "agent.deleteSuccess": "Agent successfully deleted",
     "agent.deleteError": "Failed to delete agent",
+    "agent.remark": "Remark",
 
     // Agent Metrics
     "agent.metrics.cpu": {
@@ -317,6 +321,8 @@ const enUS = {
     "agent.form.nameHelp": "Set a recognizable name for the agent",
     "agent.form.updateSuccess": "Agent updated successfully",
     "agent.form.updateError": "Update failed",
+    "agent.form.remark": "Remark",
+    "agent.form.remarkPlaceholder": "Enter remark (optional)",
 
     // Add Agent Page
     "agent.add.note": "The agent will be automatically added to the system after running the installation command, no manual creation required",

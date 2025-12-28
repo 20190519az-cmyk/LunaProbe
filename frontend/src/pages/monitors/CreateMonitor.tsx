@@ -39,6 +39,7 @@ const CreateMonitor = () => {
     timeout: 30,
     expectedStatus: 200,
     body: "",
+    remark: "",
   });
   const { t } = useTranslation();
 
@@ -120,14 +121,14 @@ const CreateMonitor = () => {
         expected_status: formData.expectedStatus,
         headers: headersData, // 直接使用对象
         body: formData.body,
+        remark: formData.remark,
       });
 
       if (response.success) {
         navigate("/monitors");
       } else {
         alert(
-          `${t("monitor.form.createFailed")}: ${
-            response.message || t("monitor.form.unknownError")
+          `${t("monitor.form.createFailed")}: ${response.message || t("monitor.form.unknownError")
           }`
         );
       }
@@ -338,6 +339,18 @@ const CreateMonitor = () => {
                   />
                 </Box>
               )}
+
+              <Box>
+                <Text as="label" size="2">
+                  {t("monitor.form.remark")}
+                </Text>
+                <Textarea
+                  name="remark"
+                  value={formData.remark}
+                  onChange={handleChange}
+                  placeholder={t("monitor.form.remarkPlaceholder")}
+                />
+              </Box>
             </Flex>
           </Box>
 

@@ -29,6 +29,7 @@ export const monitors = sqliteTable("monitors", {
   expected_status: int("expected_status").notNull(),
   headers: text("headers").notNull(),
   body: text("body"),
+  remark: text("remark"),
   created_by: int("created_by")
     .notNull()
     .references(() => users.id),
@@ -110,6 +111,7 @@ export const agents = sqliteTable("agents", {
   os: text("os"),
   version: text("version"),
   keepalive: text("keepalive"),
+  remark: text("remark"),
 });
 
 // 客户端资源指标表

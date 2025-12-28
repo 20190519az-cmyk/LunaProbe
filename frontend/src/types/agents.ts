@@ -8,16 +8,17 @@ export interface Agent {
   hostname?: string;
   ip_addresses?: string;
   status:
-    | "active"
-    | "inactive"
-    | "connecting"
-    | "unknown"
-    | "online"
-    | "offline";
+  | "active"
+  | "inactive"
+  | "connecting"
+  | "unknown"
+  | "online"
+  | "offline";
   version?: string;
   os?: string;
   created_at: string;
   updated_at: string;
+  remark?: string;
   metrics?: MetricHistory[];
 }
 
@@ -27,16 +28,17 @@ export interface AgentWithLatestMetrics {
   hostname?: string;
   ip_addresses?: string;
   status:
-    | "active"
-    | "inactive"
-    | "connecting"
-    | "unknown"
-    | "online"
-    | "offline";
+  | "active"
+  | "inactive"
+  | "connecting"
+  | "unknown"
+  | "online"
+  | "offline";
   version?: string;
   os?: string;
   created_at: string;
   updated_at: string;
+  remark?: string;
   metrics?: MetricHistory;
 }
 

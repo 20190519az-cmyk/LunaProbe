@@ -359,6 +359,18 @@ const AgentDetail = () => {
                 </Flex>
               </Box>
 
+              <Box>
+                <Flex align="center" gap="2">
+                  <InfoCircledIcon />
+                  <Text as="div" size="2" weight="bold">
+                    {t("agent.remark")}:
+                  </Text>
+                  <Text as="div" size="2">
+                    {agent.remark || "-"}
+                  </Text>
+                </Flex>
+              </Box>
+
               {/* 如果存在多个IP地址，展示完整列表 */}
               {agent.ip_addresses &&
                 (() => {

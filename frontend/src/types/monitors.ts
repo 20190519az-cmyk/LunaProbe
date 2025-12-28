@@ -9,6 +9,7 @@ export interface Monitor {
   method: string;
   headers?: Record<string, string> | string | null;
   body?: string;
+  remark?: string;
   expected_status?: number;
   interval: number;
   timeout: number;
@@ -72,6 +73,7 @@ export interface CreateMonitorRequest {
   expected_status?: number;
   interval: number;
   timeout: number;
+  remark?: string;
 }
 
 export interface UpdateMonitorRequest {
@@ -84,6 +86,7 @@ export interface UpdateMonitorRequest {
   interval?: number;
   timeout?: number;
   active?: boolean | number;
+  remark?: string;
 }
 
 // 新增每日统计数据类型

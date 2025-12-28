@@ -174,6 +174,7 @@ const zhCN = {
     "monitor.createTime": "创建时间",
     "monitor.headers": "请求头",
     "monitor.body": "请求体",
+    "monitor.remark": "备注",
 
     // 检查历史记录
     "monitor.history.time": "时间",
@@ -220,6 +221,8 @@ const zhCN = {
     "monitor.form.updateFailed": "更新监控失败",
     "monitor.form.unknownError": "未知错误",
     "monitor.form.required": "必填",
+    "monitor.form.remark": "备注",
+    "monitor.form.remarkPlaceholder": "请输入备注信息（可选）",
 
     // 主机监控
     "agents.title": "客户端列表",
@@ -265,6 +268,7 @@ const zhCN = {
     "agent.deleting": "正在删除客户端...",
     "agent.deleteSuccess": "客户端已成功删除",
     "agent.deleteError": "删除客户端失败",
+    "agent.remark": "备注",
 
     // 主机监控指标
     "agent.metrics.cpu": {
@@ -318,6 +322,8 @@ const zhCN = {
     "agent.form.nameHelp": "为客户端设置一个能够识别的名称",
     "agent.form.updateSuccess": "客户端更新成功",
     "agent.form.updateError": "更新失败",
+    "agent.form.remark": "备注",
+    "agent.form.remarkPlaceholder": "请输入备注信息（可选）",
 
     // 添加客户端页面
     "agent.add.note": "客户端将在运行安装命令后自动添加到系统中，无需手动创建",
