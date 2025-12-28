@@ -323,6 +323,7 @@ export async function updateMonitor(id: number, data: any, userId: number, userR
       updateData.response_time = data.responseTime;
     if (data.lastChecked !== undefined)
       updateData.last_checked = data.lastChecked;
+    if (data.remark !== undefined) updateData.remark = data.remark;
     updateData.is_retrying = 0; // 更新时重置重试标记
 
     // 执行更新

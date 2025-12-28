@@ -75,7 +75,6 @@ const EditAgent = () => {
     if (response.success) {
       toast.success(t("agent.form.updateSuccess"));
 
-      // 短暂延迟后导航，让用户有时间看到提示
       setTimeout(() => {
         navigate("/agents");
       }, 1500);

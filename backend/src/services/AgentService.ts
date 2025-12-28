@@ -68,6 +68,7 @@ export async function updateAgentService(
     os?: string;
     version?: string;
     status?: string;
+    remark?: string;
   }
 ) {
   try {
@@ -107,6 +108,10 @@ export async function updateAgentService(
 
     if (updateData.status !== undefined) {
       agent.status = updateData.status ?? null;
+    }
+
+    if (updateData.remark !== undefined) {
+      agent.remark = updateData.remark ?? null;
     }
 
     // 执行更新
