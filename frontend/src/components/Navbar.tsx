@@ -30,6 +30,7 @@ import { useAuth } from "../providers/AuthProvider";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import LanguageSelector from "./LanguageSelector";
+import ThemeSelector from "./ThemeSelector";
 import { promptPWAInstall } from "@/utils/pwaInstallHandler";
 
 const Navbar = () => {
@@ -170,9 +171,8 @@ const Navbar = () => {
                   <Flex align="center" display={{ initial: "none", md: "flex" }}>
                     <Link
                       to="/dashboard"
-                      className={`nav-link ${
-                        isActive("/dashboard") ? "active" : ""
-                      }`}
+                      className={`nav-link ${isActive("/dashboard") ? "active" : ""
+                        }`}
                     >
                       <Button variant="ghost">
                         <DashboardIcon width="14" height="14" />
@@ -184,9 +184,8 @@ const Navbar = () => {
 
                     <Link
                       to="/monitors"
-                      className={`nav-link ${
-                        isActive("/monitors") ? "active" : ""
-                      }`}
+                      className={`nav-link ${isActive("/monitors") ? "active" : ""
+                        }`}
                     >
                       <Button variant="ghost">
                         <ActivityLogIcon width="14" height="14" />
@@ -198,9 +197,8 @@ const Navbar = () => {
 
                     <Link
                       to="/agents"
-                      className={`nav-link ${
-                        isActive("/agents") ? "active" : ""
-                      }`}
+                      className={`nav-link ${isActive("/agents") ? "active" : ""
+                        }`}
                     >
                       <Button variant="ghost">
                         <CubeIcon width="14" height="14" />
@@ -212,9 +210,8 @@ const Navbar = () => {
 
                     <Link
                       to="/status/config"
-                      className={`nav-link ${
-                        isActive("/status/config") ? "active" : ""
-                      }`}
+                      className={`nav-link ${isActive("/status/config") ? "active" : ""
+                        }`}
                     >
                       <Button variant="ghost">
                         <PieChartIcon width="14" height="14" />
@@ -226,9 +223,8 @@ const Navbar = () => {
 
                     <Link
                       to="/notifications"
-                      className={`nav-link ${
-                        isActive("/notifications") ? "active" : ""
-                      }`}
+                      className={`nav-link ${isActive("/notifications") ? "active" : ""
+                        }`}
                     >
                       <Button variant="ghost">
                         <BellIcon width="14" height="14" />
@@ -255,6 +251,9 @@ const Navbar = () => {
 
                   {/* 语言选择器 */}
                   <LanguageSelector />
+
+                  {/* 主题选择器 */}
+                  <ThemeSelector />
 
                   <Separator orientation="vertical" className="!h-6" />
 
@@ -329,6 +328,9 @@ const Navbar = () => {
                 <Flex gap="2" align="center">
                   {/* 语言选择器 */}
                   <LanguageSelector />
+
+                  {/* 主题选择器 */}
+                  <ThemeSelector />
 
                   <Separator orientation="vertical" className="!h-6" />
 

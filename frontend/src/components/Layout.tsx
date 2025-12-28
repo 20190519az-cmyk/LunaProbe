@@ -3,6 +3,7 @@ import { Box, Flex, Text, Container, Theme } from "@radix-ui/themes";
 import { Separator, Toaster } from "./ui";
 import Navbar from "./Navbar";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "../providers/ThemeProvider";
 
 interface LayoutProps {
   children: ReactNode;
@@ -11,9 +12,10 @@ interface LayoutProps {
 const Layout = ({ children }: LayoutProps) => {
   const currentYear = new Date().getFullYear();
   const { t } = useTranslation();
+  const { appearance } = useTheme();
 
   return (
-    <Theme appearance="light">
+    <Theme appearance={appearance}>
       <Flex direction="column" className="min-h-[100vh]" >
         {/* 顶部导航栏 */}
         <Navbar />
@@ -32,7 +34,7 @@ const Layout = ({ children }: LayoutProps) => {
             </Flex>
           </Container>
         </Box>
-        <Toaster /> 
+        <Toaster />
       </Flex>
     </Theme>
   );

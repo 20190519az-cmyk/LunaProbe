@@ -72,6 +72,11 @@ const zhCN = {
     "language.zhCN": "中文",
     "language.enUS": "English",
 
+    // 主题
+    "theme.light": "浅色",
+    "theme.dark": "深色",
+    "theme.system": "跟随系统",
+
     // 首页
     "home.title": "欢迎使用 XUGOU",
     "home.subtitle": "简单易用的监控平台",

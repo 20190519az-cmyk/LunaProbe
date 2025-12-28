@@ -72,6 +72,11 @@ const enUS = {
     "language.zhCN": "Chinese",
     "language.enUS": "English",
 
+    // Theme
+    "theme.light": "Light",
+    "theme.dark": "Dark",
+    "theme.system": "System",
+
     // Home page
     "home.title": "Welcome to XUGOU",
     "home.subtitle": "A simple and easy-to-use monitoring platform",
