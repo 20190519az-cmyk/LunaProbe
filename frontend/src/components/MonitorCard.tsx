@@ -123,8 +123,8 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
     if (monitor.last_error) {
       let shortError = monitor.last_error;
 
-      // 如果是状态码不符合预期的错误，只提取"预期: xxx"部分
-      const expectedMatch = shortError.match(/预期:\s*(\d+|[1-5]xx)/i);
+      // 如果是状态码不符合预期的错误，只提取", 预期: xxx"部分（注意前面有逗号）
+      const expectedMatch = shortError.match(/,\s*预期:\s*(\d+|[1-5]xx)/i);
       if (expectedMatch && monitor.last_status_code) {
         shortError = `预期 ${expectedMatch[1]}`;
       } else {
