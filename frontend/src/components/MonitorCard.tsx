@@ -82,25 +82,67 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
         ? "checking"
         : monitor.status || "pending";
 
+  // HTTP 状态码解释
+  const httpStatusMessages: { [key: number]: string } = {
+    400: "Bad Request",
+    401: "Unauthorized",
+    403: "Forbidden",
+    404: "Not Found",
+    405: "Method Not Allowed",
+    408: "Request Timeout",
+    429: "Too Many Requests",
+    500: "Internal Server Error",
+    501: "Not Implemented",
+    502: "Bad Gateway",
+    503: "Service Unavailable",
+    504: "Gateway Timeout",
+    520: "Unknown Error",
+    521: "Web Server Is Down",
+    522: "Connection Timed Out",
+    523: "Origin Is Unreachable",
+    524: "A Timeout Occurred",
+  };
+
   // 生成简短的错误摘要
   const getErrorSummary = () => {
     if (currentStatus !== "down") return null;
 
     const parts: string[] = [];
 
-    // 添加状态码
+    // 添加状态码和对应的解释
     if (monitor.last_status_code) {
-      parts.push(`${monitor.last_status_code}`);
+      const statusMsg = httpStatusMessages[monitor.last_status_code];
+      if (statusMsg) {
+        parts.push(`${monitor.last_status_code} ${statusMsg}`);
+      } else {
+        parts.push(`${monitor.last_status_code}`);
+      }
     }
 
-    // 添加简短错误信息
+    // 智能提取错误信息的关键部分
     if (monitor.last_error) {
-      // 截取错误信息的关键部分，最多50个字符
       let shortError = monitor.last_error;
-      if (shortError.length > 50) {
-        shortError = shortError.substring(0, 50) + "...";
+
+      // 如果是状态码不符合预期的错误，只提取"预期: xxx"部分
+      const expectedMatch = shortError.match(/预期:\s*(\d+|[1-5]xx)/i);
+      if (expectedMatch && monitor.last_status_code) {
+        shortError = `预期 ${expectedMatch[1]}`;
+      } else {
+        // 移除开头的"状态码不符合预期: xxx, "部分（如果有状态码显示的话）
+        if (monitor.last_status_code) {
+          shortError = shortError.replace(/^状态码不符合预期:\s*\d+,?\s*/i, "");
+        }
+        // 移除末尾的重试信息
+        shortError = shortError.replace(/\s*\(重试\d+次后仍然失败\)\s*$/i, "");
+        // 截取长度
+        if (shortError.length > 40) {
+          shortError = shortError.substring(0, 40) + "...";
+        }
       }
-      parts.push(shortError);
+
+      if (shortError) {
+        parts.push(shortError);
+      }
     }
 
     return parts.length > 0 ? parts.join(" - ") : null;

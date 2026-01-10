@@ -167,16 +167,16 @@ const MonitorDetail = () => {
           <Heading size="6">{monitor.name}</Heading>
           <Badge color={statusColors[!monitor.active ? "paused" : monitor.is_retrying ? "retrying" : monitor.is_checking ? "checking" : monitor.status]}>
             {!monitor.active
-              ? t("monitor.status.paused") || "已暂停"
+              ? t("monitorCard.status.paused")
               : monitor.is_retrying
-                ? t("monitor.status.retrying") || "重试中"
+                ? t("monitorCard.status.retrying")
                 : monitor.is_checking
-                  ? t("monitor.status.checking") || "检查中"
+                  ? t("monitorCard.status.checking")
                   : monitor.status === "up"
-                    ? t("monitor.status.normal")
+                    ? t("monitorCard.status.up")
                     : monitor.status === "down"
-                      ? t("monitor.status.failure")
-                      : t("monitor.status.pending")}
+                      ? t("monitorCard.status.down")
+                      : t("monitorCard.status.pending")}
           </Badge>
         </Flex>
         <Flex gap="2">
