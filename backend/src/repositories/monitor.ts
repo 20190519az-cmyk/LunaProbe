@@ -151,7 +151,9 @@ export async function insertMonitorStatusHistory(
 export async function updateMonitorStatus(
   monitorId: number,
   status: string,
-  responseTime: number
+  responseTime: number,
+  statusCode: number | null = null,
+  error: string | null = null
 ) {
   // 使用ISO格式的时间戳
   const now = new Date().toISOString();
@@ -162,6 +164,8 @@ export async function updateMonitorStatus(
       status: status,
       last_checked: now,
       response_time: responseTime,
+      last_status_code: statusCode,
+      last_error: error,
     })
     .where(eq(monitors.id, monitorId));
 }

@@ -1,8 +1,9 @@
-import { Box, Flex, Text } from "@radix-ui/themes";
+import { Box, Flex, Text, Tooltip } from "@radix-ui/themes";
 import {
   CheckCircledIcon,
   CrossCircledIcon,
   QuestionMarkCircledIcon,
+  ExclamationTriangleIcon,
 } from "@radix-ui/react-icons";
 import { Card, Badge } from "./ui";
 import { MonitorWithDailyStatsAndStatusHistory } from "../types/monitors";
@@ -81,6 +82,32 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
         ? "checking"
         : monitor.status || "pending";
 
+  // 生成简短的错误摘要
+  const getErrorSummary = () => {
+    if (currentStatus !== "down") return null;
+
+    const parts: string[] = [];
+
+    // 添加状态码
+    if (monitor.last_status_code) {
+      parts.push(`${monitor.last_status_code}`);
+    }
+
+    // 添加简短错误信息
+    if (monitor.last_error) {
+      // 截取错误信息的关键部分，最多50个字符
+      let shortError = monitor.last_error;
+      if (shortError.length > 50) {
+        shortError = shortError.substring(0, 50) + "...";
+      }
+      parts.push(shortError);
+    }
+
+    return parts.length > 0 ? parts.join(" - ") : null;
+  };
+
+  const errorSummary = getErrorSummary();
+
   return (
     <Card>
       <Flex justify="between" align="start" p="4" gap="2" direction="column">
@@ -93,6 +120,32 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
             {statusText[currentStatus]}
           </Badge>
         </Flex>
+
+        {/* 故障信息摘要 */}
+        {errorSummary && (
+          <Tooltip content={monitor.last_error || ""}>
+            <Flex
+              align="center"
+              gap="1"
+              style={{
+                width: "100%",
+                padding: "6px 8px",
+                backgroundColor: "var(--red-a3)",
+                borderRadius: "4px",
+                cursor: "pointer",
+              }}
+            >
+              <ExclamationTriangleIcon
+                width="14"
+                height="14"
+                color="var(--red-9)"
+              />
+              <Text size="1" style={{ color: "var(--red-11)" }}>
+                {errorSummary}
+              </Text>
+            </Flex>
+          </Tooltip>
+        )}
 
         {/* 状态条显示 */}
         <Box pt="2" style={{ width: "100%" }}>

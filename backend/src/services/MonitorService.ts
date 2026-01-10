@@ -188,7 +188,9 @@ export async function checkMonitor(monitor: models.Monitor, skipRetry: boolean =
     await repositories.updateMonitorStatus(
       monitor.id,
       finalStatus,
-      lastCheckResult?.responseTime || 0
+      lastCheckResult?.responseTime || 0,
+      finalStatusCode,
+      finalError
     );
 
     return {

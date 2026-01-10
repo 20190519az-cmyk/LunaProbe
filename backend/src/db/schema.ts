@@ -39,6 +39,8 @@ export const monitors = sqliteTable("monitors", {
   last_checked: text("last_checked"),
   is_retrying: int("is_retrying").default(0), // 是否正在重试，0=否，1=是
   is_checking: int("is_checking").default(0), // 是否正在检查，0=否，1=是
+  last_status_code: int("last_status_code"), // 最近一次检查的状态码
+  last_error: text("last_error"), // 最近一次检查的错误信息
   created_at: text("created_at").notNull(),
   updated_at: text("updated_at").notNull(),
 });

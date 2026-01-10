@@ -16,6 +16,8 @@ export interface Monitor {
   last_checked: string;
   is_retrying: number; // 是否正在重试，0=否，1=是
   is_checking: number; // 是否正在检查，0=否，1=是
+  last_status_code: number | null; // 最近一次检查的状态码
+  last_error: string | null; // 最近一次检查的错误信息
   remark: string | null;
   created_at: string;
   updated_at: string;
