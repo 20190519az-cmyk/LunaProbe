@@ -6,7 +6,7 @@ import {
   monitorStatusHistory24h,
   monitorDailyStats,
 } from "../db/schema";
-import { eq, desc, asc, and, inArray, lt } from "drizzle-orm";
+import { eq, desc, asc, and, inArray, lt, gte } from "drizzle-orm";
 
 /**
  * 监控相关的数据库操作
@@ -119,11 +119,19 @@ export async function getAllMonitorStatusHistoryIn24h(userId: number) {
   const monitorIds = userMonitors.map((m: Monitor) => m.id);
   if (monitorIds.length === 0) return [];
 
+  // 计算24小时前的时间戳
+  const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
   return await db
     .select()
     .from(monitorStatusHistory24h)
-    // fix: 使用 inArray 查询多个监控项
-    .where(inArray(monitorStatusHistory24h.monitor_id, monitorIds))
+    // fix: 使用 inArray 查询多个监控项，并添加24小时时间过滤
+    .where(
+      and(
+        inArray(monitorStatusHistory24h.monitor_id, monitorIds),
+        gte(monitorStatusHistory24h.timestamp, twentyFourHoursAgo)
+      )
+    )
     .orderBy(asc(monitorStatusHistory24h.timestamp));
 }
 // 记录监控状态历史到热表
