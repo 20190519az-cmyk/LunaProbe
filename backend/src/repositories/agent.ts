@@ -1,14 +1,41 @@
 import { Agent, Metrics } from "../models/agent";
 import { agents, agentMetrics24h } from "../db/schema";
 import { db } from "../config";
-import { desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 /**
  * 客户端相关的数据库操作
  */
 
 // 获取所有客户端
 export async function getAllAgents(userId: number) {
-  return await db.select().from(agents).where(eq(agents.created_by, userId)).orderBy(desc(agents.created_at));
+  return await db
+    .select()
+    .from(agents)
+    .where(eq(agents.created_by, userId))
+    .orderBy(asc(agents.group_name), asc(agents.sort_order), desc(agents.created_at));
+}
+
+export interface AgentLayoutItem {
+  id: number;
+  group_name: string | null;
+  sort_order: number;
+}
+
+// 一次性写入完整布局，避免部分排序更新成功后产生重复序号。
+export async function updateAgentLayout(items: AgentLayoutItem[]) {
+  if (items.length === 0) return [];
+
+  return await db.batch(
+    items.map((item) =>
+      db
+        .update(agents)
+        .set({
+          group_name: item.group_name,
+          sort_order: item.sort_order,
+        })
+        .where(eq(agents.id, item.id))
+    )
+  );
 }
 
 // 批量获取客户端详情

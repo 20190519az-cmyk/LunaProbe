@@ -4,6 +4,7 @@ import {
   AgentResponse,
   AgentsResponse,
   MetricHistory,
+  AgentLayoutItem,
 } from "../types/agents";
 
 export const generateToken = async (): Promise<{
@@ -25,10 +26,14 @@ export const generateToken = async (): Promise<{
 
 export const getAllAgents = async (): Promise<AgentsResponse> => {
   const response = await api.get("/api/agents");
-  return {
-    success: true,
-    agents: response.data.agents,
-  };
+  return response.data;
+};
+
+export const updateAgentLayout = async (
+  items: AgentLayoutItem[]
+): Promise<{ success: boolean; message?: string }> => {
+  const response = await api.put("/api/agents/layout", { items });
+  return response.data;
 };
 
 export const getAgent = async (id: number): Promise<AgentResponse> => {

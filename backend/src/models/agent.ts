@@ -13,6 +13,8 @@ export interface Agent {
   os: string | null;
   version: string | null;
   remark: string | null;
+  group_name: string | null;
+  sort_order: number;
 }
 
 // 客户端类型定义
@@ -29,6 +31,8 @@ export interface AgentWithMetrics {
   ip_addresses: string | null; // 存储多个IP地址的JSON字符串
   os: string | null;
   version: string | null;
+  group_name: string | null;
+  sort_order: number;
   metrics: Metrics[] | null;
 }
 

@@ -114,6 +114,8 @@ export const agents = sqliteTable("agents", {
   version: text("version"),
   keepalive: text("keepalive"),
   remark: text("remark"),
+  group_name: text("group_name"),
+  sort_order: int("sort_order").notNull().default(0),
 });
 
 // 客户端资源指标表

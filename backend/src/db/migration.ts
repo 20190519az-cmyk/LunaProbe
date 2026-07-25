@@ -1,9 +1,14 @@
 import { MIGRATIONS } from "./generated-migrations";
 import { Bindings } from "../models";
 
-
-const tableExists = async (d1: Bindings["DB"], tableName: string): Promise<boolean | undefined> => {
-  const result = await d1.prepare("SELECT * FROM sqlite_master WHERE type='table' AND name=?").bind(tableName).run();
+const tableExists = async (
+  d1: Bindings["DB"],
+  tableName: string
+): Promise<boolean | undefined> => {
+  const result = await d1
+    .prepare("SELECT * FROM sqlite_master WHERE type='table' AND name=?")
+    .bind(tableName)
+    .run();
   return result.success && result.results && result.results.length > 0;
 }
 
@@ -15,27 +20,55 @@ export async function runMigrations(d1: Bindings["DB"]): Promise<void> {
     const migrationsTableExists = await tableExists(d1, "migrations");
     if (!migrationsTableExists) {
       // 创建迁移记录表
-      await d1.prepare("CREATE TABLE migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, timestamp TEXT)").run();
+      await d1
+        .prepare(
+          "CREATE TABLE migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, timestamp TEXT)"
+        )
+        .run();
       console.log("迁移记录表创建成功");
     }
-    
+
     // 执行迁移
     for (const migration of MIGRATIONS) {
       // 检查是否已执行过该迁移
-      const migrationResult = await d1.prepare("SELECT * FROM migrations WHERE name = ?").bind(migration.name).run();
+      const migrationResult = await d1
+        .prepare("SELECT * FROM migrations WHERE name = ?")
+        .bind(migration.name)
+        .run();
       if (migrationResult.results && migrationResult.results.length > 0) {
         console.log(`迁移 ${migration.name} 已执行过，跳过`);
         continue;
       }
-      
-      const result = await d1.prepare(migration.sql).run();
-      if (result.success) {
-        console.log(`迁移 ${migration.name} 成功`);
-      } else {
-        console.error(`迁移 ${migration.name} 失败`);
+
+      const statements = migration.sql
+        .split("--> statement-breakpoint")
+        .map((statement) => statement.trim())
+        .filter(Boolean);
+
+      for (const statement of statements) {
+        try {
+          const result = await d1.prepare(statement).run();
+          if (!result.success) {
+            throw new Error(result.error || "未知数据库错误");
+          }
+        } catch (error) {
+          // 早期版本的首个建表脚本已经包含过个别后续字段，
+          // 新数据库执行补充迁移时允许跳过同名字段。
+          const message =
+            error instanceof Error ? error.message : String(error);
+          if (!message.toLowerCase().includes("duplicate column name")) {
+            throw error;
+          }
+          console.log(`迁移 ${migration.name} 中的字段已存在，跳过`);
+        }
       }
-      // 写入迁移记录
-      await d1.prepare("INSERT INTO migrations (name, timestamp) VALUES (?, ?)").bind(migration.name, new Date().toISOString()).run();
+
+      console.log(`迁移 ${migration.name} 成功`);
+      // 所有语句成功后再写入迁移记录
+      await d1
+        .prepare("INSERT INTO migrations (name, timestamp) VALUES (?, ?)")
+        .bind(migration.name, new Date().toISOString())
+        .run();
     }
 
     console.log("所有迁移已完成");
@@ -44,4 +77,3 @@ export async function runMigrations(d1: Bindings["DB"]): Promise<void> {
     throw error;
   }
 }
-

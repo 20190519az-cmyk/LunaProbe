@@ -11,6 +11,7 @@ import {
   updateAgentStatusService,
   getAgentMetrics,
   getLatestAgentMetrics,
+  updateAgentLayoutService,
 } from "../services/AgentService";
 
 const agents = new Hono<{
@@ -27,6 +28,21 @@ agents.get("/", async (c) => {
     {
       success: result.success,
       agents: result.agents,
+      message: result.message,
+    },
+    result.status as any
+  );
+});
+
+// 保存服务器分组和手动排序
+agents.put("/layout", async (c) => {
+  const payload = c.get("jwtPayload");
+  const data = await c.req.json();
+  const result = await updateAgentLayoutService(payload.id, data.items);
+
+  return c.json(
+    {
+      success: result.success,
       message: result.message,
     },
     result.status as any

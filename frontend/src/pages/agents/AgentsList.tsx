@@ -1,53 +1,57 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
-  Flex,
-  Heading,
-  Text,
-  IconButton,
-  Grid,
   Container,
+  Flex,
+  Grid,
+  Heading,
+  IconButton,
+  Text,
 } from "@radix-ui/themes";
-import LoadingSpinner from "../../components/LoadingSpinner";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DragHandleDots2Icon,
+  InfoCircledIcon,
+  LayersIcon,
+  LayoutIcon,
+  Pencil1Icon,
+  PlusIcon,
+  ReloadIcon,
+  TrashIcon,
+  ViewGridIcon,
+} from "@radix-ui/react-icons";
+import { useTranslation } from "react-i18next";
+import {
+  Badge,
   Button,
   Card,
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-  Badge,
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
   Tabs,
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
-
-import {
-  PlusIcon,
-  Pencil1Icon,
-  InfoCircledIcon,
-  ReloadIcon,
-  LayoutIcon,
-  ViewGridIcon,
-  TrashIcon,
-} from "@radix-ui/react-icons";
-import {
-  getAllAgents,
-  deleteAgent,
-  getLatestAgentMetrics,
-} from "../../api/agents";
+import LoadingSpinner from "../../components/LoadingSpinner";
 import AgentStatusBar from "../../components/AgentStatusBar";
-import { useTranslation } from "react-i18next";
+import {
+  deleteAgent,
+  getAllAgents,
+  getLatestAgentMetrics,
+  updateAgentLayout,
+} from "../../api/agents";
 import { AgentWithLatestMetrics } from "../../types";
 
-// 定义客户端状态颜色映射
 const statusColors: Record<string, "red" | "green" | "yellow" | "gray"> = {
   active: "green",
   inactive: "red",
@@ -55,251 +59,369 @@ const statusColors: Record<string, "red" | "green" | "yellow" | "gray"> = {
   unknown: "gray",
 };
 
-const AgentsList = () => {
+interface AgentGroup {
+  name: string | null;
+  agents: AgentWithLatestMetrics[];
+}
+
+const normalizeGroupName = (groupName?: string | null) =>
+  groupName?.trim() || null;
+
+const sortGroupAgents = (groupAgents: AgentWithLatestMetrics[]) =>
+  [...groupAgents].sort(
+    (left, right) => (left.sort_order ?? 0) - (right.sort_order ?? 0)
+  );
+
+export default function AgentsList() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [agents, setAgents] = useState<AgentWithLatestMetrics[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<"table" | "card">("card"); // 默认使用卡片视图
-  const { t } = useTranslation();
+  const [viewMode, setViewMode] = useState<"table" | "card">("card");
+  const [sortMode, setSortMode] = useState(false);
+  const [savingLayout, setSavingLayout] = useState(false);
+  const [groupDialogOpen, setGroupDialogOpen] = useState(false);
+  const [groupAgent, setGroupAgent] =
+    useState<AgentWithLatestMetrics | null>(null);
+  const [groupName, setGroupName] = useState("");
 
-  useEffect(() => {
-    fetchAgents();
-    // 设置定时器，每分钟刷新一次数据
-    const intervalId = setInterval(() => {
-      console.log("AgentsList: 自动刷新数据...");
-      fetchAgents(false);
-    }, 60000); // 60000ms = 1分钟
+  const groupedAgents = useMemo<AgentGroup[]>(() => {
+    const groups = new Map<string | null, AgentWithLatestMetrics[]>();
 
-    // 组件卸载时清除定时器
-    return () => clearInterval(intervalId);
-  }, [t]);
+    agents.forEach((agent) => {
+      const name = normalizeGroupName(agent.group_name);
+      const current = groups.get(name) || [];
+      current.push(agent);
+      groups.set(name, current);
+    });
 
-  // 获取客户端数据
+    return Array.from(groups.entries())
+      .map(([name, groupItems]) => ({
+        name,
+        agents: sortGroupAgents(groupItems),
+      }))
+      .sort((left, right) => {
+        if (left.name === null) return 1;
+        if (right.name === null) return -1;
+        return left.name.localeCompare(right.name);
+      });
+  }, [agents]);
+
+  const existingGroupNames = useMemo(
+    () =>
+      groupedAgents
+        .map((group) => group.name)
+        .filter((name): name is string => name !== null),
+    [groupedAgents]
+  );
+
   const fetchAgents = async (showLoading = true) => {
-    if (showLoading) {
-      setLoading(true);
-    }
+    if (showLoading) setLoading(true);
     setError(null);
-    // 获取所有客户端
-    const response = await getAllAgents();
 
-    if (response.agents) {
-      // 合并指标数据到客户端数据
+    try {
+      const response = await getAllAgents();
+      if (!response.success || !response.agents) {
+        setError(response.message || t("agents.loadingList"));
+        return;
+      }
+
       const agentsWithMetrics = await Promise.all(
         response.agents.map(async (agent) => {
-          // 获取指定客户端的指标数据
-          const metricsResponse = await getLatestAgentMetrics(agent.id);
-          if (!metricsResponse.success) {
-            console.error("获取指标数据失败:", metricsResponse.message);
+          try {
+            const metricsResponse = await getLatestAgentMetrics(agent.id);
+            const latestMetric = Array.isArray(metricsResponse.agent)
+              ? metricsResponse.agent[0]
+              : metricsResponse.agent;
+            return { ...agent, metrics: latestMetric } as AgentWithLatestMetrics;
+          } catch (metricsError) {
+            console.error("获取指标数据失败:", metricsError);
             return { ...agent, metrics: undefined } as AgentWithLatestMetrics;
           }
-          // 确保我们只取数组中的第一条记录（最新的）
-          const latestMetric = Array.isArray(metricsResponse.agent)
-            ? metricsResponse.agent[0]
-            : metricsResponse.agent;
-
-          return {
-            ...agent,
-            metrics: latestMetric,
-          } as AgentWithLatestMetrics;
         })
       );
-      console.log("获取到的 agentsWithMetrics 数据: ", agentsWithMetrics);
-      setAgents(agentsWithMetrics as AgentWithLatestMetrics[]);
+
+      setAgents(agentsWithMetrics);
+    } catch (fetchError) {
+      console.error("获取客户端列表失败:", fetchError);
+      setError(t("agents.loadingList"));
+    } finally {
+      if (showLoading) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void fetchAgents();
+    const intervalId = window.setInterval(() => void fetchAgents(false), 60000);
+    return () => window.clearInterval(intervalId);
+  }, [t]);
+
+  const saveLayout = async (nextAgents: AgentWithLatestMetrics[]) => {
+    const previousAgents = agents;
+    setAgents(nextAgents);
+    setSavingLayout(true);
+    setActionError(null);
+
+    try {
+      const response = await updateAgentLayout(
+        nextAgents.map((agent) => ({
+          id: agent.id,
+          group_name: normalizeGroupName(agent.group_name),
+          sort_order: agent.sort_order ?? 0,
+        }))
+      );
+
+      if (!response.success) throw new Error(response.message);
+    } catch (layoutError) {
+      console.error("保存服务器布局失败:", layoutError);
+      setAgents(previousAgents);
+      setActionError(t("agents.layout.saveFailed"));
+    } finally {
+      setSavingLayout(false);
+    }
+  };
+
+  const moveAgent = (agent: AgentWithLatestMetrics, direction: -1 | 1) => {
+    const currentGroupName = normalizeGroupName(agent.group_name);
+    const groupItems = sortGroupAgents(
+      agents.filter(
+        (item) => normalizeGroupName(item.group_name) === currentGroupName
+      )
+    );
+    const currentIndex = groupItems.findIndex((item) => item.id === agent.id);
+    const targetIndex = currentIndex + direction;
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= groupItems.length) {
+      return;
     }
 
-    if (showLoading) {
+    [groupItems[currentIndex], groupItems[targetIndex]] = [
+      groupItems[targetIndex],
+      groupItems[currentIndex],
+    ];
+    const orders = new Map(
+      groupItems.map((item, index) => [item.id, index] as const)
+    );
+    const nextAgents = agents.map((item) =>
+      orders.has(item.id) ? { ...item, sort_order: orders.get(item.id)! } : item
+    );
+    void saveLayout(nextAgents);
+  };
+
+  const openGroupDialog = (agent: AgentWithLatestMetrics) => {
+    setGroupAgent(agent);
+    setGroupName(agent.group_name || "");
+    setGroupDialogOpen(true);
+  };
+
+  const saveAgentGroup = () => {
+    if (!groupAgent) return;
+    const nextGroupName = normalizeGroupName(groupName);
+    const currentGroupName = normalizeGroupName(groupAgent.group_name);
+
+    if (nextGroupName === currentGroupName) {
+      setGroupDialogOpen(false);
+      return;
+    }
+
+    const targetOrder = agents
+      .filter((agent) => normalizeGroupName(agent.group_name) === nextGroupName)
+      .reduce((maximum, agent) => Math.max(maximum, agent.sort_order ?? 0), -1);
+    const nextAgents = agents.map((agent) =>
+      agent.id === groupAgent.id
+        ? {
+            ...agent,
+            group_name: nextGroupName,
+            sort_order: targetOrder + 1,
+          }
+        : agent
+    );
+
+    setGroupDialogOpen(false);
+    void saveLayout(nextAgents);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (selectedAgentId === null) return;
+    setLoading(true);
+
+    try {
+      const response = await deleteAgent(selectedAgentId);
+      if (!response.success) {
+        setError(response.message || t("common.error.delete"));
+        return;
+      }
+      await fetchAgents(false);
+    } catch (deleteError) {
+      console.error("删除客户端错误:", deleteError);
+      setError(t("common.error.delete"));
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedAgentId(null);
       setLoading(false);
     }
   };
 
-  // 刷新客户端列表
-  const handleRefresh = () => {
-    fetchAgents();
-  };
+  const renderActions = (
+    agent: AgentWithLatestMetrics,
+    index: number,
+    groupLength: number,
+    soft = false
+  ) => (
+    <Flex gap="1" align="center">
+      {sortMode && (
+        <>
+          <IconButton
+            variant={soft ? "soft" : "ghost"}
+            size="1"
+            disabled={savingLayout || index === 0}
+            onClick={() => moveAgent(agent, -1)}
+            title={t("agents.sort.moveUp")}
+          >
+            <ArrowUpIcon />
+          </IconButton>
+          <IconButton
+            variant={soft ? "soft" : "ghost"}
+            size="1"
+            disabled={savingLayout || index === groupLength - 1}
+            onClick={() => moveAgent(agent, 1)}
+            title={t("agents.sort.moveDown")}
+          >
+            <ArrowDownIcon />
+          </IconButton>
+        </>
+      )}
+      <IconButton
+        variant={soft ? "soft" : "ghost"}
+        size="1"
+        disabled={savingLayout}
+        onClick={() => openGroupDialog(agent)}
+        title={t("agents.group.assign")}
+      >
+        <LayersIcon />
+      </IconButton>
+      <IconButton
+        variant={soft ? "soft" : "ghost"}
+        size="1"
+        onClick={() => navigate(`/agents/${agent.id}`)}
+        title={t("agent.details")}
+      >
+        <InfoCircledIcon />
+      </IconButton>
+      <IconButton
+        variant={soft ? "soft" : "ghost"}
+        size="1"
+        onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
+        title={t("agent.edit")}
+      >
+        <Pencil1Icon />
+      </IconButton>
+      <IconButton
+        variant={soft ? "soft" : "ghost"}
+        size="1"
+        color="red"
+        onClick={() => {
+          setSelectedAgentId(agent.id);
+          setDeleteDialogOpen(true);
+        }}
+        title={t("agent.delete")}
+      >
+        <TrashIcon />
+      </IconButton>
+    </Flex>
+  );
 
-  // 打开删除确认对话框
-  const handleDeleteClick = (agentId: number) => {
-    setSelectedAgentId(agentId);
-    setDeleteDialogOpen(true);
-  };
+  const renderGroupHeader = (group: AgentGroup) => (
+    <Flex align="center" gap="2" mb="3">
+      <LayersIcon />
+      <Heading size="4">{group.name || t("agents.group.ungrouped")}</Heading>
+      <Badge variant="secondary">{group.agents.length}</Badge>
+    </Flex>
+  );
 
-  // 确认删除客户端
-  const handleDeleteConfirm = async () => {
-    if (selectedAgentId) {
-      setLoading(true);
-      try {
-        const response = await deleteAgent(selectedAgentId);
-
-        if (response.success) {
-          // 删除成功，刷新客户端列表
-          fetchAgents();
-        } else {
-          setError(response.message || t("common.error.delete"));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("common.error.delete"));
-        console.error("删除客户端错误:", err);
-      } finally {
-        setDeleteDialogOpen(false);
-        setSelectedAgentId(null);
-        setLoading(false);
-      }
-    }
-  };
-
-  // 展示卡片视图
-  const renderCardView = () => {
-    return (
-      <Grid columns={{ initial: "1" }} gap="4">
-        {agents.map((agent) => (
-          <Box key={agent.id} className="relative">
-            <AgentStatusBar latestMetric={agent.metrics} agent={agent} />
-            <Flex gap="2" className="absolute top-4 right-4">
-              <IconButton
-                variant="ghost"
-                size="1"
-                onClick={() => navigate(`/agents/${agent.id}`)}
-                title={t("agent.details")}
-              >
-                <InfoCircledIcon />
-              </IconButton>
-              <IconButton
-                variant="ghost"
-                size="1"
-                onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
-                title={t("agent.edit")}
-              >
-                <Pencil1Icon />
-              </IconButton>
-              <IconButton
-                variant="ghost"
-                size="1"
-                color="red"
-                onClick={() => handleDeleteClick(agent.id)}
-                title={t("agent.delete")}
-              >
-                <TrashIcon />
-              </IconButton>
-            </Flex>
-          </Box>
-        ))}
-      </Grid>
-    );
-  };
-
-  // 展示表格视图
-  const renderTableView = () => {
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableCell>{t("agents.table.name")}</TableCell>
-            <TableCell>{t("agents.table.host")}</TableCell>
-            <TableCell>{t("agents.table.ip")}</TableCell>
-            <TableCell>{t("agents.table.status")}</TableCell>
-            <TableCell>{t("agents.table.os")}</TableCell>
-            <TableCell>{t("agents.table.version")}</TableCell>
-            <TableCell>{t("agents.table.actions")}</TableCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {agents.map((agent) => (
-            <TableRow key={agent.id}>
-              <TableCell>
-                <Text weight="medium">{agent.name}</Text>
-              </TableCell>
-              <TableCell>
-                <Text>{agent.hostname || t("common.notFound")}</Text>
-              </TableCell>
-              <TableCell>
-                <Text>
-                  {agent.ip_addresses
-                    ? (() => {
-                      try {
-                        const ipArray = JSON.parse(
-                          String(agent.ip_addresses)
-                        );
-                        return Array.isArray(ipArray) && ipArray.length > 0
-                          ? ipArray.join(", ")
-                          : String(agent.ip_addresses);
-                      } catch (e) {
-                        return String(agent.ip_addresses);
-                      }
-                    })()
-                    : t("common.notFound")}
-                </Text>
-              </TableCell>
-              <TableCell>
-                <Badge color={statusColors[agent.status || "unknown"]}>
-                  {agent.status === "active"
-                    ? t("agent.status.online")
-                    : agent.status === "connecting"
-                      ? t("agent.status.connecting")
-                      : t("agent.status.offline")}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Text>{agent.os || t("common.notFound")}</Text>
-              </TableCell>
-              <TableCell>
-                <Text>{agent.version || t("common.notFound")}</Text>
-              </TableCell>
-              <TableCell>
-                <Flex gap="2">
-                  <IconButton
-                    variant="soft"
-                    onClick={() => navigate(`/agents/${agent.id}`)}
-                  >
-                    <InfoCircledIcon />
-                  </IconButton>
-                  <IconButton
-                    variant="soft"
-                    onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
-                  >
-                    <Pencil1Icon />
-                  </IconButton>
-                  <IconButton
-                    variant="soft"
-                    color="red"
-                    onClick={() => handleDeleteClick(agent.id)}
-                  >
-                    <TrashIcon />
-                  </IconButton>
+  const renderCardView = () => (
+    <Flex direction="column" gap="5">
+      {groupedAgents.map((group) => (
+        <Box key={group.name || "__ungrouped__"}>
+          {renderGroupHeader(group)}
+          <Grid columns={{ initial: "1" }} gap="4">
+            {group.agents.map((agent, index) => (
+              <Box key={agent.id} className="relative">
+                <AgentStatusBar latestMetric={agent.metrics} agent={agent} />
+                <Flex gap="1" className="absolute top-4 right-4">
+                  {renderActions(agent, index, group.agents.length)}
                 </Flex>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
-  };
+              </Box>
+            ))}
+          </Grid>
+        </Box>
+      ))}
+    </Flex>
+  );
 
-  // 加载中显示
+  const renderTableView = () => (
+    <Flex direction="column" gap="5">
+      {groupedAgents.map((group) => (
+        <Box key={group.name || "__ungrouped__"}>
+          {renderGroupHeader(group)}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableCell>{t("agents.table.name")}</TableCell>
+                <TableCell>{t("agents.table.host")}</TableCell>
+                <TableCell>{t("agents.table.ip")}</TableCell>
+                <TableCell>{t("agents.table.status")}</TableCell>
+                <TableCell>{t("agents.table.os")}</TableCell>
+                <TableCell>{t("agents.table.version")}</TableCell>
+                <TableCell>{t("agents.table.actions")}</TableCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {group.agents.map((agent, index) => (
+                <TableRow key={agent.id}>
+                  <TableCell><Text weight="medium">{agent.name}</Text></TableCell>
+                  <TableCell>{agent.hostname || t("common.notFound")}</TableCell>
+                  <TableCell>{formatIpAddresses(agent.ip_addresses, t("common.notFound"))}</TableCell>
+                  <TableCell>
+                    <Badge color={statusColors[agent.status || "unknown"]}>
+                      {agent.status === "active"
+                        ? t("agent.status.online")
+                        : agent.status === "connecting"
+                          ? t("agent.status.connecting")
+                          : t("agent.status.offline")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{agent.os || t("common.notFound")}</TableCell>
+                  <TableCell>{agent.version || t("common.notFound")}</TableCell>
+                  <TableCell>
+                    {renderActions(agent, index, group.agents.length, true)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+      ))}
+    </Flex>
+  );
+
   if (loading) {
     return (
-      <Box>
-        <Flex justify="center" align="center" p="4" direction="column" gap="3" style={{ minHeight: "400px" }}>
-          <LoadingSpinner />
-          <Text color="gray">{t("common.loading")}</Text>
-        </Flex>
-      </Box>
+      <Flex justify="center" align="center" p="4" direction="column" gap="3" className="min-h-[400px]">
+        <LoadingSpinner />
+        <Text color="gray">{t("common.loading")}</Text>
+      </Flex>
     );
   }
 
-  // 错误显示
   if (error) {
     return (
       <Box className="page-container detail-page">
-        <Card>
-          <Flex>
-            <Text>{error}</Text>
-          </Flex>
-        </Card>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
+        <Card><Flex p="4"><Text>{error}</Text></Flex></Card>
+        <Button variant="secondary" onClick={() => void fetchAgents()}>
           {t("common.retry")}
         </Button>
       </Box>
@@ -308,64 +430,45 @@ const AgentsList = () => {
 
   return (
     <Container size="4">
-      <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }}>
+      <Flex justify="between" align="start" gap="3" direction={{ initial: "column", sm: "row" }}>
         <Heading size="6">{t("agents.pageTitle")}</Heading>
-        <Flex className="mt-4 space-x-2">
-          <Tabs defaultValue="card">
+        <Flex gap="2" wrap="wrap">
+          <Tabs value={viewMode}>
             <TabsList>
-              <TabsTrigger
-                value="card"
-                onClick={() => setViewMode("card")}
-                title={t("agents.cardView")}
-              >
+              <TabsTrigger value="card" onClick={() => setViewMode("card")} title={t("agents.cardView")}>
                 <ViewGridIcon />
               </TabsTrigger>
-              <TabsTrigger
-                value="table"
-                onClick={() => setViewMode("table")}
-                title={t("agents.tableView")}
-              >
+              <TabsTrigger value="table" onClick={() => setViewMode("table")} title={t("agents.tableView")}>
                 <LayoutIcon />
               </TabsTrigger>
             </TabsList>
           </Tabs>
           <Button
-            variant="secondary"
-            onClick={handleRefresh}
-            disabled={loading}
+            variant={sortMode ? "default" : "secondary"}
+            onClick={() => setSortMode((enabled) => !enabled)}
+            disabled={savingLayout || agents.length < 2}
           >
+            <DragHandleDots2Icon />
+            {t(sortMode ? "agents.sort.finish" : "agents.sort.enable")}
+          </Button>
+          <Button variant="secondary" onClick={() => void fetchAgents()} disabled={savingLayout}>
             <ReloadIcon />
             {t("common.refresh")}
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              console.log(
-                "点击添加客户端按钮(空列表)，准备导航到/agents/create"
-              );
-              try {
-                navigate("/agents/create");
-              } catch (err) {
-                console.error("导航到添加客户端页面失败:", err);
-              }
-            }}
-          >
+          <Button variant="secondary" onClick={() => navigate("/agents/create")}>
             <PlusIcon />
             {t("agents.create")}
           </Button>
         </Flex>
       </Flex>
 
-      <Box className="my-4 space-x-2">
+      {savingLayout && <Text size="2" color="gray" mt="3">{t("agents.layout.saving")}</Text>}
+      {actionError && <Text size="2" color="red" mt="3">{actionError}</Text>}
+
+      <Box my="4">
         {agents.length === 0 ? (
           <Card>
-            <Flex
-              direction="column"
-              align="center"
-              justify="center"
-              p="6"
-              gap="3"
-            >
+            <Flex direction="column" align="center" justify="center" p="6" gap="3">
               <Text>{t("agents.noAgents")}</Text>
               <Button onClick={() => navigate("/agents/create")}>
                 <PlusIcon />
@@ -373,29 +476,56 @@ const AgentsList = () => {
               </Button>
             </Flex>
           </Card>
-        ) : viewMode === "table" ? (
-          // 表格视图
-          renderTableView()
-        ) : (
-          // 卡片视图
-          renderCardView()
-        )}
+        ) : viewMode === "table" ? renderTableView() : renderCardView()}
       </Box>
 
-      {/* 删除确认对话框 */}
+      <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
+        <DialogContent>
+          <DialogTitle>{t("agents.group.dialogTitle")}</DialogTitle>
+          <DialogDescription>{t("agents.group.dialogDescription")}</DialogDescription>
+          <Input
+            value={groupName}
+            maxLength={50}
+            onChange={(event) => setGroupName(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && saveAgentGroup()}
+            placeholder={t("agents.group.placeholder")}
+            autoFocus
+          />
+          {existingGroupNames.length > 0 && (
+            <Box>
+              <Text size="2" color="gray">{t("agents.group.existing")}</Text>
+              <Flex gap="2" wrap="wrap" mt="2">
+                {existingGroupNames.map((name) => (
+                  <Button key={name} size="sm" variant="outline" onClick={() => setGroupName(name)}>
+                    {name}
+                  </Button>
+                ))}
+              </Flex>
+            </Box>
+          )}
+          <Flex gap="3" mt="2" justify="between">
+            <Button variant="ghost" onClick={() => setGroupName("")}>
+              {t("agents.group.clear")}
+            </Button>
+            <Flex gap="2">
+              <DialogClose asChild>
+                <Button variant="secondary">{t("common.cancel")}</Button>
+              </DialogClose>
+              <Button onClick={saveAgentGroup}>{t("agents.group.save")}</Button>
+            </Flex>
+          </Flex>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogTitle>{t("common.deleteConfirmation")}</DialogTitle>
-          <DialogDescription>
-            {t("common.deleteConfirmMessage")}
-          </DialogDescription>
+          <DialogDescription>{t("common.deleteConfirmMessage")}</DialogDescription>
           <Flex gap="3" mt="4" justify="end">
             <DialogClose asChild>
-              <Button variant="secondary" color="gray">
-                {t("common.cancel")}
-              </Button>
+              <Button variant="secondary">{t("common.cancel")}</Button>
             </DialogClose>
-            <Button color="red" onClick={handleDeleteConfirm}>
+            <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
               {t("common.delete")}
             </Button>
           </Flex>
@@ -403,6 +533,16 @@ const AgentsList = () => {
       </Dialog>
     </Container>
   );
-};
+}
 
-export default AgentsList;
+function formatIpAddresses(ipAddresses: string | undefined, fallback: string) {
+  if (!ipAddresses) return fallback;
+  try {
+    const parsed = JSON.parse(ipAddresses);
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed.join(", ")
+      : ipAddresses;
+  } catch {
+    return ipAddresses;
+  }
+}

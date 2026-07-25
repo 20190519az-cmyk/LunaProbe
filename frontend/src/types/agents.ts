@@ -19,6 +19,8 @@ export interface Agent {
   created_at: string;
   updated_at: string;
   remark?: string;
+  group_name?: string | null;
+  sort_order: number;
   metrics?: MetricHistory[];
 }
 
@@ -39,6 +41,8 @@ export interface AgentWithLatestMetrics {
   created_at: string;
   updated_at: string;
   remark?: string;
+  group_name?: string | null;
+  sort_order: number;
   metrics?: MetricHistory;
 }
 
@@ -50,6 +54,13 @@ export interface AgentResponse {
 export interface AgentsResponse {
   success: boolean;
   agents?: Agent[];
+  message?: string;
+}
+
+export interface AgentLayoutItem {
+  id: number;
+  group_name: string | null;
+  sort_order: number;
 }
 
 // 指标历史数据接口

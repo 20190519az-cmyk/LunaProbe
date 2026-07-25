@@ -28,6 +28,76 @@ export async function getAgents(userId: number) {
   }
 }
 
+export interface AgentLayoutInput {
+  id: number;
+  group_name: string | null;
+  sort_order: number;
+}
+
+/**
+ * 保存当前用户的服务器分组和组内顺序。
+ */
+export async function updateAgentLayoutService(
+  userId: number,
+  items: AgentLayoutInput[]
+) {
+  try {
+    if (!Array.isArray(items)) {
+      return { success: false, message: "布局数据格式错误", status: 400 };
+    }
+
+    if (items.length === 0) {
+      return { success: true, message: "服务器布局已保存", status: 200 };
+    }
+
+    const ids = items.map((item) => item.id);
+    const uniqueIds = new Set(ids);
+    const isValid = items.every(
+      (item) =>
+        Number.isInteger(item.id) &&
+        item.id > 0 &&
+        (item.group_name === null || typeof item.group_name === "string") &&
+        Number.isInteger(item.sort_order) &&
+        item.sort_order >= 0
+    );
+
+    if (!isValid || uniqueIds.size !== ids.length) {
+      return { success: false, message: "布局数据无效", status: 400 };
+    }
+
+    const normalizedItems = items.map((item) => {
+      const groupName = item.group_name?.trim() || null;
+      return {
+        ...item,
+        group_name: groupName,
+      };
+    });
+
+    if (normalizedItems.some((item) => (item.group_name?.length || 0) > 50)) {
+      return { success: false, message: "分组名称不能超过 50 个字符", status: 400 };
+    }
+
+    const ownedAgents = await AgentRepository.getAgentsByIds(ids);
+    if (
+      ownedAgents.length !== ids.length ||
+      ownedAgents.some((agent: Agent) => agent.created_by !== userId)
+    ) {
+      return { success: false, message: "无权修改部分服务器", status: 403 };
+    }
+
+    await AgentRepository.updateAgentLayout(normalizedItems);
+    return { success: true, message: "服务器布局已保存", status: 200 };
+  } catch (error) {
+    console.error("保存服务器布局错误:", error);
+    return {
+      success: false,
+      message: "保存服务器布局失败",
+      error: error instanceof Error ? error.message : String(error),
+      status: 500,
+    };
+  }
+}
+
 /**
  * 根据ID获取客户端详情
  * @param db 数据库连接
