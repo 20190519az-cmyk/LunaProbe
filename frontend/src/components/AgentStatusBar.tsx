@@ -342,19 +342,25 @@ export default function AgentStatusBar({
             </div>
           </div>
           <div className="rounded-lg border border-border/60 px-2.5 py-2">
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <ArrowUp className="size-3.5 text-rose-500" />
-              {t("agent.metrics.network.sent")}
-              <ArrowDown className="ml-1 size-3.5 text-emerald-500" />
-              {t("agent.metrics.network.received")}
-            </div>
-            <div className="flex items-center justify-between gap-2 text-xs font-medium tabular-nums">
-              <span className="truncate text-rose-600 dark:text-rose-400">
-                {formatBytes(totalUpload)}
-              </span>
-              <span className="truncate text-emerald-600 dark:text-emerald-400">
-                {formatBytes(totalDownload)}
-              </span>
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="min-w-0">
+                <div className="mb-1 flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
+                  <ArrowUp className="size-3.5 shrink-0 text-rose-500" />
+                  <span className="truncate">{t("agent.metrics.network.sent")}</span>
+                </div>
+                <div className="truncate text-xs font-medium tabular-nums text-rose-600 dark:text-rose-400">
+                  {formatBytes(totalUpload)}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="mb-1 flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
+                  <ArrowDown className="size-3.5 shrink-0 text-emerald-500" />
+                  <span className="truncate">{t("agent.metrics.network.received")}</span>
+                </div>
+                <div className="truncate text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {formatBytes(totalDownload)}
+                </div>
+              </div>
             </div>
           </div>
         </div>
