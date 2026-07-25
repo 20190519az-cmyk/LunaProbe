@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import * as MonitorService from "../services/MonitorService";
 
-const monitors = new Hono<{ Bindings: Bindings }>();
+const monitors = new Hono<AppEnv>();
 
 // 获取所有监控
 monitors.get("/", async (c) => {

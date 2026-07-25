@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import { getDashboardData } from "../services/DashboardService";
-export const dashboard = new Hono<{ Bindings: Bindings }>();
+export const dashboard = new Hono<AppEnv>();
 
 // 获取仪表盘数据
 dashboard.get("/", async (c) => {

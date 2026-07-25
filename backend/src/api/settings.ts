@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import * as SettingsService from "../services/SettingsService";
 import { jwtMiddleware } from "../middlewares";
 
-const settings = new Hono<{ Bindings: Bindings; Variables: { jwtPayload: any } }>();
+const settings = new Hono<AppEnv>();
 
 // 公开端点，用于检查是否允许注册
 settings.get("/allow_new_user_registration", async (c) => {

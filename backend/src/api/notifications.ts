@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import * as NotificationService from "../services/NotificationService";
 
-const notifications = new Hono<{ Bindings: Bindings; Variables: { jwtPayload: any } }>();
+const notifications = new Hono<AppEnv>();
 
 // 获取通知配置
 notifications.get("/", async (c) => {

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import {
   getAllUsersService,
   getUserByIdService,
@@ -9,7 +9,7 @@ import {
   changePasswordService,
 } from "../services/UserService";
 
-const users = new Hono<{ Bindings: Bindings }>();
+const users = new Hono<AppEnv>();
 
 // 获取所有用户（仅管理员）
 users.get("/", async (c) => {

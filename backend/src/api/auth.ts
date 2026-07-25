@@ -5,11 +5,11 @@ import {
   registerUser,
   getCurrentUser,
 } from "../services/AuthService";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import { db } from "../config";
 
 
-const auth = new Hono<{ Bindings: Bindings }>();
+const auth = new Hono<AppEnv>();
 
 // 注册路由
 auth.post("/register", async (c) => {

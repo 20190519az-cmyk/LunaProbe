@@ -3,14 +3,14 @@ import { logger } from "hono/logger";
 import { prettyJSON } from "hono/pretty-json";
 
 import * as seed from "./db";
-import { Bindings } from "./models/db";
+import { AppEnv, Bindings } from "./models/db";
 import * as middlewares from "./middlewares";
 import * as jobs from "./jobs";
 import * as api from "./api";
 import * as config from "./config";
 
 // 创建Hono应用
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<AppEnv>();
 
 // 中间件，需要作为服务端接收所有来源客户端的请求
 app.use("*", logger());

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import {
   getStatusPageConfig,
   saveStatusPageConfig,
@@ -17,7 +17,7 @@ interface StatusPageConfig {
 }
 
 // 创建API路由
-const status = new Hono<{ Bindings: Bindings }>();
+const status = new Hono<AppEnv>();
 
 // 获取状态页配置(管理员)
 status.get("/config", async (c) => {

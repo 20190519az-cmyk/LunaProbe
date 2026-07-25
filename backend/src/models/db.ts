@@ -46,3 +46,21 @@ export type Bindings = {
   CF_VERSION_METADATA?: VersionMetadata;
   ASSETS: Fetcher;
 };
+
+// JWT 中间件写入 Hono context 的用户信息。
+export interface JwtPayload {
+  id: number;
+  username: string;
+  role: string;
+  iat?: number;
+  exp?: number;
+}
+
+export interface AppVariables {
+  jwtPayload: JwtPayload;
+}
+
+export type AppEnv = {
+  Bindings: Bindings;
+  Variables: AppVariables;
+};

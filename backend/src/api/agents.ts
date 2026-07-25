@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Bindings } from "../models/db";
+import { AppEnv } from "../models/db";
 import { Agent } from "../models/agent";
 import {
   getAgents,
@@ -15,8 +15,8 @@ import {
 } from "../services/AgentService";
 
 const agents = new Hono<{
-  Bindings: Bindings;
-  Variables: { agent: Agent; jwtPayload: any };
+  Bindings: AppEnv["Bindings"];
+  Variables: AppEnv["Variables"] & { agent: Agent };
 }>();
 
 // 获取所有客户端
