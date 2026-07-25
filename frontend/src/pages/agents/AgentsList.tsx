@@ -4,7 +4,6 @@ import {
   Box,
   Container,
   Flex,
-  Grid,
   Heading,
   IconButton,
   Text,
@@ -347,16 +346,16 @@ export default function AgentsList() {
       {groupedAgents.map((group) => (
         <Box key={group.name || "__ungrouped__"}>
           {renderGroupHeader(group)}
-          <Grid columns={{ initial: "1" }} gap="4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.agents.map((agent, index) => (
-              <Box key={agent.id} className="relative">
-                <AgentStatusBar latestMetric={agent.metrics} agent={agent} />
-                <Flex gap="1" className="absolute top-4 right-4">
-                  {renderActions(agent, index, group.agents.length)}
-                </Flex>
-              </Box>
+              <AgentStatusBar
+                key={agent.id}
+                latestMetric={agent.metrics}
+                agent={agent}
+                actions={renderActions(agent, index, group.agents.length)}
+              />
             ))}
-          </Grid>
+          </div>
         </Box>
       ))}
     </Flex>
