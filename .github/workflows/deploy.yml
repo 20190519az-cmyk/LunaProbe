@@ -39,7 +39,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           # 指定 Node.js 的版本
-          node-version: '20'
+          # Wrangler 4.21+ 要求 Node.js 22 或更高版本
+          node-version: '22'
           # 为 pnpm 配置依赖缓存，以加快后续运行速度
           cache: 'pnpm'
 
