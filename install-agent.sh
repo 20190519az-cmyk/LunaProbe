@@ -55,23 +55,6 @@ set_env_vars() {
   fi
 }
 
-read_env_vars() {
-  local rc_file
-  rc_file=$(detect_shell_rc)
-  if [[ -z "$LUNA_SERVER" && -z "$LUNA_TOKEN" ]]; then
-    LUNA_SERVER=${XUGOU_SERVER:-}
-    LUNA_TOKEN=${XUGOU_TOKEN:-}
-  fi
-  if [[ -f "$rc_file" && -z "$LUNA_SERVER" && -z "$LUNA_TOKEN" ]]; then
-    local prefix=LUNA
-    if ! grep -q '^export LUNA_SERVER=' "$rc_file"; then
-      prefix=XUGOU
-    fi
-    LUNA_SERVER=$(grep "^export ${prefix}_SERVER=" "$rc_file" | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
-    LUNA_TOKEN=$(grep "^export ${prefix}_TOKEN=" "$rc_file" | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
-  fi
-}
-
 # --- 辅助函数 ---
 print_usage() {
   echo "用法: $0 [command] [options]"
@@ -80,7 +63,7 @@ print_usage() {
   echo "  install (default)    下载、安装并配置 ${AGENT_NAME}."
   echo "                       在 Linux 上会尝试注册为 systemd 服务."
   echo "  update               更新 ${AGENT_NAME} 到最新版."
-  echo "                       会自动读取环境变量并重启 agent."
+  echo "                       会保留已有 systemd 服务配置并重启服务。"
   echo "  uninstall            卸载 ${AGENT_NAME}."
   echo "                       在 Linux 上会尝试移除 systemd 服务."
   echo "  help                 显示此帮助信息."
@@ -200,8 +183,7 @@ download_agent() {
     exit 1
   fi
   chmod +x "$DOWNLOAD_DIR/$filename"
-  LOCAL_AGENT_DOWNLOAD_PATH="./${AGENT_NAME}${EXTENSION}"
-  mv -f "$DOWNLOAD_DIR/$filename" "$LOCAL_AGENT_DOWNLOAD_PATH"
+  DOWNLOADED_AGENT="$DOWNLOAD_DIR/$filename"
 }
 
 # --- 安装 Agent ---
@@ -250,6 +232,8 @@ do_install() {
   fi
 
   download_agent
+  LOCAL_AGENT_DOWNLOAD_PATH="./${AGENT_NAME}${EXTENSION}"
+  mv -f "$DOWNLOADED_AGENT" "$LOCAL_AGENT_DOWNLOAD_PATH"
 
   if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
     echo "检测到 Linux 系统并支持 systemd。将尝试注册为服务..."
@@ -328,64 +312,31 @@ WantedBy=multi-user.target"
 # --- 更新 Agent ---
 do_update() {
   detect_os_arch
-
-  read_env_vars
-  if [ -z "$LUNA_SERVER" ] || [ -z "$LUNA_TOKEN" ]; then
-    echo "错误: 未检测到 LUNA_SERVER 或 LUNA_TOKEN 环境变量，请先运行 install 命令。" >&2
-    exit 1
-  fi
-
   echo "开始更新 ${AGENT_NAME}..."
   download_agent
-  echo "服务器地址: ${LUNA_SERVER}"
-  echo "Agent 令牌: **** (已隐藏)"
 
-  if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
-    if ${SUDO_CMD} systemctl list-unit-files | grep -q "${SERVICE_NAME}"; then
-      echo "停止 ${SERVICE_NAME} 服务..."
-      ${SUDO_CMD} systemctl stop "${SERVICE_NAME}" || true
+  if [[ "$PLATFORM" == linux && -f "$SERVICE_FILE_PATH" ]]; then
+    if ! command -v systemctl &> /dev/null || [[ ! -f "$AGENT_INSTALL_PATH" ]]; then
+      echo "找不到 systemctl 或已安装的 Agent，请检查原服务的安装路径。" >&2
+      exit 1
     fi
-  fi
 
-
-  if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
-    echo "将 Agent 移动到 ${AGENT_INSTALL_PATH}..."
-    ${SUDO_CMD} mv "${LOCAL_AGENT_DOWNLOAD_PATH}" "${AGENT_INSTALL_PATH}"
-
-    SERVICE_FILE_CONTENT="[Unit]
-Description=${AGENT_NAME}
-After=network.target
-
-[Service]
-Type=simple
-ExecStart=${AGENT_INSTALL_PATH} start --server \"${LUNA_SERVER}\" --token \"${LUNA_TOKEN}\" --interval \"${AGENT_INTERVAL}\"
-Restart=on-failure
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
-Environment=\"HOME=/root\"
-# 考虑为更佳安全性设置 User= 和 Group= (例如创建一个 'luna' 用户)
-# User=nobody
-# Group=nogroup
-
-[Install]
-WantedBy=multi-user.target"
-    TEMP_SERVICE_FILE=$(mktemp)
-    echo "${SERVICE_FILE_CONTENT}" > "${TEMP_SERVICE_FILE}"
-    ${SUDO_CMD} mkdir -p "$(dirname "${SERVICE_FILE_PATH}")"
-    ${SUDO_CMD} cp "${TEMP_SERVICE_FILE}" "${SERVICE_FILE_PATH}"
-    rm "${TEMP_SERVICE_FILE}"
-    ${SUDO_CMD} chmod 600 "${SERVICE_FILE_PATH}"
-    ${SUDO_CMD} systemctl daemon-reload
-    ${SUDO_CMD} systemctl enable "${SERVICE_NAME}"
-    ${SUDO_CMD} systemctl restart "${SERVICE_NAME}"
-    echo "${AGENT_NAME} 已更新并重启 systemd 服务。"
+    # 在同一文件系统内替换程序，不重写服务文件、启动参数或开机启动设置。
+    local staged
+    staged=$(${SUDO_CMD} mktemp "${AGENT_INSTALL_PATH}.XXXXXXXX")
+    if ! ${SUDO_CMD} install -m 0755 "$DOWNLOADED_AGENT" "$staged" ||
+       ! ${SUDO_CMD} mv -f "$staged" "$AGENT_INSTALL_PATH"; then
+      ${SUDO_CMD} rm -f "$staged"
+      echo "替换失败，原服务未停止。" >&2
+      exit 1
+    fi
+    ${SUDO_CMD} systemctl restart "$SERVICE_NAME"
+    echo "已保留原配置并重启 ${SERVICE_NAME}。"
   else
-    echo "Agent 已下载到 ${LOCAL_AGENT_DOWNLOAD_PATH}"
-    echo "使用如下命令启动 Agent："
-    echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${LUNA_SERVER}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
+    local target="./${AGENT_NAME}${EXTENSION}"
+    mv -f "$DOWNLOADED_AGENT" "$target"
+    echo "程序已更新至 ${target}，请使用原启动参数或配置文件手动重启。"
   fi
-  echo "更新完成。"
 }
 
 # --- 卸载 Agent ---

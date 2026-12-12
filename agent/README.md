@@ -27,7 +27,7 @@
 | `--interval` | `LUNA_INTERVAL` | 上报间隔，默认 60 秒 |
 | `--proxy` | `LUNA_PROXY` | 数据上报使用的 HTTP 代理 |
 
-安装脚本的 `--github-proxy` 仅代理下载，请只使用可信来源。安装时脚本会把地址和令牌保存到当前用户的 Shell 配置文件中，供更新时读取。
+安装脚本的 `--github-proxy` 仅代理下载，请只使用可信来源。安装时脚本会把地址和令牌保存到当前用户的 Shell 配置文件中。
 
 ## 维护
 
@@ -38,7 +38,7 @@ sudo systemctl status luna-agent
 sudo journalctl -u luna-agent -n 50
 ```
 
-使用安装时的用户运行更新命令。校验通过后才会替换程序。使用 systemd 的主机会重启服务，手动启动的进程需要自行重启。
+使用安装时的用户运行更新命令。校验通过后才会替换程序。从 v0.2.0 开始，脚本安装的 systemd 服务沿用原服务文件和启动参数（包括令牌和上报间隔），无需重新导出环境变量。手动安装时请在程序所在目录执行，更新后用原配置手动重启。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh | bash -s -- update
