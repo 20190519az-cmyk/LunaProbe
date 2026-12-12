@@ -6,7 +6,9 @@ set -e
 AGENT_NAME="luna-agent"
 LEGACY_NAME="xugou-agent"
 DOWNLOAD_BASE_URL="https://github.com/MarSeventh/LunaProbe/releases/latest/download"
+DEFAULT_GITHUB_PROXY="https://gh-proxy.com/"
 GITHUB_PROXY=""
+AUTO_PROXY=false
 AGENT_INSTALL_PATH="/usr/local/bin/${AGENT_NAME}"
 SERVICE_NAME="${AGENT_NAME}.service"
 SERVICE_FILE_PATH="/etc/systemd/system/${SERVICE_NAME}"
@@ -67,18 +69,22 @@ print_usage() {
   echo "                       在 Linux 上会尝试移除 systemd 服务."
   echo "  help                 显示此帮助信息."
   echo ""
+  echo "安装和更新选项："
+  echo "  --github-proxy <url> 指定可信的 GitHub 下载代理前缀，默认直连。"
+  echo "  --github-proxy auto  直连失败时改用 ${DEFAULT_GITHUB_PROXY}。"
+  echo ""
   echo "Options for 'install' command:"
   echo "  --server <url>       必需. 服务器地址 (例如: http://localhost:8787)."
   echo "  --token <token>      必需. Agent 认证令牌."
-  echo "  --github-proxy <url> 可选. 可信的 GitHub 下载代理前缀。"
   echo "  --interval <seconds> 可选. Agent 心跳间隔 (默认为 ${AGENT_INTERVAL} 秒)."
   echo ""
   echo "示例:"
   echo "  $0 install --server http://localhost:8787 --token yoursecrettoken"
   echo "  $0 --server http://localhost:8787 --token yoursecrettoken --interval 300"
   echo "  $0 update"
+  echo "  $0 update --github-proxy ${DEFAULT_GITHUB_PROXY}"
   echo "  $0 uninstall"
-  exit 1
+  exit "${1:-1}"
 }
 
 # --- SUDO 权限处理 ---
@@ -139,25 +145,46 @@ detect_os_arch() {
 }
 
 download_file() {
+  local retries=2
+  if [[ "$AUTO_PROXY" == true ]]; then
+    retries=0
+  fi
   if command -v curl >/dev/null 2>&1; then
-    curl -fsSL --retry 2 -o "$2" "$1"
+    curl -fsSL --connect-timeout 8 --max-time 180 --retry "$retries" -o "$2" "$1"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$2" "$1"
+    wget -T 30 -t "$((retries + 1))" -qO "$2" "$1"
   else
     echo "请先安装 curl 或 wget。" >&2
     exit 1
   fi
 }
 
+# 仅在用户明确选择 auto 时允许切换来源；校验失败不会触发重试。
+download_release_file() {
+  local url="${DOWNLOAD_BASE_URL}/$1"
+  local output="$DOWNLOAD_DIR/$1"
+  if [[ "$AUTO_PROXY" == true ]]; then
+    if download_file "$url" "$output"; then
+      return 0
+    fi
+    echo "GitHub 直连失败，本次下载改用 ${DEFAULT_GITHUB_PROXY}" >&2
+    GITHUB_PROXY="$DEFAULT_GITHUB_PROXY"
+    AUTO_PROXY=false
+  fi
+  download_file "${GITHUB_PROXY}${url}" "$output"
+}
+
 # 下载和校验都成功后才替换旧版本，失败时保留原程序和服务。
 download_agent() {
   local suffix="${PLATFORM}-${ARCH}${EXTENSION}"
   local filename="luna-agent-$suffix"
-  local base_url="${GITHUB_PROXY}${DOWNLOAD_BASE_URL}"
   local expected actual
   DOWNLOAD_DIR=$(mktemp -d "./.luna-download.XXXXXXXX")
   trap 'rm -rf -- "$DOWNLOAD_DIR"' EXIT
-  download_file "${base_url}/SHA256SUMS" "$DOWNLOAD_DIR/SHA256SUMS"
+  if [[ -n "$GITHUB_PROXY" ]]; then
+    echo "使用指定的 GitHub 下载代理。"
+  fi
+  download_release_file SHA256SUMS
   # 改名前的 Release 仅提供旧文件名，仍必须匹配相应的 SHA-256。
   if ! awk -v file="$filename" '$2 == file {found=1} END {exit !found}' "$DOWNLOAD_DIR/SHA256SUMS"; then
     filename="$LEGACY_NAME-$suffix"
@@ -168,7 +195,7 @@ download_agent() {
     exit 1
   fi
   echo "下载 LunaProbe Agent..."
-  download_file "${base_url}/${filename}" "$DOWNLOAD_DIR/$filename"
+  download_release_file "$filename"
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$DOWNLOAD_DIR/$filename")
   elif command -v shasum >/dev/null 2>&1; then
@@ -724,36 +751,44 @@ else # If first arg is not a known command or an option, show usage
   print_usage
 fi
 
-# Parse options based on subcommand
-if [[ "$SUBCOMMAND" == "install" ]]; then
-  while [ "$#" -gt 0 ]; do
-    case "$1" in
-      --server)
-        SERVER_URL="$2"
-        shift 2
-        ;;
-      --token)
-        AGENT_TOKEN="$2"
-        shift 2
-        ;;
-      --github-proxy)
-        GITHUB_PROXY="${2%/}/"
-        shift 2
-        ;;
-      --interval)
-        AGENT_INTERVAL="$2"
-        shift 2
-        ;;
-      -h|--help) # Allow --help after 'install' subcommand too
-        print_usage
-        ;;
-      *)
-        echo "错误: 'install' 命令的未知参数: $1" >&2
-        print_usage
-        ;;
-    esac
-  done
-fi
+# 安装和更新共用下载参数，服务端地址和令牌仅限安装时传入。
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help) print_usage 0 ;;
+  esac
+  if [[ -z "${2:-}" || "$2" == --* ]]; then
+    echo "错误: 参数 $1 缺少值。" >&2
+    exit 1
+  fi
+  case "$SUBCOMMAND:$1" in
+    install:--server) SERVER_URL="$2" ;;
+    install:--token) AGENT_TOKEN="$2" ;;
+    install:--interval) AGENT_INTERVAL="$2" ;;
+    install:--github-proxy|update:--github-proxy)
+      if [[ -n "$GITHUB_PROXY" || "$AUTO_PROXY" == true ]]; then
+        echo "错误: --github-proxy 只能指定一次。" >&2
+        exit 1
+      fi
+      if [[ "$2" == auto ]]; then
+        AUTO_PROXY=true
+      elif [[ "$2" =~ ^https?://[^/[:space:]@?#]+(/[^[:space:]?#]*)?$ ]]; then
+        GITHUB_PROXY="$2"
+        while [[ "$GITHUB_PROXY" == */ ]]; do
+          GITHUB_PROXY="${GITHUB_PROXY%/}"
+        done
+        GITHUB_PROXY="$GITHUB_PROXY/"
+      else
+        echo "错误: --github-proxy 请使用可信的 HTTP(S) 代理前缀或 auto。" >&2
+        exit 1
+      fi
+      ;;
+    *)
+      echo "错误: $SUBCOMMAND 不支持参数 $1。" >&2
+      exit 1
+      ;;
+  esac
+  shift 2
+done
 
 # Execute command
 case "$SUBCOMMAND" in
@@ -767,7 +802,7 @@ case "$SUBCOMMAND" in
     do_uninstall
     ;;
   help)
-    print_usage
+    print_usage 0
     ;;
   *) # Should have been caught earlier, but as a fallback
     echo "错误: 未知子命令 '$SUBCOMMAND'" >&2

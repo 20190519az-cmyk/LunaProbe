@@ -44,6 +44,19 @@ sudo journalctl -u luna-agent -n 50
 curl -fsSL https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh | bash -s -- update
 ```
 
+### GitHub 下载代理
+
+无法直连 GitHub 时，新安装可在面板的「添加客户端」页面勾选「启用 GitHub 代理」。更新已有 Agent 时，脚本本身、校验文件和二进制都需要通过代理下载。下面以 `gh-proxy.com` 为例，可替换成你信任的同类代理前缀。
+
+```bash
+proxy=https://gh-proxy.com/
+curl -fsSL "${proxy}https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh" | bash -s -- update --github-proxy "$proxy"
+```
+
+不传 `--github-proxy` 时默认直连。传入 `--github-proxy auto` 时，脚本先直连下载发布文件，网络请求失败后才改用 `https://gh-proxy.com/`。此参数不影响前面的 `curl`，也不会改变 Agent 的上报路径。校验失败会终止更新。
+
+代理可以修改脚本、程序和同源校验文件。SHA-256 能检查下载损坏，不能证明代理可信。对来源有疑虑时，请从可直连 GitHub 的设备核对文件后再传到服务器。
+
 ### 旧版 systemd 服务迁移
 
 如果由旧脚本安装，`update` 会把 `/usr/local/bin/xugou-agent` 和 `xugou-agent.service` 迁移为 `/usr/local/bin/luna-agent` 和 `luna-agent.service`，保留面板地址、令牌、其他启动参数及开机自启设置。切换时上报会短暂中断。脚本检查新服务启动状态后才清理旧文件，切换失败时尝试恢复原服务。
