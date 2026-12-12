@@ -1,5 +1,8 @@
+import type { AgentLocation } from "../utils/location";
 // 客户端类型定义
 export interface Agent {
+  geo_auto?: AgentLocation | null;
+  geo_override?: AgentLocation | null;
   id: number;
   name: string;
   token: string;

@@ -1,3 +1,4 @@
+import { automaticLocation, manualLocation } from "../utils/location";
 import { getTableName } from "drizzle-orm";
 import * as schema from "../db/schema";
 import type { D1Database } from "../models/db";
@@ -101,6 +102,16 @@ export async function validateSnapshot(db: D1Database, snapshot: Snapshot) {
       Object.keys(snapshot.columns).length !== tables.length) {
     throw new InvalidBackup("备份表清单不完整");
   }
+  // 0010 以前的备份没有定位字段，部分旧实例也没有备注。只补这些可空列。
+  const agentFields = snapshot.columns.agents;
+  if (agentFields && snapshot.data.agents && !agentFields.includes("geo_auto") && !agentFields.includes("geo_override")) {
+    for (const field of ["geo_auto", "geo_override", "remark"]) {
+      if (agentFields.includes(field)) continue;
+      agentFields.push(field);
+      for (const row of snapshot.data.agents) row[field] = null;
+    }
+    agentFields.sort();
+  }
   for (const name of tables) {
     if (JSON.stringify(columns[name]) !== JSON.stringify(snapshot.columns[name])) {
       throw new InvalidBackup("备份与当前数据库结构不同，请使用相同版本恢复");
@@ -115,6 +126,14 @@ export async function validateSnapshot(db: D1Database, snapshot: Snapshot) {
     if (!bounds || bounds.count > bounds.end || (bounds.count === 0 && bounds.end !== 0) ||
         (snapshot.mode === "compact" && bounds.count !== 0)) {
       throw new InvalidBackup("历史记录范围无效");
+    }
+  }
+  for (const agent of snapshot.data.agents) {
+    try {
+      if (agent.geo_auto !== null) automaticLocation.parse(JSON.parse(String(agent.geo_auto)));
+      if (agent.geo_override !== null) manualLocation.parse(JSON.parse(String(agent.geo_override)));
+    } catch {
+      throw new InvalidBackup("主机位置数据无效");
     }
   }
   const { users, settings, monitor_daily_stats } = snapshot.data;

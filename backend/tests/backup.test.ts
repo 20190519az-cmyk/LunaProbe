@@ -19,7 +19,7 @@ test("备份密码、完整性与随机盐", async () => {
   await assert.rejects(decryptBackup(new Blob([bytes]), passphrase), /decryptError/);
 });
 
-test("本地 D1：导出、分片、原子恢复、旧会话撤销及精简恢复", async (t) => {
+test("本地 D1：备份恢复、位置覆盖、SSH 连接票据及权限校验", async (t) => {
   const proxy = await getPlatformProxy<Bindings>({
     configPath: fileURLToPath(new URL("../../wrangler.toml", import.meta.url)),
     persist: false,
@@ -100,4 +100,75 @@ test("本地 D1：导出、分片、原子恢复、旧会话撤销及精简恢�
   await login();
   assert.deepEqual((await read()).history, compact.history);
   assert.deepEqual((await read()).data.agents, snapshot.data.agents);
+
+  // Pre-0010 snapshots did not have location or remark columns.
+  const legacy = structuredClone(compact);
+  for (const field of ["geo_auto", "geo_override", "remark"]) {
+    legacy.columns.agents = legacy.columns.agents.filter((key: string) => key !== field);
+    delete legacy.data.agents[0][field];
+  }
+  await post("backups", { action: "preview", snapshot: legacy });
+  await restore(legacy);
+  await login();
+
+  async function report(country: string) {
+    const request = new Request("http://localhost/api/agents/status", {
+      method: "POST",
+      headers: { "CF-Connecting-IP": "192.0.2.1", "Content-Type": "application/json" },
+      body: JSON.stringify({ token: compact.data.agents[0].token, ip_addresses: ["10.0.0.1"], geo_override: null }),
+    });
+    Object.defineProperty(request, "cf", { value: { country } });
+    const response = await worker.fetch(request, env, proxy.ctx);
+    assert.equal(response.status, 200);
+  }
+
+  async function edit(geo_override: unknown, expected = 200) {
+    const response = await worker.fetch(new Request("http://localhost/api/agents/42", {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ geo_override }),
+    }), env, proxy.ctx);
+    assert.equal(response.status, expected);
+    return (await response.json()).agent;
+  }
+
+  const location = { country: "DE", city: "Berlin", latitude: 52.52, longitude: 13.4 };
+  await report("JP");
+  await edit({ ...location, latitude: 100 }, 400);
+  const agent = await edit(location);
+  assert.equal(agent.geo_auto.country, "JP");
+  assert.equal(agent.geo_auto.ip, "192.0.2.1");
+  assert.equal(agent.token, undefined);
+  await report("SG");
+  const saved = await read("compact");
+  assert.deepEqual(JSON.parse(saved.data.agents[0].geo_override), location);
+  const invalid = structuredClone(saved);
+  invalid.data.agents[0].geo_auto = "not JSON";
+  await post("backups", { action: "preview", snapshot: invalid }, 400);
+
+  const ssh = "agents/42/ssh";
+  const target = { ip: "192.0.2.1", port: 22 };
+  await post(ssh, { ...target, ip: "127.0.0.1" }, 409);
+  await post(ssh, { ...target, port: 0 }, 400);
+  const { ticket } = await post(ssh, target);
+  assert.ok(ticket);
+  async function upgrade(origin: string, id: number, proof: string) {
+    const request = new Request("http://localhost/api/agents/" + id + "/ssh", {
+      headers: { Origin: origin, Upgrade: "websocket", "Sec-WebSocket-Protocol": "luna-ssh, " + proof },
+    });
+    const response = await worker.fetch(request, env, proxy.ctx);
+    return response.status;
+  }
+  assert.equal(await upgrade("https://example.org", 42, ticket), 403);
+  assert.equal(await upgrade("http://localhost", 42, token), 401);
+  assert.equal(await upgrade("http://localhost", 43, ticket), 403);
+  await restore(saved);
+  assert.equal(await upgrade("http://localhost", 42, ticket), 403);
+  await login();
+  const reset = await edit(null);
+  assert.equal(reset.geo_auto.country, "SG");
+  assert.equal(reset.geo_override, null);
+  token = (await post("auth/login", { username: "reader", password })).token;
+  await edit(location, 404);
+  await post(ssh, target, 403);
 });

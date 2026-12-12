@@ -66,77 +66,81 @@ const Register = () => {
   };
 
   return (
-    <div className="page-container">
-      <Flex
-        justify="center"
-        align="center"
-        style={{ minHeight: "calc(100vh - 130px)", padding: "2rem 0" }}
-      >
-        <Card style={{ width: "400px", padding: "2rem" }}>
+    <Card>
+      <Flex direction="column" gap="5">
+        <img src="/logo.svg" width="56" height="56" alt="LunaProbe" className="mx-auto" />
+        <Heading align="center" size="6">
+          {t("register.title")}
+        </Heading>
+
+        {error && (
+          <Text color="red" align="center">
+            {error}
+          </Text>
+        )}
+
+        <form onSubmit={handleSubmit}>
           <Flex direction="column" gap="4">
-            <img src="/logo.svg" width="52" height="52" alt="" className="mx-auto" />
-            <Heading align="center" size="6">
-              {t("register.title")}
-            </Heading>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("register.username")}
+              <Input
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </label>
 
-            {error && (
-              <Text color="red" align="center">
-                {error}
-              </Text>
-            )}
+            <label className="grid gap-2 text-sm font-medium">
+              {t("register.email")}
+              <Input
+                autoComplete="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </label>
 
-            <form onSubmit={handleSubmit}>
-              <Flex direction="column" gap="3">
-                <Input
-                  placeholder={t("register.username")}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
+            <label className="grid gap-2 text-sm font-medium">
+              {t("register.password")}
+              <Input
+                autoComplete="new-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </label>
 
-                <Input
-                  placeholder={t("register.email")}
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+            <label className="grid gap-2 text-sm font-medium">
+              {t("register.confirmPassword")}
+              <Input
+                autoComplete="new-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </label>
 
-                <Input
-                  placeholder={t("register.password")}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-
-                <Input
-                  placeholder={t("register.confirmPassword")}
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                />
-
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading ? t("common.loading") : t("register.button")}
-                </Button>
-              </Flex>
-            </form>
-
-            <Text align="center" size="2">
-              {t("register.loginLink")}{" "}
-              <Link
-                to="/login"
-                style={{ color: "var(--accent-9)", textDecoration: "none" }}
-              >
-                {t("navbar.login")}
-              </Link>
-            </Text>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t("common.loading") : t("register.button")}
+            </Button>
           </Flex>
-        </Card>
+        </form>
+
+        <Text align="center" size="2">
+          {t("register.loginLink")}{" "}
+          <Link
+            to="/login"
+            className="font-medium text-primary hover:underline"
+          >
+            {t("navbar.login")}
+          </Link>
+        </Text>
       </Flex>
-    </div>
+    </Card>
   );
 };
 

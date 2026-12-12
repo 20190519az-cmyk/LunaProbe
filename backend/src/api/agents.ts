@@ -1,3 +1,5 @@
+import { issueTerminalTicket } from "./terminal";
+import { requestLocation } from "../utils/location";
 import { Hono } from "hono";
 import { AppEnv } from "../models/db";
 import { Agent } from "../models/agent";
@@ -18,6 +20,8 @@ const agents = new Hono<{
   Bindings: AppEnv["Bindings"];
   Variables: AppEnv["Variables"] & { agent: Agent };
 }>();
+
+agents.post("/:id/ssh", issueTerminalTicket);
 
 // 获取所有客户端
 agents.get("/", async (c) => {
@@ -55,7 +59,7 @@ agents.put("/:id", async (c) => {
   const payload = c.get("jwtPayload");
   const updateData = await c.req.json();
 
-  const result = await updateAgentService(c.env.DB, agentId, updateData);
+  const result = await updateAgentService(payload.id, agentId, updateData);
 
   return c.json(
     {
@@ -117,7 +121,8 @@ agents.post("/register", async (c) => {
     hostname,
     ip_addresses,
     os,
-    version
+    version,
+    requestLocation(c.req.raw)
   );
 
   return c.json(
@@ -135,7 +140,7 @@ agents.post("/status", async (c) => {
   const statusData = await c.req.json();
 
   try {
-    await updateAgentStatusService(statusData);
+    await updateAgentStatusService(statusData, requestLocation(c.req.raw));
     return c.json(
       {
         success: true,
@@ -186,7 +191,8 @@ agents.get("/:id/metrics/latest", async (c) => {
 agents.get("/:id", async (c) => {
   const agentId = Number(c.req.param("id"));
 
-  const result = await getAgentDetail(agentId);
+  const result = await getAgentDetail(agentId, c.get("jwtPayload").id);
+  if (!result) return c.json({ success: false, message: "客户端不存在" }, 404);
 
   return c.json(
     {

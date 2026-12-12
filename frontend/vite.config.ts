@@ -25,8 +25,8 @@ export default defineConfig({
         short_name: 'LunaProbe',
         lang: 'zh-CN',
         description: '监控网站可用性与服务器资源，接收告警并分享服务状态。',
-        theme_color: '#14183d',
-        background_color: '#14183d',
+        theme_color: '#060c13',
+        background_color: '#060c13',
         display: 'standalone',
         scope: '/',
         start_url: '/',
@@ -88,6 +88,8 @@ export default defineConfig({
       "/api": {
         target: "http://localhost:8787",
         changeOrigin: true,
+        ws: true,
+        rewriteWsOrigin: true,
         // 如果后端 API 不包含 /api 前缀，可以重写路径
         // rewrite: (path) => path.replace(/^\/api/, '')
       },

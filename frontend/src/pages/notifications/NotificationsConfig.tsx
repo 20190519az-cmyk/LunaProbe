@@ -604,7 +604,7 @@ const NotificationsConfig = () => {
 
     return (
       <Flex direction="column" gap="2">
-        <Text className="text-sm text-gray-600">
+        <Text className="text-sm text-muted-foreground">
           {t("notifications.channels.tabDescription")}
         </Text>
 
@@ -623,7 +623,7 @@ const NotificationsConfig = () => {
 
           <Box>
             <Flex py="2" direction="column" gap="2">
-              <Text className="text-gray-600 mb-3">
+              <Text className="text-muted-foreground mb-3">
                 {t("notifications.channels.description")}
               </Text>
 
@@ -640,7 +640,7 @@ const NotificationsConfig = () => {
                           <Flex gap="2" align="center" className="break-all">
                             <Text className="text-lg">{channel.name}</Text>
                           </Flex>
-                          <Text className="text-xs text-gray-600">
+                          <Text className="text-xs text-muted-foreground">
                             {t(`notifications.channels.type.${channel.type}`)}
                           </Text>
                         </Flex>

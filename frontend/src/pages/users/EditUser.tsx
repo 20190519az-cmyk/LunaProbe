@@ -92,7 +92,7 @@ const EditUser = () => {
   }
 
   return (
-    <Box>
+    <Box className="form-page">
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
           <Button variant="secondary" onClick={() => navigate("/settings/users")}>
@@ -103,10 +103,10 @@ const EditUser = () => {
           </Heading>
         </Flex>
       </Flex>
-      <Card className="my-4 pr-4">
+      <Card className="my-4">
         <form onSubmit={handleSubmit}>
           <Box pt="2">
-            <Flex direction="column" gap="3" className="ml-4">
+            <Flex direction="column" gap="3">
               <Box>
                 <Text as="label" size="2">
                   {t("user.username")} *

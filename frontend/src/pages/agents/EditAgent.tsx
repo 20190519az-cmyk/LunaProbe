@@ -6,7 +6,9 @@ import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { getAgent, updateAgent } from "../../api/agents";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import type { Agent } from "../../types/agents";
+import centers from "../../../../shared/countries.json";
+import { countryName, locationText, flag } from "../../lib/location";
+import type { AgentLocation } from "../../types/agents";
 
 const EditAgent = () => {
   const navigate = useNavigate();
@@ -28,14 +30,18 @@ const EditAgent = () => {
   };
   const [formData, setFormData] = useState<{
     name: string;
-    status: Agent["status"];
     remark: string;
   }>({
     name: "",
-    status: "inactive",
     remark: "",
   });
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [manual, setManual] = useState(false);
+  const [detected, setDetected] = useState<AgentLocation | null>(null);
+  const [geo, setGeo] = useState({ country: "", city: "", latitude: "", longitude: "" });
+  const countries = React.useMemo(() => Object.keys(centers)
+    .map(code => ({ code, name: countryName(code, i18n.language) }))
+    .sort((a, b) => a.name.localeCompare(b.name, i18n.language)), [i18n.language]);
 
   useEffect(() => {
     if (id) {
@@ -46,14 +52,17 @@ const EditAgent = () => {
   const fetchAgentData = async () => {
     setLoading(true);
 
-    const response = await getAgent(Number(id));
+    const response = await getAgent(Number(id)).catch(() => null);
 
-    if (response.success && response.agent) {
+    if (response?.success && response.agent) {
       const agent = response.agent;
 
+      setDetected(agent.geo_auto ?? null);
+      setManual(!!agent.geo_override);
+      const point = agent.geo_override ?? agent.geo_auto;
+      if (point) setGeo({ country: point.country, city: point.city, latitude: String(point.latitude), longitude: String(point.longitude) });
       setFormData({
         name: agent.name,
-        status: agent.status ?? "inactive",
         remark: agent.remark ?? "",
       });
     } else {
@@ -80,6 +89,7 @@ const EditAgent = () => {
     const payload = {
       name: formData.name,
       remark: formData.remark,
+      geo_override: manual ? { ...geo, latitude: Number(geo.latitude), longitude: Number(geo.longitude) } : null,
     };
 
     // 调用API更新客户端
@@ -88,9 +98,7 @@ const EditAgent = () => {
     if (response.success) {
       toast.success(t("agent.form.updateSuccess"));
 
-      setTimeout(() => {
-        navigate("/agents");
-      }, 1500);
+      handleGoBack();
     } else {
       toast.error(t("agent.form.updateError", "Failed to update agent."));
     }
@@ -117,7 +125,7 @@ const EditAgent = () => {
 
   return (
     <Box>
-      <div className="sm:px-6 lg:px-[8%]">
+      <div className="form-page">
         <Flex justify="between" align="center">
           <Flex align="center" gap="2">
             <Button
@@ -131,9 +139,9 @@ const EditAgent = () => {
             </Heading>
           </Flex>
         </Flex>
-        <Card className="mt-4 pr-4">
+        <Card className="mt-4">
           <form onSubmit={handleSubmit}>
-            <Flex direction="column" gap="2" className="ml-4">
+            <Flex direction="column" gap="2">
               <Box mb="4">
                 <Text as="label" size="2" mb="1" weight="bold">
                   {t("agent.form.name")}{" "}
@@ -164,6 +172,51 @@ const EditAgent = () => {
                   placeholder={t("agent.form.remarkPlaceholder")}
                 />
               </Box>
+
+              <fieldset className="grid min-w-0 gap-4 border-t pt-5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-semibold">{t("geo.location")}</h2>
+                  <div className="flex gap-1 rounded-xl bg-muted p-1">
+                    {[false, true].map(value => (
+                      <Button type="button" size="sm" key={String(value)} aria-pressed={manual === value}
+                        variant={manual === value ? "default" : "ghost"} onClick={() => setManual(value)}>
+                        {t(value ? "geo.custom" : "geo.auto")}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div className="break-all text-muted-foreground">
+                  {t("geo.ip")} · {detected?.ip} {locationText(detected, i18n.language) || t("geo.unknown")}
+                </div>
+                {manual && (
+                  <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <label className="grid min-w-0 gap-2">
+                      {t("geo.country")}
+                      <select className="h-10 min-w-0 rounded-lg border bg-card px-3" required value={geo.country}
+                        onChange={event => {
+                          const country = event.target.value;
+                          const [lat, lng] = centers[country as keyof typeof centers];
+                          setGeo({ country, city: "", latitude: String(lat), longitude: String(lng) });
+                        }}>
+                        <option value="" disabled>—</option>
+                        {countries.map(({ code, name }) => <option key={code} value={code}>{flag(code)} {name} · {code}</option>)}
+                      </select>
+                    </label>
+                    <label className="grid min-w-0 gap-2">
+                      {t("geo.city")}
+                      <TextField.Input maxLength={80} value={geo.city} onChange={event => setGeo({ ...geo, city: event.target.value })} />
+                    </label>
+                    {(["latitude", "longitude"] as const).map(key => {
+                      const limit = key === "latitude" ? 90 : 180;
+                      return <label key={key} className="grid min-w-0 gap-2">
+                        {t(key === "latitude" ? "geo.lat" : "geo.lng")}
+                        <TextField.Input type="number" step="any" required min={-limit} max={limit}
+                          value={geo[key]} onChange={event => setGeo({ ...geo, [key]: event.target.value })} />
+                      </label>;
+                    })}
+                  </div>
+                )}
+              </fieldset>
 
               <Flex justify="end" mt="4" gap="2">
                 <Button

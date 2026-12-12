@@ -19,6 +19,7 @@ const NotFound = lazy(() => import("../pages/NotFound"));
 
 // 代理页面组件
 const AgentsList = lazy(() => import("../pages/agents/AgentsList"));
+const AgentTerminal = lazy(() => import("../pages/agents/AgentTerminal"));
 const AgentDetail = lazy(() => import("../pages/agents/AgentDetail"));
 const CreateAgent = lazy(() => import("../pages/agents/CreateAgent"));
 const EditAgent = lazy(() => import("../pages/agents/EditAgent"));
@@ -77,6 +78,10 @@ const protectedRoutes: RouteObject[] = [
             <AgentsList />
           </Suspense>
         ),
+      },
+      {
+        path: ":id/ssh",
+        element: <Suspense><AgentTerminal /></Suspense>,
       },
       {
         path: ":id",

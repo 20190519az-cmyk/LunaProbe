@@ -26,18 +26,9 @@ const ThemeSelector: React.FC = () => {
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger>
-                <Flex
-                    align="center"
-                    gap="1"
-                    className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                    {currentTheme.icon}
-                    <Text size="2" className="hidden sm:block">
-                        {t(currentTheme.labelKey)}
-                    </Text>
-                </Flex>
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger aria-label={t("nav.theme")} title={t("nav.theme")} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-[18px]">
+          {currentTheme.icon}
+        </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {themes.map((theme) => (
                     <DropdownMenuItem

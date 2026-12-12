@@ -59,71 +59,67 @@ const Login = () => {
   };
 
   return (
-    <div className="page-container">
-      <Flex
-        justify="center"
-        align="center"
-        style={{ minHeight: "calc(100vh - 130px)", padding: "2rem 0" }}
-      >
-        <Card style={{ width: "400px", padding: "2rem" }}>
+    <Card>
+      <Flex direction="column" gap="5">
+        <img src="/logo.svg" width="56" height="56" alt="LunaProbe" className="mx-auto" />
+        <Heading align="center" size="6">
+          {t("login.title")}
+        </Heading>
+
+        {message && (
+          <Text color="green" align="center">
+            {message}
+          </Text>
+        )}
+
+        {error && (
+          <Text color="red" align="center">
+            {error}
+          </Text>
+        )}
+
+        <form onSubmit={handleSubmit}>
           <Flex direction="column" gap="4">
-            <img src="/logo.svg" width="52" height="52" alt="" className="mx-auto" />
-            <Heading align="center" size="6">
-              {t("login.title")}
-            </Heading>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("login.username")}
+              <Input
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              {t("login.password")}
+              <Input
+                autoComplete="current-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </label>
 
-            {message && (
-              <Text color="green" align="center">
-                {message}
-              </Text>
-            )}
-
-            {error && (
-              <Text color="red" align="center">
-                {error}
-              </Text>
-            )}
-
-            <form onSubmit={handleSubmit}>
-              <Flex direction="column" gap="3">
-                <Input
-                  placeholder={t("login.username")}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  className="text-gray-900"
-                />
-                <Input
-                  placeholder={t("login.password")}
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="text-gray-900"
-                />
-
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading ? t("common.loading") : t("login.button")}
-                </Button>
-              </Flex>
-            </form>
-
-            {/* 新增：根据设置显示注册链接 */}
-            {showRegister && (
-              <Text align="center" size="2" className="mt-4">
-                {t("login.registerLink")}{" "}
-                <Link
-                  to="/register"
-                  style={{ color: "var(--accent-9)", textDecoration: "none" }}
-                >
-                  {t("navbar.register")}
-                </Link>
-              </Text>
-            )}
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t("common.loading") : t("login.button")}
+            </Button>
           </Flex>
-        </Card>
+        </form>
+
+        {/* 新增：根据设置显示注册链接 */}
+        {showRegister && (
+          <Text align="center" size="2" className="mt-4">
+            {t("login.registerLink")}{" "}
+            <Link
+              to="/register"
+              className="font-medium text-primary hover:underline"
+            >
+              {t("navbar.register")}
+            </Link>
+          </Text>
+        )}
       </Flex>
-    </div>
+    </Card>
   );
 };
 

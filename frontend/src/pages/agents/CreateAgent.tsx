@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Flex, Heading, Text, Code, TextField } from "@radix-ui/themes";
+import { Box, Flex, Heading, Text, TextField } from "@radix-ui/themes";
 import { Button, Card, Separator, Switch } from "@/components/ui";
 import {
   ArrowLeftIcon,
@@ -81,7 +81,7 @@ const CreateAgent = () => {
   };
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box className="form-page">
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
           <Button variant="secondary" onClick={() => navigate("/agents")}>
@@ -90,8 +90,8 @@ const CreateAgent = () => {
           <Heading size="6">{t("agent.form.title.create")}</Heading>
         </Flex>
       </Flex>
-      <Card className="my-4 pr-4">
-        <Flex direction="column" gap="4" className="ml-4">
+      <Card className="my-4">
+        <Flex direction="column" gap="4">
           {/* 提示信息 */}
           <Box>
             <Flex gap="2">
@@ -106,7 +106,7 @@ const CreateAgent = () => {
               {t("agent.add.serverAddress")}
             </Text>
             <Flex gap="2" align="center">
-              <Text className="token-display">{serverUrl}</Text>
+              <Text className="token-display break-all">{serverUrl}</Text>
               <Button variant="secondary" onClick={handleCopyServerUrl} className="ml-2">
                 {serverUrlCopied ? <CheckIcon /> : <CopyIcon />}
                 {serverUrlCopied ? t("common.copied") : t("common.copy")}
@@ -146,12 +146,6 @@ const CreateAgent = () => {
           <Box>
             <Flex align="baseline" gap="2" mb="3">
               <Heading size="4">{t("agent.add.installGuide")}</Heading>
-              <Text size="2" color="gray">
-                {t(
-                  "agent.add.installCommandHelpText",
-                  "使用以下命令自动下载并安装 Agent："
-                )}
-              </Text>
             </Flex>
 
             {/* 代理设置 */}
@@ -179,15 +173,15 @@ const CreateAgent = () => {
             </Flex>
 
             <Card>
-              <Flex direction="column" gap="3" p="3">
+              <Flex direction="column" gap="3">
                 <Text as="div" size="2" weight="bold" mb="1">
                   {t(
                     "agent.add.oneLinerCommandTitle",
                     "一键安装命令 (Linux/macOS/Windows):"
                   )}
                 </Text>
-                <Code size="2" className="break-all">{oneLinerInstallCommand}</Code>
-                <Button variant="secondary" onClick={handleCopyInstallCommand} disabled={!token}>
+                <code className="block rounded-xl bg-slate-950 p-4 text-sm leading-relaxed break-all text-teal-200">{oneLinerInstallCommand}</code>
+                <Button onClick={handleCopyInstallCommand} disabled={!token}>
                   {installCommandCopied ? <CheckIcon /> : <CopyIcon />}
                   {installCommandCopied ? t("common.copied") : t("common.copy")}
                 </Button>

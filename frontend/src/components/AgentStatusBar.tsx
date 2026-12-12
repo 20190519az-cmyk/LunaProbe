@@ -1,3 +1,5 @@
+import { flag, locationOf, locationText } from "../lib/location";
+import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -49,7 +51,7 @@ interface MetricBlockProps {
 }
 
 const formatBytes = (bytes?: number): string => {
-  if (bytes === undefined || Number.isNaN(bytes)) return "--";
+  if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return "--";
   if (bytes === 0) return "0 B";
 
   const unitSize = 1024;
@@ -63,10 +65,10 @@ const formatBytes = (bytes?: number): string => {
 };
 
 const formatPercent = (value?: number) =>
-  value === undefined || Number.isNaN(value) ? "--" : `${value.toFixed(1)}%`;
+  value == null || !Number.isFinite(value) ? "--" : `${value.toFixed(1)}%`;
 
 const formatLoad = (value?: number) =>
-  value === undefined || Number.isNaN(value) ? "--" : value.toFixed(2);
+  value == null || !Number.isFinite(value) ? "--" : value.toFixed(2);
 
 const clampPercent = (percent?: number) =>
   Math.min(100, Math.max(0, percent || 0));
@@ -111,11 +113,11 @@ function MetricBlock({
   const progress = clampPercent(percent);
 
   return (
-    <div className="flex min-w-0 flex-col items-center rounded-lg bg-muted/45 px-2 py-2.5 text-center">
-      <div className="relative size-14">
+    <div className="flex min-w-0 flex-col items-center px-0.5 py-2 text-center">
+      <div className="relative size-[60px]">
         <svg
           viewBox="0 0 48 48"
-          className="size-14 -rotate-90"
+          className="size-[60px] -rotate-90"
           aria-label={`${label}: ${value}`}
           role="img"
         >
@@ -153,7 +155,7 @@ function MetricBlock({
         <span className={iconClassName}>{icon}</span>
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1 max-w-full truncate text-[10px] text-muted-foreground" title={detail}>
+      <div className="mt-1 max-w-full truncate text-[11px] text-muted-foreground" title={detail}>
         {detail}
       </div>
     </div>
@@ -165,7 +167,8 @@ export default function AgentStatusBar({
   agent,
   actions,
 }: AgentStatusBarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const geo = locationOf(agent);
   const isOnline = agent.status === "active" || agent.status === "online";
   const isConnecting = agent.status === "connecting";
 
@@ -222,46 +225,26 @@ export default function AgentStatusBar({
     : "--";
 
   return (
-    <article
-      className={cn(
-        "relative overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
-        isOnline
-          ? "border-emerald-500/25"
-          : isConnecting
-            ? "border-amber-500/25"
-            : "border-border"
-      )}
-    >
-      <div
-        className={cn(
-          "absolute inset-x-0 top-0 h-0.5",
-          isOnline
-            ? "bg-emerald-500"
-            : isConnecting
-              ? "bg-amber-500"
-              : "bg-slate-400"
-        )}
-      />
-
+    <article className="surface min-w-0 transition-colors hover:border-primary/40">
       <div className="p-4">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="flex min-w-0 items-center justify-between gap-1">
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                 <FontAwesomeIcon icon={getOsIcon(agent.os)} className="size-4" />
               </span>
               <h3 className="truncate text-base font-semibold" title={agent.name}>
-                {agent.name}
+                {actions ? <Link to={`/agents/${agent.id}`} className="hover:text-primary">{agent.name}</Link> : agent.name}
               </h3>
               <Badge
                 variant="outline"
                 className={cn(
-                  "h-5 shrink-0 gap-1 px-1.5 text-[10px]",
+                  "h-5 shrink-0 gap-1 border-0 px-2 text-[11px]",
                   isOnline
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-primary"
                     : isConnecting
                       ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                      : "text-muted-foreground"
+                      : "bg-destructive/10 text-destructive"
                 )}
               >
                 <span
@@ -271,7 +254,7 @@ export default function AgentStatusBar({
                       ? "bg-emerald-500"
                       : isConnecting
                         ? "bg-amber-500"
-                        : "bg-slate-400"
+                        : "bg-destructive"
                   )}
                 />
                 {isOnline
@@ -281,33 +264,29 @@ export default function AgentStatusBar({
                     : t("agent.status.offline")}
               </Badge>
             </div>
-            <div className="mt-1.5 flex min-w-0 items-center gap-2 pl-9 text-xs text-muted-foreground">
-              <span className="max-w-[48%] truncate" title={agent.hostname || "--"}>
+            {(geo || agent.hostname || agent.ip_addresses) && <div className="mt-1.5 flex min-w-0 items-center gap-2 pl-9 text-xs text-muted-foreground">
+              {geo && <span className="truncate" title={locationText(geo, i18n.language)}>{flag(geo.country)} {locationText(geo, i18n.language)}</span>}
+              {!geo && <span className="max-w-[48%] truncate" title={agent.hostname || "--"}>
                 {agent.hostname || "--"}
-              </span>
+              </span>}
               <span className="text-border">/</span>
-              <span className="truncate font-mono" title={getIpAddress(agent.ip_addresses)}>
-                {getIpAddress(agent.ip_addresses)}
+              <span className="truncate font-mono" title={agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}>
+                {agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}
               </span>
-            </div>
+            </div>}
           </div>
+          {actions}
         </div>
 
-        {actions && (
-          <div className="mt-2 flex min-h-7 justify-end border-t border-border/60 pt-2">
-            {actions}
-          </div>
-        )}
-
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="my-3 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 py-1">
           <MetricBlock
             icon={<Cpu className="size-3.5" />}
             label={t("agent.metrics.cpu.title")}
             value={formatPercent(latestMetric?.cpu_usage)}
             detail={cpuDetail}
             percent={latestMetric?.cpu_usage}
-            ringClassName="text-blue-500"
-            iconClassName="text-blue-500"
+            ringClassName="text-primary"
+            iconClassName="text-primary"
           />
           <MetricBlock
             icon={<MemoryStick className="size-3.5" />}
@@ -315,8 +294,8 @@ export default function AgentStatusBar({
             value={formatPercent(latestMetric?.memory_usage_rate)}
             detail={memoryDetail}
             percent={latestMetric?.memory_usage_rate}
-            ringClassName="text-amber-500"
-            iconClassName="text-amber-500"
+            ringClassName="text-sky-500"
+            iconClassName="text-sky-500"
           />
           <MetricBlock
             icon={<HardDrive className="size-3.5" />}
@@ -324,31 +303,31 @@ export default function AgentStatusBar({
             value={formatPercent(storageUsageRate)}
             detail={storageDetail}
             percent={storageUsageRate}
-            ringClassName="text-cyan-500"
-            iconClassName="text-cyan-500"
+            ringClassName="text-violet-500"
+            iconClassName="text-violet-500"
           />
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-border/60 px-2.5 py-2">
+        <div className="grid grid-cols-[1.15fr_1fr] gap-3">
+          <div className="min-w-0 py-1">
             <div className="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Activity className="size-3.5 text-violet-500" />
-              {t("agent.metrics.load.title")}
+              {t("agent.metrics.load.title")} · 1 / 5 / 15m
             </div>
             <div className="flex items-center justify-between gap-1 text-xs font-medium tabular-nums">
-              <span>1m {formatLoad(latestMetric?.load_1)}</span>
-              <span>5m {formatLoad(latestMetric?.load_5)}</span>
-              <span>15m {formatLoad(latestMetric?.load_15)}</span>
+              <span>{formatLoad(latestMetric?.load_1)}</span>
+              <span>{formatLoad(latestMetric?.load_5)}</span>
+              <span>{formatLoad(latestMetric?.load_15)}</span>
             </div>
           </div>
-          <div className="rounded-lg border border-border/60 px-2.5 py-2">
+          <div className="min-w-0 py-1">
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="min-w-0">
                 <div className="mb-1 flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
-                  <ArrowUp className="size-3.5 shrink-0 text-rose-500" />
+                  <ArrowUp className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                   <span className="truncate">{t("agent.metrics.network.sent")}</span>
                 </div>
-                <div className="truncate text-xs font-medium tabular-nums text-rose-600 dark:text-rose-400">
+                <div className="truncate text-xs font-medium tabular-nums text-sky-600 dark:text-sky-400">
                   {formatBytes(totalUpload)}
                 </div>
               </div>
@@ -357,7 +336,7 @@ export default function AgentStatusBar({
                   <ArrowDown className="size-3.5 shrink-0 text-emerald-500" />
                   <span className="truncate">{t("agent.metrics.network.received")}</span>
                 </div>
-                <div className="truncate text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                <div className="truncate text-xs font-medium tabular-nums text-primary">
                   {formatBytes(totalDownload)}
                 </div>
               </div>

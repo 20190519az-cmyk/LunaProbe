@@ -1,3 +1,5 @@
+import { useAuth } from "@/providers/AuthProvider";
+import { SquareTerminal } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Box, Flex, Heading, Text, Grid, Container } from "@radix-ui/themes";
@@ -10,15 +12,9 @@ import {
   Pencil1Icon,
   Cross2Icon,
   ReloadIcon,
-  ClockIcon,
-  InfoCircledIcon,
-  LapTimerIcon,
-  DesktopIcon,
-  GlobeIcon,
-  Link2Icon,
-  PersonIcon,
 } from "@radix-ui/react-icons";
 import { getAgent, deleteAgent, getAgentMetrics } from "../../api/agents";
+import { locationOf, locationText } from "@/lib/location";
 import { Agent } from "../../types/agents";
 import { useTranslation } from "react-i18next";
 import AgentCard from "../../components/AgentCard";
@@ -39,7 +35,8 @@ const AgentDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
 
   const fetchAgentData = async (showLoading = true) => {
     if (showLoading) {
@@ -47,25 +44,14 @@ const AgentDetail = () => {
     }
     setError(null);
 
-    console.log("AgentDetail: 正在获取客户端数据...");
-    const agentResponse = await getAgent(Number(id));
-    const metricResponse = await getAgentMetrics(Number(id));
-
-    console.log("AgentDetail: 客户端数据获取成功:", agentResponse);
-    console.log("AgentDetail: 客户端指标数据获取成功:", metricResponse);
-    console.log(agentResponse.agent, metricResponse.agent);
-    if (agentResponse.agent && metricResponse.agent) {
-      setAgent({
-        ...agentResponse.agent,
-        metrics: metricResponse.agent,
-      });
-
-      console.log("AgentDetail: 客户端数据处理成功:", agent);
-    }
-    console.log("AgentDetail: 客户端数据处理完成");
-    console.log("AgentInfo ", agent);
-    if (showLoading) {
-      setLoading(false);
+    try {
+      const [details, metrics] = await Promise.all([getAgent(Number(id)), getAgentMetrics(Number(id))]);
+      if (details.agent) setAgent({ ...details.agent, metrics: metrics.agent || [] });
+      else setError(t("agents.notFound"));
+    } catch {
+      setError(t("common.loadingError"));
+    } finally {
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -76,7 +62,6 @@ const AgentDetail = () => {
 
       // 设置定时器，每分钟刷新一次数据
       const intervalId = setInterval(() => {
-        console.log("AgentDetail: 自动刷新数据...");
         fetchAgentData(false);
       }, 60000); // 60000ms = 1分钟
 
@@ -200,6 +185,25 @@ const AgentDetail = () => {
     );
   }
 
+  let addresses = String(agent.ip_addresses || "");
+  try {
+    const parsed = JSON.parse(addresses);
+    if (Array.isArray(parsed)) addresses = parsed.join(", ");
+  } catch {
+    // Older agents may send a single address as plain text.
+  }
+  const details = [
+    [t("geo.location"), locationText(locationOf(agent), i18n.language) || t("geo.unknown")],
+    [t("geo.ip"), agent.geo_auto?.ip],
+    [t("agent.ipAddress"), addresses],
+    [t("agent.os"), agent.os],
+    [t("agent.hostname"), agent.hostname],
+    [t("agent.version"), agent.version],
+    [t("agent.uptime"), formatUptime(agent)],
+    [t("agent.lastUpdated"), formatDateTime(agent.updated_at)],
+    [t("agent.remark"), agent.remark],
+  ];
+
   return (
     <Container size="4">
       <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }} gap="4">
@@ -207,14 +211,19 @@ const AgentDetail = () => {
           <Button variant="secondary" onClick={() => navigate("/agents")}>
             <ArrowLeftIcon />
           </Button>
-          <Heading size="6">{t("agent.details")}</Heading>
+          <Heading className="break-all" size="6">{agent.name}</Heading>
           <Badge color={statusColors[agent.status || "inactive"]}>
             {agent.status === "active"
               ? t("agent.status.online")
               : t("agent.status.offline")}
           </Badge>
         </Flex>
-        <Flex gap="2">
+        <Flex gap="2" wrap="wrap">
+          {user?.role === "admin" && (
+            <Button variant="outline" onClick={() => navigate("/agents/" + agent.id + "/ssh")}>
+              <SquareTerminal /> SSH
+            </Button>
+          )}
           <Button
             variant="secondary"
             onClick={handleRefresh}
@@ -224,14 +233,13 @@ const AgentDetail = () => {
             {t("common.refresh")}
           </Button>
           <Button
-            variant="secondary"
             onClick={() => navigate(`/agents/edit/${id}`)}
           >
             <Pencil1Icon />
             {t("agent.edit")}
           </Button>
           <Button
-            variant="secondary"
+            variant="destructive"
             onClick={handleDelete}
             disabled={deleteLoading}
           >
@@ -242,164 +250,18 @@ const AgentDetail = () => {
       </Flex>
       <Box py="3">
         <Grid columns={{ initial: "1" }} gap="4">
-          {/* 系统信息卡片 */}
-          <Card>
-            <Flex direction="column" gap="2" className="ml-4">
-              <Heading size="3">{t("agent.systemInfo")}</Heading>
-              <Box>
-                <Flex align="center" gap="2">
-                  <PersonIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agents.table.name")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {agent.name}
-                  </Text>
-                </Flex>
-              </Box>
-              <Box>
-                <Flex align="center" gap="2">
-                  <DesktopIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.os")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {agent.os || t("common.notFound")}
-                  </Text>
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <InfoCircledIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.version")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {agent.version || t("common.notFound")}
-                  </Text>
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <GlobeIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.hostname")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {agent.hostname || t("common.notFound")}
-                  </Text>
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <Link2Icon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.ipAddress")}:
-                  </Text>
-                  {agent.ip_addresses ? (
-                    (() => {
-                      try {
-                        const ipArray = JSON.parse(String(agent.ip_addresses));
-                        if (Array.isArray(ipArray) && ipArray.length > 0) {
-                          return (
-                            <Text as="div" size="2">
-                              {ipArray[0]}
-                              {ipArray.length > 1
-                                ? ` (+${ipArray.length - 1})`
-                                : ""}
-                            </Text>
-                          );
-                        } else {
-                          return (
-                            <Text as="div" size="2">
-                              {String(agent.ip_addresses)}
-                            </Text>
-                          );
-                        }
-                      } catch (e) {
-                        return (
-                          <Text as="div" size="2">
-                            {String(agent.ip_addresses)}
-                          </Text>
-                        );
-                      }
-                    })()
-                  ) : (
-                    <Text as="div" size="2" color="gray">
-                      {t("common.unknown")}
-                    </Text>
-                  )}
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <LapTimerIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.uptime")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {formatUptime(agent)}
-                  </Text>
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <ClockIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.lastUpdated")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {formatDateTime(agent.updated_at)}
-                  </Text>
-                </Flex>
-              </Box>
-
-              <Box>
-                <Flex align="center" gap="2">
-                  <InfoCircledIcon />
-                  <Text as="div" size="2" weight="bold">
-                    {t("agent.remark")}:
-                  </Text>
-                  <Text as="div" size="2">
-                    {agent.remark || "-"}
-                  </Text>
-                </Flex>
-              </Box>
-
-              {/* 如果存在多个IP地址，展示完整列表 */}
-              {agent.ip_addresses &&
-                (() => {
-                  try {
-                    const ipArray = JSON.parse(String(agent.ip_addresses));
-                    if (Array.isArray(ipArray) && ipArray.length > 1) {
-                      return (
-                        <Box pl="6" mt="1">
-                          <Flex direction="column" gap="1">
-                            {ipArray.slice(1).map((ip, index) => (
-                              <Text key={index} size="2" color="gray">
-                                {ip}
-                              </Text>
-                            ))}
-                          </Flex>
-                        </Box>
-                      );
-                    }
-                    return null;
-                  } catch (e) {
-                    return null;
-                  }
-                })()}
-            </Flex>
+          <Card className="p-5">
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-6 text-sm lg:grid-cols-3">
+              {details.map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="mb-1.5 text-xs text-muted-foreground">{label}</dt>
+                  <dd className="break-words font-medium">{value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
           </Card>
-
-          {/* Agent 资源信息卡片 */}
-          <Card className="pr-4">
-            <Flex direction="column" gap="2" className="ml-4">
+          <Card className="p-5">
+            <Flex direction="column" gap="2">
               <Heading size="3">{t("agent.metrics")}</Heading>
               <AgentCard
                 agent={agent}

@@ -16,18 +16,9 @@ const LanguageSelector: React.FC = () => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger>
-        <Flex
-          align="center"
-          gap="1"
-          className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <GlobeIcon width="14" height="14" />
-          <Text size="2" className="hidden sm:block">
-            {currentLanguage === "zh-CN" ? "中文" : "English"}
-          </Text>
-        </Flex>
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label={t("nav.language")} title={t("nav.language")} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground [&_svg]:size-[18px]">
+          <GlobeIcon />
+        </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {availableLanguages.map((lang) => (
           <DropdownMenuItem

@@ -1,3 +1,4 @@
+import type { AgentLocation } from "../utils/location";
 import {
   int,
   sqliteTable,
@@ -114,6 +115,8 @@ export const agents = sqliteTable("agents", {
   version: text("version"),
   keepalive: text("keepalive"),
   remark: text("remark"),
+  geo_auto: text("geo_auto", { mode: "json" }).$type<AgentLocation>(),
+  geo_override: text("geo_override", { mode: "json" }).$type<AgentLocation>(),
   group_name: text("group_name"),
   sort_order: int("sort_order").notNull().default(0),
 });

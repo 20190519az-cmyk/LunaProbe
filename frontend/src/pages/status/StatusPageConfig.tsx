@@ -332,7 +332,7 @@ const StatusPageConfig = () => {
                       )}
                     </Button>
                   </Flex>
-                  <Text className="text-xs text-gray-500">
+                  <Text className="text-xs text-muted-foreground">
                     {t("statusPageConfig.publicUrlHelp")}
                   </Text>
                 </Box>

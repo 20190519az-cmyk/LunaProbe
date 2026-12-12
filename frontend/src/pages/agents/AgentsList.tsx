@@ -1,3 +1,8 @@
+import { useAuth } from "@/providers/AuthProvider";
+import { SquareTerminal } from "lucide-react";
+import { Ellipsis } from "lucide-react";
+import { Link } from "react-router-dom";
+import { locationOf, locationText, flag } from "../../lib/location";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -24,6 +29,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Badge,
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
   Button,
   Card,
   Dialog,
@@ -73,7 +79,8 @@ const sortGroupAgents = (groupAgents: AgentWithLatestMetrics[]) =>
 
 export default function AgentsList() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
   const [agents, setAgents] = useState<AgentWithLatestMetrics[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -293,43 +300,26 @@ export default function AgentsList() {
           </IconButton>
         </>
       )}
-      <IconButton
-        variant={soft ? "soft" : "ghost"}
-        size="1"
-        disabled={savingLayout}
-        onClick={() => openGroupDialog(agent)}
-        title={t("agents.group.assign")}
-      >
-        <LayersIcon />
-      </IconButton>
-      <IconButton
-        variant={soft ? "soft" : "ghost"}
-        size="1"
-        onClick={() => navigate(`/agents/${agent.id}`)}
-        title={t("agent.details")}
-      >
-        <InfoCircledIcon />
-      </IconButton>
-      <IconButton
-        variant={soft ? "soft" : "ghost"}
-        size="1"
-        onClick={() => navigate(`/agents/edit/${agent.id}?from=list`)}
-        title={t("agent.edit")}
-      >
-        <Pencil1Icon />
-      </IconButton>
-      <IconButton
-        variant={soft ? "soft" : "ghost"}
-        size="1"
-        color="red"
-        onClick={() => {
-          setSelectedAgentId(agent.id);
-          setDeleteDialogOpen(true);
-        }}
-        title={t("agent.delete")}
-      >
-        <TrashIcon />
-      </IconButton>
+      {!sortMode && user?.role === "admin" && (
+        <Button variant="ghost" size="icon" className="size-8 text-primary" title={t("ssh.title")}
+          aria-label={t("ssh.title")} onClick={() => navigate("/agents/" + agent.id + "/ssh")}>
+          <SquareTerminal />
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" aria-label={t("nav.actions")}><Ellipsis /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => navigate(`/agents/${agent.id}`)}><InfoCircledIcon />{t("agent.details")}</DropdownMenuItem>
+          <DropdownMenuItem disabled={savingLayout} onSelect={() => openGroupDialog(agent)}><LayersIcon />{t("agents.group.assign")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => navigate(`/agents/edit/${agent.id}?from=list`)}><Pencil1Icon />{t("agent.edit")}</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={() => {
+            setSelectedAgentId(agent.id);
+            setDeleteDialogOpen(true);
+          }}><TrashIcon />{t("agent.delete")}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Flex>
   );
 
@@ -346,7 +336,7 @@ export default function AgentsList() {
       {groupedAgents.map((group) => (
         <Box key={group.name || "__ungrouped__"}>
           {renderGroupHeader(group)}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 min-[840px]:grid-cols-2 min-[1250px]:grid-cols-3">
             {group.agents.map((agent, index) => (
               <AgentStatusBar
                 key={agent.id}
@@ -366,10 +356,11 @@ export default function AgentsList() {
       {groupedAgents.map((group) => (
         <Box key={group.name || "__ungrouped__"}>
           {renderGroupHeader(group)}
-          <Table>
+          <div className="surface overflow-hidden"><Table>
             <TableHeader>
               <TableRow>
                 <TableCell>{t("agents.table.name")}</TableCell>
+                <TableCell>{t("geo.location")}</TableCell>
                 <TableCell>{t("agents.table.host")}</TableCell>
                 <TableCell>{t("agents.table.ip")}</TableCell>
                 <TableCell>{t("agents.table.status")}</TableCell>
@@ -381,7 +372,8 @@ export default function AgentsList() {
             <TableBody>
               {group.agents.map((agent, index) => (
                 <TableRow key={agent.id}>
-                  <TableCell><Text weight="medium">{agent.name}</Text></TableCell>
+                  <TableCell><Link className="font-medium hover:text-primary" to={`/agents/${agent.id}`}>{agent.name}</Link></TableCell>
+                  <TableCell>{flag(locationOf(agent)?.country || "")} {locationText(locationOf(agent), i18n.language) || "—"}</TableCell>
                   <TableCell>{agent.hostname || t("common.notFound")}</TableCell>
                   <TableCell>{formatIpAddresses(agent.ip_addresses, t("common.notFound"))}</TableCell>
                   <TableCell>
@@ -401,7 +393,7 @@ export default function AgentsList() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
+          </Table></div>
         </Box>
       ))}
     </Flex>
@@ -432,12 +424,12 @@ export default function AgentsList() {
       <Flex justify="between" align="start" gap="3" direction={{ initial: "column", sm: "row" }}>
         <Heading size="6">{t("agents.pageTitle")}</Heading>
         <Flex gap="2" wrap="wrap">
-          <Tabs value={viewMode}>
+          <Tabs value={viewMode} onValueChange={value => setViewMode(value === "card" ? "card" : "table")}>
             <TabsList>
-              <TabsTrigger value="card" onClick={() => setViewMode("card")} title={t("agents.cardView")}>
+              <TabsTrigger value="card" title={t("agents.cardView")}>
                 <ViewGridIcon />
               </TabsTrigger>
-              <TabsTrigger value="table" onClick={() => setViewMode("table")} title={t("agents.tableView")}>
+              <TabsTrigger value="table" title={t("agents.tableView")}>
                 <LayoutIcon />
               </TabsTrigger>
             </TabsList>
@@ -454,7 +446,7 @@ export default function AgentsList() {
             <ReloadIcon />
             {t("common.refresh")}
           </Button>
-          <Button variant="secondary" onClick={() => navigate("/agents/create")}>
+          <Button onClick={() => navigate("/agents/create")}>
             <PlusIcon />
             {t("agents.create")}
           </Button>
@@ -464,7 +456,7 @@ export default function AgentsList() {
       {savingLayout && <Text size="2" color="gray" mt="3">{t("agents.layout.saving")}</Text>}
       {actionError && <Text size="2" color="red" mt="3">{actionError}</Text>}
 
-      <Box my="4">
+      <Box my="5">
         {agents.length === 0 ? (
           <Card>
             <Flex direction="column" align="center" justify="center" p="6" gap="3">

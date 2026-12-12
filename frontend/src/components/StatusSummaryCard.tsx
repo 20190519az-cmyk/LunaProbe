@@ -12,52 +12,48 @@ interface StatusSummaryCardProps {
   healthy: number;
   healthyLabel: string;
   failedLabel: string;
-  failures: { id: number; name: string }[];
+  failed: number;
 }
 
 export default function StatusSummaryCard({
-  icon: Icon, title, path, addLabel, total, healthy, healthyLabel, failedLabel, failures,
+  icon: Icon, title, path, addLabel, total, healthy, healthyLabel, failedLabel, failed,
 }: StatusSummaryCardProps) {
   const { t } = useTranslation();
-  const other = total - healthy - failures.length;
+  const other = total - healthy - failed;
+  const percent = total ? healthy / total * 100 : 0;
   return (
-    <Card className="gap-6 p-5 sm:p-6">
-      <div className="flex items-center justify-between">
-        <Link to={path} className="flex items-center gap-2 text-lg font-semibold hover:text-indigo-500">
-          <Icon size={20} className="text-indigo-500" />{title}<ArrowUpRight size={16} />
+    <Card className="gap-5 p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-2">
+        <Link to={path} className="flex items-center gap-2 text-base font-semibold hover:text-primary">
+          <Icon size={19} className="text-primary" />{title}<ArrowUpRight size={15} />
         </Link>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="secondary" size="sm">
           <Link to={path + "/create"}><Plus />{addLabel}</Link>
         </Button>
       </div>
-      <dl className="grid grid-cols-3 divide-x text-center text-sm text-muted-foreground">
-        {[
-          { label: t("dashboard.totalMonitors"), value: total, color: "text-foreground" },
-          { label: healthyLabel, value: healthy, color: "text-emerald-600 dark:text-emerald-400" },
-          { label: failedLabel, value: failures.length, color: failures.length ? "text-red-500" : "text-foreground" },
-        ].map(({ label, value, color }) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={`mt-1 text-3xl font-semibold tabular-nums ${color}`}>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {other > 0 && <p className="text-sm text-muted-foreground">{t("dashboard.other", { count: other })}</p>}
-      {failures.length > 0 && (
-        <ul className="divide-y border-t">
-          {failures.slice(0, 6).map(item => (
-            <li key={item.id}>
-              <Link className="flex items-center gap-3 py-3 text-sm hover:text-indigo-500" to={path + "/" + item.id}>
-                <span className="size-2 shrink-0 rounded-full bg-red-500" />
-                <span className="truncate">{item.name}</span>
-                <span className="ml-auto shrink-0 text-destructive">{failedLabel}</span>
-                <ArrowUpRight size={15} />
-              </Link>
-            </li>
+      <div className="flex items-center gap-4 sm:gap-7">
+        <div className="relative grid size-20 shrink-0 place-items-center sm:size-24" title={t("dashboard.health")}>
+          <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" fill="none" stroke="var(--border)" strokeWidth="9" />
+            <circle cx="50" cy="50" r="44" pathLength="100" strokeDasharray={`${percent} 100`} fill="none" stroke="var(--primary)" strokeWidth="9" />
+            {failed > 0 && <circle cx="50" cy="50" r="44" pathLength="100" strokeDasharray={`${failed / total * 100} 100`} strokeDashoffset={-percent} fill="none" stroke="var(--destructive)" strokeWidth="9" />}
+          </svg>
+          <span className="text-lg font-bold tracking-tight">{total ? Math.round(percent) + "%" : "—"}</span>
+        </div>
+        <dl className="grid flex-1 grid-cols-3 gap-2">
+          {[
+            { label: t("dashboard.totalMonitors"), value: total, color: "text-foreground" },
+            { label: healthyLabel, value: healthy, color: "text-primary" },
+            { label: failedLabel, value: failed, color: failed ? "text-destructive" : "text-foreground" },
+          ].map(({ label, value, color }) => (
+            <div className="grid content-start gap-1" key={label}>
+              <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+              <dd className={`text-2xl font-semibold sm:text-3xl ${color}`}>{value}</dd>
+            </div>
           ))}
-          {failures.length > 6 && <li className="pt-3"><Link className="text-sm text-indigo-500" to={path}>{t("dashboard.viewAll")}</Link></li>}
-        </ul>
-      )}
+        </dl>
+      </div>
+      {other > 0 && <p className="text-xs text-muted-foreground">{t("dashboard.other", { count: other })}</p>}
     </Card>
   );
 }

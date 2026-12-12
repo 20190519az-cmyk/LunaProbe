@@ -1,15 +1,16 @@
 import { Agent, Metrics } from "../models/agent";
 import { agents, agentMetrics24h } from "../db/schema";
 import { db } from "../config";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { getTableColumns, asc, desc, eq, inArray } from "drizzle-orm";
 /**
  * 客户端相关的数据库操作
  */
 
 // 获取所有客户端
 export async function getAllAgents(userId: number) {
+  const { token, ...fields } = getTableColumns(agents);
   return await db
-    .select()
+    .select(fields)
     .from(agents)
     .where(eq(agents.created_by, userId))
     .orderBy(asc(agents.group_name), asc(agents.sort_order), desc(agents.created_at));
@@ -82,7 +83,8 @@ export async function createAgent(
   os: string | null = null,
   version: string | null = null,
   ipAddresses: string[] | null = null,
-  keepalive: string | null = null
+  keepalive: string | null = null,
+  location: Agent["geo_auto"] = null
 ) {
   const now = new Date().toISOString();
 
@@ -103,6 +105,7 @@ export async function createAgent(
       os,
       version,
       keepalive,
+      geo_auto: location,
     })
     .returning();
 
@@ -113,17 +116,13 @@ export async function createAgent(
 }
 
 // 更新客户端信息
-export async function updateAgent(agent: Agent) {
-  agent.updated_at = new Date().toISOString();
-
-  // 从 agent 对象中排除 id 等索引相关属性，避免更新主键
-  const { id, token, created_by, ...updateData } = agent;
-
+// 后台编辑和 Agent 上报各自只写入负责的列，避免上报覆盖手工位置。
+export async function updateAgent(id: number, changes: Partial<typeof agents.$inferInsert>) {
   try {
     // 确保 updateData 中不包含 id
     const updatedAgent = await db
       .update(agents)
-      .set(updateData)
+      .set({ ...changes, updated_at: new Date().toISOString() })
       .where(eq(agents.id, id))
       .returning();
     return updatedAgent[0];

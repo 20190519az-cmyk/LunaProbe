@@ -1,3 +1,4 @@
+import { terminalUpgrade } from "./api/terminal";
 import { Hono, ExecutionContext } from "hono";
 import { logger } from "hono/logger";
 import { prettyJSON } from "hono/pretty-json";
@@ -11,6 +12,10 @@ import * as config from "./config";
 
 // 创建Hono应用
 const app = new Hono<AppEnv>();
+
+// WebSocket upgrades validate a scoped ticket instead of the API bearer token.
+// Register before HTTP-only middleware so it cannot clone a 101 response.
+app.get("/api/agents/:id/ssh", terminalUpgrade);
 
 // 中间件，需要作为服务端接收所有来源客户端的请求
 app.use("*", logger());

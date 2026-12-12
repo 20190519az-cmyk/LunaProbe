@@ -1,54 +1,45 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChartNoAxesCombined, ChevronDown, Globe, LogOut, Server, Settings, UserRound } from "lucide-react";
-import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuTrigger,
-} from "./ui";
+import { LayoutDashboard, ChevronDown, Globe, LogOut, Server, Settings, UserRound } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui";
 import { useAuth } from "../providers/AuthProvider";
 import LanguageSelector from "./LanguageSelector";
 import ThemeSelector from "./ThemeSelector";
+import ResourceSearch from "./ResourceSearch";
 
 const navigation = [
-  { path: "/dashboard", icon: ChartNoAxesCombined, label: "navbar.dashboard" },
-  { path: "/monitors", icon: Globe, label: "navbar.apiMonitors" },
-  { path: "/agents", icon: Server, label: "navbar.agentMonitors" },
-  { path: "/settings", icon: Settings, label: "navbar.settings" },
+  { path: "/dashboard", icon: LayoutDashboard, label: "nav.home" },
+  { path: "/monitors", icon: Globe, label: "nav.sites" },
+  { path: "/agents", icon: Server, label: "nav.hosts" },
+  { path: "/settings", icon: Settings, label: "nav.settings" },
 ];
 
-export default function Navbar() {
-  const { isAuthenticated, user, logout } = useAuth();
+export default function Navbar({ workspace }: { workspace: boolean }) {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
-    <header className="sticky top-0 z-30 mb-6 border-b bg-card/95 backdrop-blur-md md:mb-9">
-      <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-x-4 px-3 sm:px-6">
-        <Link to={isAuthenticated ? "/dashboard" : "/"} className="flex h-16 items-center gap-2 text-lg font-bold tracking-tight">
-          <img src="/logo.svg" width="32" height="32" alt="" />LunaProbe
+    <>
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-4 md:gap-6 md:px-6">
+        <Link to={workspace ? "/dashboard" : "/login"} className="mr-auto flex items-center gap-2 text-lg font-bold tracking-tight md:mr-3">
+          <img src="/logo.svg" width="34" height="34" alt="" />
+          <span>Luna<span className="text-primary">Probe</span></span>
         </Link>
-        {isAuthenticated && (
-          <nav className="main-nav order-last flex w-full justify-between overflow-x-auto lg:order-none lg:w-auto lg:gap-5">
-            {navigation.map(({ path, icon: Icon, label }) => (
-              <NavLink to={path} key={path} className="flex shrink-0 items-center justify-center gap-2 px-2 py-3 text-sm font-medium lg:h-16">
-                <Icon className="hidden sm:block" size={17} />{t(label)}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-        <div className="flex items-center">
+        {workspace && <ResourceSearch />}
+        <div className="flex items-center gap-0.5 md:ml-auto md:gap-1">
           <LanguageSelector />
           <ThemeSelector />
-          {isAuthenticated ? (
+          {workspace && (
             <DropdownMenu>
-              <DropdownMenuTrigger className="ml-1 flex items-center gap-2 rounded-lg p-1 hover:bg-accent" aria-label={user?.username}>
-                <span className="grid size-8 place-items-center rounded-full bg-indigo-100 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">
+              <DropdownMenuTrigger className="ml-1 flex items-center gap-2 rounded-full p-1 hover:bg-muted md:ml-3" aria-label={user?.username}>
+                <span className="grid size-8 place-items-center rounded-full bg-accent font-semibold text-accent-foreground">
                   {user?.username.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="hidden max-w-28 truncate text-sm xl:block">{user?.username}</span>
-                <ChevronDown size={14} className="hidden sm:block" />
+                <span className="hidden max-w-28 truncate text-sm font-medium md:block">{user?.username}</span>
+                <ChevronDown size={14} className="mr-1 hidden text-muted-foreground md:block" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-40">
+              <DropdownMenuContent align="end" className="min-w-44">
                 <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
                   <UserRound />{t("navbar.profile")}
                 </DropdownMenuItem>
@@ -56,16 +47,24 @@ export default function Navbar() {
                   <Settings />{t("navbar.settings")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive">
+                <DropdownMenuItem onClick={logout} variant="destructive">
                   <LogOut />{t("navbar.logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-            <Button variant="ghost" onClick={() => navigate("/login")}>{t("navbar.login")}</Button>
           )}
         </div>
-      </div>
-    </header>
+      </header>
+      {workspace && (
+        <nav className="workspace-nav">
+          {navigation.map(({ path, icon: Icon, label }) => (
+            <NavLink to={path} key={path}>
+              <Icon size={21} strokeWidth={1.8} />
+              {t(label)}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }

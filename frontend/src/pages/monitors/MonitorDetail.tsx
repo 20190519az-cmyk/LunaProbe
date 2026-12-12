@@ -158,13 +158,13 @@ const MonitorDetail = () => {
   }
 
   return (
-    <Container className="sm:px-6 lg:px-[8%]">
+    <Container size="4">
       <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }} gap="4">
         <Flex align="center" gap="2">
           <Button variant="secondary" onClick={() => navigate("/monitors")}>
             <ArrowLeftIcon />
           </Button>
-          <Heading size="6">{monitor.name}</Heading>
+          <Heading className="break-all" size="6">{monitor.name}</Heading>
           <Badge color={statusColors[!monitor.active ? "paused" : monitor.is_retrying ? "retrying" : monitor.is_checking ? "checking" : monitor.status]}>
             {!monitor.active
               ? t("monitorCard.status.paused")
@@ -179,36 +179,35 @@ const MonitorDetail = () => {
                       : t("monitorCard.status.pending")}
           </Badge>
         </Flex>
-        <Flex gap="2">
+        <Flex gap="2" wrap="wrap">
           <Button variant="secondary" onClick={handleCheck}>
             <ReloadIcon />
             {t("monitor.manualCheck")}
           </Button>
           <Button
-            variant="secondary"
             onClick={() => navigate(`/monitors/edit/${id}`)}
           >
             <Pencil1Icon />
             {t("monitor.edit")}
           </Button>
-          <Button variant="secondary" onClick={handleDelete}>
+          <Button variant="destructive" onClick={handleDelete}>
             <TrashIcon />
             {t("monitor.delete")}
           </Button>
         </Flex>
       </Flex>
       <Flex py="4" gap="4" direction="column" >
-        <Card>
-          <Flex direction="column" gap="2" className="ml-4">
+        <Card className="p-5">
+          <Flex direction="column" gap="2">
             <Heading size="4">{t("monitor.detailInfo")}</Heading>
-            <Grid columns="2" gap="3">
+            <Grid columns="minmax(90px, 24%) minmax(0, 1fr)" gap="3" className="mt-3 text-sm break-all [&>*:nth-child(odd)]:text-muted-foreground">
               <Text>URL:</Text>
               <Text>
                 <a
                   href={monitor.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "var(--accent-9)", textDecoration: "underline" }}
+                  className="text-primary hover:underline"
                 >
                   {monitor.url}
                 </a>
@@ -245,16 +244,16 @@ const MonitorDetail = () => {
           </Flex>
         </Card>
         {/* 添加响应时间图表 */}
-        <Card className="pr-4">
-          <Flex direction="column" gap="2" className="ml-4">
+        <Card className="p-5">
+          <Flex direction="column" gap="2">
             <Heading size="4">{t("monitor.oneDayHistory")}</Heading>
             <Box>
               <ResponseTimeChart history={monitor.history || []} height={220} />
             </Box>
           </Flex>
         </Card>
-        <Card className="pr-4">
-          <Flex direction="column" gap="2" className="ml-4">
+        <Card className="p-5">
+          <Flex direction="column" gap="2">
             <Heading size="4">{t("monitor.MonthsHistory")}</Heading>
             <Box>
               <StatusBar dailyStats={monitor.dailyStats || []} />

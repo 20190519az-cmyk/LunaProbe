@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { Box, Flex, Text } from "@radix-ui/themes";
+import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { MonitorWithDailyStatsAndStatusHistory } from "../types/monitors";
-import { Badge } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 interface TreeNode {
   name: string;
@@ -123,6 +123,7 @@ const getNodeStats = (node: TreeNode): { up: number; down: number; pending: numb
 };
 
 const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOverview }: MonitorTreeProps) => {
+  const { t } = useTranslation();
   const [tree, setTree] = useState(() => buildTree(monitors, selectedMonitor));
 
   // 当 selectedMonitor 改变时重建树
@@ -145,200 +146,59 @@ const MonitorTree = ({ monitors, selectedMonitor, onSelectMonitor, onShowOvervie
     setTree(updateNode(tree));
   };
 
-  // 渲染树节点
-  const renderNode = (node: TreeNode, level: number = 0) => {
-    const stats = getNodeStats(node);
-    const hasChildren = node.children.length > 0 || node.monitors.length > 0;
-
+  function renderContents(node: TreeNode): React.ReactNode {
     return (
-      <Box key={node.path || "root"}>
-        {node.name !== "root" && (
-          <Flex
-            align="center"
-            py="2"
-            px="2"
-            style={{
-              paddingLeft: `${level * 16 + 8}px`,
-              cursor: hasChildren ? "pointer" : "default",
-              backgroundColor: "var(--gray-a2)",
-              borderRadius: "var(--radius-2)",
-              marginBottom: "2px",
-              transition: "all 0.2s ease",
-            }}
-            onClick={() => hasChildren && toggleNode(node.path)}
-            className="hover:bg-[var(--gray-a3)]"
+      <>
+        {node.children.map(child => {
+          const stats = getNodeStats(child);
+          return (
+            <div key={child.path}>
+              <button
+                className="flex w-full items-center gap-2 rounded-lg p-2 text-sm font-medium hover:bg-muted"
+                aria-expanded={child.isExpanded}
+                onClick={() => toggleNode(child.path)}
+              >
+                <ChevronDownIcon className={cn("shrink-0 transition-transform", !child.isExpanded && "-rotate-90")} />
+                <span className="mr-auto truncate">{child.name}</span>
+                {stats.down > 0 && <span className="text-rose-500">{stats.down}</span>}
+                <span className="text-xs text-muted-foreground">{stats.up + stats.down + stats.pending + stats.paused}</span>
+              </button>
+              {child.isExpanded && <div className="ml-4 border-l pl-2">{renderContents(child)}</div>}
+            </div>
+          );
+        })}
+        {node.monitors.map(monitor => (
+          <button
+            key={monitor.id}
+            title={monitor.name}
+            onClick={() => onSelectMonitor(monitor)}
+            aria-current={selectedMonitor?.id === monitor.id}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm hover:bg-muted aria-current:bg-primary/10 aria-current:text-primary"
           >
-            {hasChildren && (
-              <Box mr="2" style={{
-                transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                transform: node.isExpanded ? "rotate(0deg)" : "rotate(-90deg)"
-              }}>
-                <ChevronDownIcon width="16" height="16" />
-              </Box>
-            )}
-            <Text weight="medium" size="2" style={{ flex: 1 }}>
-              {node.name}
-            </Text>
-            <Flex gap="1" align="center">
-              {stats.up > 0 && (
-                <Badge color="green">
-                  {stats.up}
-                </Badge>
-              )}
-              {stats.down > 0 && (
-                <Badge color="red">
-                  {stats.down}
-                </Badge>
-              )}
-              {stats.paused > 0 && (
-                <Badge color="amber">
-                  {stats.paused}
-                </Badge>
-              )}
-              {stats.pending > 0 && (
-                <Badge color="gray">
-                  {stats.pending}
-                </Badge>
-              )}
-            </Flex>
-          </Flex>
-        )}
-
-        <Box
-          style={{
-            maxHeight: node.name === "root" || node.isExpanded ? "5000px" : "0",
-            overflow: "hidden",
-            transition: "max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease",
-            opacity: node.name === "root" || node.isExpanded ? 1 : 0,
-          }}
-        >
-          {/* 渲染子目录 */}
-          {node.children.map((child) => renderNode(child, level + 1))}
-
-          {/* 渲染监控项 */}
-          {node.monitors.map((monitor) => (
-            <Flex
-              key={monitor.id}
-              align="center"
-              py="2"
-              px="2"
-              style={{
-                paddingLeft: `${(level + 1) * 16 + 24}px`,
-                cursor: "pointer",
-                backgroundColor: selectedMonitor?.id === monitor.id
-                  ? "var(--accent-a3)"
-                  : "transparent",
-                borderRadius: "var(--radius-2)",
-                marginBottom: "2px",
-                transition: "all 0.2s ease",
-              }}
-              onClick={() => onSelectMonitor(monitor)}
-              className="hover:bg-[var(--accent-a2)]"
-            >
-              <Box
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "50%",
-                  backgroundColor:
-                    !monitor.active
-                      ? "var(--orange-9)"
-                      : monitor.is_retrying
-                        ? "var(--yellow-9)"
-                        : monitor.is_checking
-                          ? "var(--blue-9)"
-                          : monitor.status === "up"
-                            ? "var(--green-9)"
-                            : monitor.status === "down"
-                              ? "var(--red-9)"
-                              : "var(--gray-9)",
-                  marginRight: "8px",
-                }}
-              />
-              <Text size="2" style={{ flex: 1, opacity: !monitor.active ? 0.6 : 1 }}>
-                {monitor.name.split("/").pop()}
-              </Text>
-              {!monitor.active ? (
-                <Badge color="amber" style={{ fontSize: "10px" }}>
-                  暂停
-                </Badge>
-              ) : monitor.is_retrying ? (
-                <Badge color="yellow" style={{ fontSize: "10px" }}>
-                  重试中
-                </Badge>
-              ) : monitor.is_checking ? (
-                <Badge color="blue" style={{ fontSize: "10px" }}>
-                  检查中
-                </Badge>
-              ) : monitor.response_time ? (
-                <Text size="1" color="gray">
-                  {monitor.response_time}ms
-                </Text>
-              ) : null}
-            </Flex>
-          ))}
-        </Box>
-      </Box>
+            <span className={cn("size-2 shrink-0 rounded-full",
+              !monitor.active ? "bg-slate-400" : monitor.status === "up" ? "bg-emerald-500" : monitor.status === "down" ? "bg-rose-500" : "bg-amber-500"
+            )} />
+            <span className="mr-auto truncate">{monitor.name.split("/").filter(Boolean).pop() || monitor.name}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {!monitor.active ? t("sites.paused") : monitor.response_time != null ? monitor.response_time + " ms" : "—"}
+            </span>
+          </button>
+        ))}
+      </>
     );
-  };
-
-  // 计算全局统计
-  const globalStats = getNodeStats(tree);
+  }
 
   return (
-    <Box style={{ overflowY: "auto", height: "100%" }}>
-      {/* 全局概览按钮 */}
-      {onShowOverview && (
-        <Flex
-          align="center"
-          py="2"
-          px="3"
-          mb="2"
-          style={{
-            cursor: "pointer",
-            backgroundColor: !selectedMonitor ? "var(--accent-a3)" : "var(--gray-a2)",
-            borderRadius: "var(--radius-2)",
-            transition: "all 0.2s ease",
-          }}
-          onClick={onShowOverview}
-          className="hover:bg-[var(--accent-a2)]"
-        >
-          <Text weight="bold" size="2" style={{ flex: 1 }}>
-            📊 全局概览
-          </Text>
-          <Flex gap="1" align="center">
-            {globalStats.up > 0 && (
-              <Badge color="green">
-                {globalStats.up}
-              </Badge>
-            )}
-            {globalStats.down > 0 && (
-              <Badge color="red">
-                {globalStats.down}
-              </Badge>
-            )}
-            {globalStats.paused > 0 && (
-              <Badge color="amber">
-                {globalStats.paused}
-              </Badge>
-            )}
-            {globalStats.pending > 0 && (
-              <Badge color="gray">
-                {globalStats.pending}
-              </Badge>
-            )}
-          </Flex>
-        </Flex>
-      )}
-
-      {tree.children.length === 0 && tree.monitors.length === 0 ? (
-        <Flex align="center" justify="center" p="4">
-          <Text color="gray" size="2">暂无监控项</Text>
-        </Flex>
-      ) : (
-        renderNode(tree)
-      )}
-    </Box>
+    <nav aria-label={t("sites.directory")}>
+      <button
+        className="mb-2 w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted aria-current:bg-primary/10 aria-current:text-primary"
+        aria-current={!selectedMonitor}
+        onClick={onShowOverview}
+      >
+        {t("sites.summary")}
+      </button>
+      {renderContents(tree)}
+    </nav>
   );
 };
 

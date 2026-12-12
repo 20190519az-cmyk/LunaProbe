@@ -1,3 +1,4 @@
+import { useTheme } from "../../providers/ThemeProvider";
 import { useState, useEffect } from "react";
 import { Box, Flex, Heading, Text, Grid, Theme } from "@radix-ui/themes";
 import { getStatusPageData } from "../../api/status";
@@ -16,6 +17,7 @@ import { getLatestAgentMetrics, getAgentMetrics } from "../../api/agents";
 import { useParams } from "react-router-dom";
 
 const StatusPage = () => {
+  const { appearance } = useTheme();
   const { t } = useTranslation();
   const { userId } = useParams<{ userId: string }>();
   const [data, setData] = useState<{
@@ -108,7 +110,7 @@ const StatusPage = () => {
   // 错误显示
   if (error) {
     return (
-      <Theme appearance="light">
+      <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
         <Box>
           <div className="page-container">
             <Flex justify="center" align="center">
@@ -122,7 +124,7 @@ const StatusPage = () => {
 
   if (loading) {
     return (
-      <Theme appearance="light">
+      <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
         <Box>
           <div className="page-container">
             <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
@@ -136,25 +138,25 @@ const StatusPage = () => {
   }
 
   return (
-    <Theme appearance="light">
+    <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
       <Box>
-        <div className="page-container sm:px-6 lg:px-[8%] px-4">
+        <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-8">
           {/* 状态页标题区域 */}
           <Flex
             direction="column"
             align="center"
             justify="center"
-            py="9"
+            py="7"
             gap="5"
           >
             <img src="/logo.svg" alt="LunaProbe" width="56" height="56" />
-            <Heading size="9" align="center">
+            <Heading size={{initial:"6",sm:"8"}} align="center">
               {pageTitle}
             </Heading>
             <Text
               size="5"
               align="center"
-              className="whitespace-pre-wrap"
+              className="whitespace-pre-wrap text-muted-foreground"
             >
               {pageDescription}
             </Text>

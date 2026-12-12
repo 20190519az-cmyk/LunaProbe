@@ -1,8 +1,21 @@
+export interface AgentLocation {
+  country: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  ip?: string;
+}
+
+export interface AgentGeography {
+  geo_auto?: AgentLocation | null;
+  geo_override?: AgentLocation | null;
+}
+
 /**
  * 客户端相关类型定义
  */
 
-export interface Agent {
+export interface Agent extends AgentGeography {
   id: number;
   name: string;
   hostname?: string;
@@ -24,7 +37,7 @@ export interface Agent {
   metrics?: MetricHistory[];
 }
 
-export interface AgentWithLatestMetrics {
+export interface AgentWithLatestMetrics extends AgentGeography {
   id: number;
   name: string;
   hostname?: string;

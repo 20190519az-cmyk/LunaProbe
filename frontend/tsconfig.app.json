@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "composite": true,
+    "rootDir": "..",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "ES2020",
     "useDefineForClassFields": true,
@@ -28,5 +29,5 @@
       "@/*": ["./src/*"] // 将 @/* 解析到 frontend/src/*
     }
   },
-  "include": ["src"]
+  "include": ["src", "../shared/countries.json"]
 }

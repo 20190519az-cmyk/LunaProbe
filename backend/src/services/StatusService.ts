@@ -218,15 +218,15 @@ export async function getStatusPagePublicData(userId: number) {
   }
 
   // 获取客户端的详细信息
-  let agents: Agent[] = [];
+  const agents: Pick<Agent, "id" | "name" | "status" | "updated_at" | "os">[] = [];
   if (selectedAgents && selectedAgents.length > 0) {
     const agentIds = selectedAgents.map((a: any) => a.agent_id);
     if (agentIds.length > 0) {
       const agentsResult = await repositories.getAgentsByIds(agentIds);
-      // @ts-ignore
-      if (agentsResult && agentsResult.results) {
-        // @ts-ignore
-        agents = agentsResult.results as Agent[];
+      for (const agent of agentsResult as Agent[]) {
+        if (agent.created_by !== userId) continue;
+        const { id, name, status, updated_at, os } = agent;
+        agents.push({ id, name, status, updated_at, os });
       }
     }
   }

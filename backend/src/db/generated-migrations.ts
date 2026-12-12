@@ -264,5 +264,13 @@ ALTER TABLE monitors ADD COLUMN is_checking INTEGER DEFAULT 0;`
   updated_at TEXT NOT NULL,
   PRIMARY KEY (restore_id, table_name, part)
 );`
+  },
+  {
+    name: "0010_agent_location.sql",
+    sql: `ALTER TABLE agents ADD COLUMN geo_auto TEXT;
+--> statement-breakpoint
+ALTER TABLE agents ADD COLUMN geo_override TEXT;
+--> statement-breakpoint
+ALTER TABLE agents ADD COLUMN remark TEXT;`
   }
 ];

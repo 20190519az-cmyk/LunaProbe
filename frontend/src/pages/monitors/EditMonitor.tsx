@@ -264,7 +264,7 @@ const EditMonitor = () => {
   }
 
   return (
-    <Container className="sm:px-6 lg:px-[8%]">
+    <Container className="form-page">
       <Flex justify="between" align="center" className="detail-header">
         <Flex align="center" gap="2">
           <Button
@@ -278,10 +278,10 @@ const EditMonitor = () => {
           </Heading>
         </Flex>
       </Flex>
-      <Card className="my-4 pr-4">
+      <Card className="my-4">
         <form onSubmit={handleSubmit}>
           <Box pt="2">
-            <Flex direction="column" gap="2" className="ml-4">
+            <Flex direction="column" gap="2">
               <Box>
                 <Text as="label" size="2">
                   {t("monitor.form.name")} *

@@ -18,6 +18,8 @@ LunaProbe tracks website uptime and host resources in one dashboard. Website che
 | --- | --- |
 | Websites | Organize HTTP checks into folders, set methods, headers and request bodies, and inspect latency, retries and errors. |
 | Servers | Group and reorder hosts across devices. Compare CPU, memory and disk usage on compact cards with circular gauges. D1 stores your layout. |
+| Overview | Rotate the globe, zoom in or focus on a host. Search by server, region, IP or website with `⌘ / Ctrl + K`. |
+| SSH terminal | Administrators can open a browser terminal from a server card or its details. |
 | Alerts | Receive outage, recovery and resource threshold notifications via Telegram, Feishu, WeCom or Resend email. |
 | Public status | Choose which websites and hosts to share, then publish a page with your own title and description. |
 
@@ -64,6 +66,16 @@ Copy an installation command from **Server Monitors → Add Agent** and run it o
 The [installer](./install-agent.sh) downloads release binaries from this repository and verifies their SHA-256 checksums. Linux with systemd supports automatic service setup. On macOS, start the downloaded binary manually. On Windows, download the matching executable and run it with the dashboard URL and token.
 
 > The host needs access to the raw script and release assets. Anonymous installation requires a public repository. Maintainers can push a version tag starting with `v` to [build and publish](./.github/workflows/build.yml) Linux, macOS and Windows binaries for AMD64 and ARM64 plus `SHA256SUMS`. For a separate distribution, update the script URL in the frontend and download URL in the installer.
+
+## Host locations and SSH
+
+Migration `0010` runs on the first API request after deployment. Existing agents need no update. On the next report the Worker stores the egress IP and approximate location supplied by Cloudflare in D1 without querying an external service. A proxy may change the detected location. Use **Servers → More → Edit** to override the country, city and coordinates or return to automatic detection. Arcs are visual effects, not measured traffic. The public status page omits host addresses and geolocation.
+
+Over HTTPS, select the terminal icon and enter an SSH username, port (default 22), and password or private key. Verify the SHA256 host fingerprint independently on first use and whenever it changes. Only the fingerprint is remembered locally. SSH credentials stay in browser memory and are excluded from D1 and backups.
+
+A 30-second ticket authorizes a WebSocket relay to the admin's own agent's observed egress IP, independent of location overrides. The SSH port must be publicly reachable over TCP from Cloudflare Workers. Private addresses, shared proxies and NAT without port forwarding are unsupported. Reconnect after four hours, a page reload, a connection loss or server-initiated rekeying.
+
+SSH protocol adapted from [EdgeSSH](https://github.com/aozorae/EdgeSSH) under [Apache 2.0 and related licenses](./frontend/public/licenses/EdgeSSH.txt). Terminal: [xterm.js](https://xtermjs.org/). Map data: [Natural Earth](https://www.naturalearthdata.com/).
 
 ## Manual backup and restore
 

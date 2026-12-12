@@ -326,7 +326,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         case "cpu":
           if (metric.cpu_usage !== undefined)
             lines.push(
-              `${t("agent.metrics.cpu.usage")}: ${metric.cpu_usage.toFixed(2)}%`
+              `${t("agent.metrics.cpu.usage")}: ${metric.cpu_usage?.toFixed(2) ?? "—"}%`
             );
           if (metric.cpu_cores !== undefined)
             lines.push(`${t("agent.metrics.cpu.cores")}: ${metric.cpu_cores}`);
@@ -357,7 +357,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
             lines.push(
               `${t(
                 "agent.metrics.memory.usageRate"
-              )}: ${metric.memory_usage_rate.toFixed(2)}%`
+              )}: ${metric.memory_usage_rate?.toFixed(2) ?? "—"}%`
             );
           break;
 
@@ -396,7 +396,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
                 lines.push(
                   `${t(
                     "agent.metrics.disk.usageRate"
-                  )}: ${selectedDisk.usage_rate.toFixed(2)}%`
+                  )}: ${selectedDisk.usage_rate?.toFixed(2) ?? "—"}%`
                 );
                 lines.push(
                   `${t("agent.metrics.disk.fsType")}: ${selectedDisk.fs_type}`
@@ -475,15 +475,15 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         case "load":
           if (metric.load_1 !== undefined)
             lines.push(
-              `${t("agent.metrics.load.1min")}: ${metric.load_1.toFixed(2)}`
+              `${t("agent.metrics.load.1min")}: ${metric.load_1?.toFixed(2) ?? "—"}`
             );
           if (metric.load_5 !== undefined)
             lines.push(
-              `${t("agent.metrics.load.5min")}: ${metric.load_5.toFixed(2)}`
+              `${t("agent.metrics.load.5min")}: ${metric.load_5?.toFixed(2) ?? "—"}`
             );
           if (metric.load_15 !== undefined)
             lines.push(
-              `${t("agent.metrics.load.15min")}: ${metric.load_15.toFixed(2)}`
+              `${t("agent.metrics.load.15min")}: ${metric.load_15?.toFixed(2) ?? "—"}`
             );
           break;
       }

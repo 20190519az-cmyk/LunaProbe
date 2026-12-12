@@ -29,7 +29,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex items-center gap-1 py-0 pl-1 pr-2 shadow-none outline-none",
+        "inline-flex items-center gap-1 rounded-[11px] bg-secondary p-1 outline-none",
         className
       )}
       {...props}
@@ -45,25 +45,9 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-            // 基础布局和排版样式
-            "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium",
-            // 为所有可动画属性启用平滑过渡
-            "transition-all",
-            // focus-visible 状态：提供清晰的聚焦环，增强可访问性
-            // 使用具体的颜色替换 ring-ring 和 ring-offset-background
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950",
-            // 禁用状态的样式
-            "disabled:pointer-events-none disabled:opacity-50",
-            // 默认（非激活）状态的样式:
-            // - 使用具体的颜色替换 text-muted-foreground 和 hover:text-primary
-            "text-slate-500 dark:text-slate-400 hover:text-gray-600 dark:hover:text-gray-400 border-2 border-transparent",
-            // 激活（选中）状态的样式:
-            // - 使用具体的颜色替换 data-[state=active]:text-primary
-            "data-[state=active]:text-gray-700 dark:data-[state=active]:text-gray-400 data-[state=active]:font-semibold",
-            // - 使用具体的颜色替换 data-[state=active]:bg-primary/10
-            "data-[state=active]:bg-gray-100 dark:data-[state=active]:bg-gray-500/20", // 示例：浅蓝色背景
-            // - 使用具体的颜色替换 data-[state=active]:border-primary
-            "data-[state=active]:border-gray-600 dark:data-[state=active]:border-gray-500",
+        "inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors",
+        "text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm",
         className
       )}
       {...props}

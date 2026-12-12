@@ -1,3 +1,4 @@
+import { manualLocation, type AgentLocation } from "../utils/location";
 import { Bindings } from "../models/db";
 import type { Agent } from "../models/agent";
 import * as AgentRepository from "../repositories";
@@ -104,13 +105,11 @@ export async function updateAgentLayoutService(
  * @param agentId 客户端ID
  * @returns 客户端详情
  */
-export async function getAgentDetail(agentId: number) {
+export async function getAgentDetail(agentId: number, userId: number) {
   // 获取客户端信息
   const agent = await AgentRepository.getAgentById(agentId);
 
-  if (!agent) {
-    throw new Error("客户端不存在");
-  }
+  if (!agent || agent.created_by !== userId) return null;
 
   // 不返回令牌，但保留其他所有字段
   const { token, ...rest } = agent;
@@ -123,15 +122,16 @@ export async function getAgentDetail(agentId: number) {
 
 /**
  * 更新客户端信息
- * @param db 数据库连接
+ * @param userId 当前用户
  * @param agentId 客户端ID
  * @param updateData 更新数据
  * @returns 更新结果
  */
 export async function updateAgentService(
-  db: Bindings["DB"],
+  userId: number,
   agentId: number,
   updateData: {
+    geo_override?: unknown;
     name?: string;
     hostname?: string;
     ip_addresses?: string[];
@@ -145,47 +145,27 @@ export async function updateAgentService(
     // 获取当前客户端数据
     const agent = await AgentRepository.getAgentById(agentId);
 
-    if (!agent) {
+    if (!agent || agent.created_by !== userId) {
       return { success: false, message: "客户端不存在", status: 404 };
     }
 
     // 验证数据
-    if (updateData.name && updateData.name.trim() === "") {
+    if (updateData.name !== undefined && (typeof updateData.name !== "string" || !updateData.name.trim())) {
       return { success: false, message: "客户端名称不能为空", status: 400 };
     }
 
-    if (updateData.ip_addresses && updateData.ip_addresses.length > 0) {
-      agent.ip_addresses = JSON.stringify(updateData.ip_addresses);
-    } else if (updateData.ip_addresses) {
-      agent.ip_addresses = "[]";
+    const changes: Partial<Agent> = {};
+    if (updateData.geo_override !== undefined) {
+      const parsed = manualLocation.nullable().safeParse(updateData.geo_override);
+      if (!parsed.success) return { success: false, message: "位置数据无效", status: 400 };
+      changes.geo_override = parsed.data;
     }
-
-    if (typeof updateData.name === "string") {
-      agent.name = updateData.name;
+    if (updateData.ip_addresses) changes.ip_addresses = JSON.stringify(updateData.ip_addresses);
+    if (typeof updateData.name === "string") changes.name = updateData.name.trim();
+    for (const field of ["hostname", "os", "version", "status", "remark"] as const) {
+      if (updateData[field] !== undefined) changes[field] = updateData[field] ?? null;
     }
-
-    if (updateData.hostname !== undefined) {
-      agent.hostname = updateData.hostname ?? null;
-    }
-
-    if (updateData.os !== undefined) {
-      agent.os = updateData.os ?? null;
-    }
-
-    if (updateData.version !== undefined) {
-      agent.version = updateData.version ?? null;
-    }
-
-    if (updateData.status !== undefined) {
-      agent.status = updateData.status ?? null;
-    }
-
-    if (updateData.remark !== undefined) {
-      agent.remark = updateData.remark ?? null;
-    }
-
-    // 执行更新
-    const updatedAgent = await AgentRepository.updateAgent(agent);
+    const { token, ...updatedAgent } = await AgentRepository.updateAgent(agentId, changes);
 
     return {
       success: true,
@@ -287,7 +267,8 @@ export async function registerAgentService(
   hostname: string | null = null,
   ipAddresses: string[] | null = null,
   os: string | null = null,
-  version: string | null = null
+  version: string | null = null,
+  location: AgentLocation | null = null
 ) {
   try {
     // 验证令牌
@@ -333,7 +314,9 @@ export async function registerAgentService(
       hostname || "unknown",
       os || "unknown",
       version || "unknown",
-      ipAddresses || []
+      ipAddresses || [],
+      null,
+      location
     );
 
     return {
@@ -360,10 +343,10 @@ export async function registerAgentService(
  * @param status 客户端指标
  * @returns 更新结果
  */
-export async function updateAgentStatusService(status: any) {
+export async function updateAgentStatusService(status: any, location: AgentLocation | null = null) {
   try {
     const statusData = Array.isArray(status) ? status : [status];
-    const norlmalInfo = {
+    const report = {
       token: statusData[0]?.token,
       ip_addresses: statusData[0]?.ip_addresses,
       hostname: statusData[0]?.hostname,
@@ -373,28 +356,19 @@ export async function updateAgentStatusService(status: any) {
       status: "active",
     };
 
-    if (!norlmalInfo.token) {
+    if (!report.token) {
       throw new Error("缺少API令牌");
     }
     // 通过token查找客户端
-    const agent = await AgentRepository.getAgentByToken(norlmalInfo.token);
+    const agent = await AgentRepository.getAgentByToken(report.token);
 
-    if (
-      agent.status != "active" ||
-      agent.hostname != norlmalInfo.hostname ||
-      agent.ip_addresses != norlmalInfo.ip_addresses ||
-      agent.os != norlmalInfo.os ||
-      agent.version != norlmalInfo.version
-    ) {
-      agent.ip_addresses = JSON.stringify(norlmalInfo.ip_addresses);
-      agent.hostname = norlmalInfo.hostname;
-      agent.os = norlmalInfo.os;
-      agent.version = norlmalInfo.version;
-      agent.keepalive = norlmalInfo.keepalive;
-      agent.status = norlmalInfo.status;
-
-      await AgentRepository.updateAgent(agent);
-    }
+    if (!agent) throw new Error("客户端不存在");
+    const { token, ...info } = report;
+    await AgentRepository.updateAgent(agent.id, {
+      ...info,
+      ip_addresses: JSON.stringify(info.ip_addresses),
+      ...(location ? { geo_auto: location } : {}),
+    });
 
     // 插入 metric 信息
 
@@ -415,13 +389,10 @@ export async function updateAgentStatusService(status: any) {
       network_metrics: JSON.stringify(item?.network || []),
     }));
 
-    const result = await AgentRepository.insertAgentMetrics(metrics);
-    console.log("插入指标结果:", result);
+    await AgentRepository.insertAgentMetrics(metrics);
 
     // 取出 metrics中的最新一条数据用于通知
     const latestMetric = metrics[metrics.length - 1];
-    console.log("latestMetric cpu", latestMetric.cpu_usage);
-    console.log("latestMetric memory", latestMetric.memory_usage_rate);
     await handleAgentThresholdNotification(
       agent.id,
       "cpu",

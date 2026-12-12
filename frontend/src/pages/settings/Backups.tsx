@@ -84,15 +84,15 @@ export default function Backups() {
       <h2 className="text-2xl font-semibold tracking-tight">{t("backup.title")}</h2>
       <Card className="gap-5 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <FileLock2 size={20} className="text-indigo-500" />
+          <FileLock2 size={20} className="text-primary" />
           <h3 className="text-lg font-semibold">{t("backup.create")}</h3>
         </div>
         <form id="export" onSubmit={submit}>
           <fieldset disabled={!!busy} className="grid gap-5">
             <div className="grid gap-3 sm:grid-cols-2">
               {(["full", "compact"] as const).map(option => (
-                <label key={option} className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-checked:border-indigo-500 has-checked:bg-indigo-500/5">
-                  <input type="radio" name="mode" checked={mode === option} onChange={() => setMode(option)} className="mt-1 accent-indigo-600" />
+                <label key={option} className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-checked:border-primary has-checked:bg-primary/5">
+                  <input type="radio" name="mode" checked={mode === option} onChange={() => setMode(option)} className="mt-1 accent-primary" />
                   <span className="grid gap-1 text-sm">
                     <strong>{t("backup." + option)}</strong>
                     <span className="text-muted-foreground">{t("backup." + option + "Hint")}</span>
@@ -120,7 +120,7 @@ export default function Backups() {
       </Card>
       <Card className="gap-4 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <HardDriveUpload size={20} className="text-indigo-500" />
+          <HardDriveUpload size={20} className="text-primary" />
           <h3 className="text-lg font-semibold">{t("backup.restore")}</h3>
         </div>
         <form id="restore" onSubmit={submit}>

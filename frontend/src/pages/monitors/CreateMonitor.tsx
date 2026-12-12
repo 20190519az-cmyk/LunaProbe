@@ -144,7 +144,7 @@ const CreateMonitor = () => {
   const showBodyField = ["POST", "PUT", "PATCH"].includes(formData.method);
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box className="form-page">
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
           <Button variant="secondary" onClick={() => navigate("/monitors")}>
@@ -153,10 +153,10 @@ const CreateMonitor = () => {
           <Heading size="6">{t("monitor.form.title.create")}</Heading>
         </Flex>
       </Flex>
-      <Card className="my-4 pr-4">
+      <Card className="my-4">
         <form onSubmit={handleSubmit}>
           <Box pt="2">
-            <Flex direction="column" gap="2" className="ml-4">
+            <Flex direction="column" gap="2">
               <Box>
                 <Text as="label" size="2">
                   {t("monitor.form.name")} *
@@ -354,7 +354,7 @@ const CreateMonitor = () => {
             </Flex>
           </Box>
 
-          <Flex justify="end" gap="2" className="ml-4">
+          <Flex justify="end" gap="2">
             <Button variant="secondary" onClick={() => navigate("/monitors")}>
               {t("monitor.form.cancel")}
             </Button>
