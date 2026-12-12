@@ -135,10 +135,7 @@ agents.post("/register", async (c) => {
 
 // 通过令牌更新客户端状态
 agents.post("/status", async (c) => {
-  // 获取客户端发送的所有数据并打印日志
   const statusData = await c.req.json();
-
-  console.log("statusData: ", statusData);
 
   try {
     await updateAgentStatusService(statusData);
@@ -193,8 +190,6 @@ agents.get("/:id", async (c) => {
   const agentId = Number(c.req.param("id"));
 
   const result = await getAgentDetail(agentId);
-
-  console.log("result: ", result);
 
   return c.json(
     {

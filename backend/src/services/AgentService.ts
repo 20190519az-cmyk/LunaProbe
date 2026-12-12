@@ -373,8 +373,6 @@ export async function updateAgentStatusService(status: any) {
       status: "active",
     };
 
-    console.log("norlmalInfo", norlmalInfo);
-
     if (!norlmalInfo.token) {
       throw new Error("缺少API令牌");
     }
@@ -394,8 +392,6 @@ export async function updateAgentStatusService(status: any) {
       agent.version = norlmalInfo.version;
       agent.keepalive = norlmalInfo.keepalive;
       agent.status = norlmalInfo.status;
-
-      console.log("update agent info: ", agent);
 
       await AgentRepository.updateAgent(agent);
     }
@@ -418,8 +414,6 @@ export async function updateAgentStatusService(status: any) {
       disk_metrics: JSON.stringify(item?.disks || []),
       network_metrics: JSON.stringify(item?.network || []),
     }));
-
-    console.log("metrics", metrics);
 
     const result = await AgentRepository.insertAgentMetrics(metrics);
     console.log("插入指标结果:", result);

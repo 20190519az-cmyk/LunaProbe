@@ -28,8 +28,8 @@ func init() {
 	cobra.OnInitialize(initConfig)
 
 	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "配置文件路径 (默认为 $HOME/.xugou-agent.yaml)")
-	rootCmd.PersistentFlags().String("server", "", "监控服务器地址（例如:https://api.xugou.mdzz.uk）")
-	rootCmd.PersistentFlags().String("token", "", "API 令牌（例如： AGENT_TOKEN）")
+	rootCmd.PersistentFlags().String("server", "", "监控服务器地址（例如:https://monitor.example.com）")
+	rootCmd.PersistentFlags().String("token", "", "Agent 注册令牌")
 	rootCmd.PersistentFlags().StringSlice("devices", []string{}, "指定监控的硬盘设备列表 (例如: /dev/sda1,/dev/sdb1)")
 	rootCmd.PersistentFlags().StringSlice("interfaces", []string{}, "指定监控的网络接口列表 (例如: eth0,wlan0)")
 	rootCmd.PersistentFlags().IntP("interval", "i", 60, "数据采集和上报间隔（秒）")

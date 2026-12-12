@@ -224,57 +224,16 @@ interface WeComConfig {
  * 解析通知渠道配置
  */
 function parseChannelConfig<T>(channel: models.NotificationChannel): T {
-  try {
-    console.log(
-      `[解析配置] 开始解析渠道ID=${channel.id} 名称=${channel.name} 类型=${channel.type}的配置`
-    );
-    console.log(`[解析配置] 原始配置类型: ${typeof channel.config}`);
-
-    if (typeof channel.config === "string") {
-      console.log(`[解析配置] 配置是字符串，长度=${channel.config.length}`);
-      console.log(
-        `[解析配置] 配置内容: ${channel.config.substring(0, 200)}${
-          channel.config.length > 200 ? "..." : ""
-        }`
-      );
-    }
-
-    let config: any;
-    if (typeof channel.config === "string") {
-      // 如果是字符串，尝试解析为JSON对象
-      try {
-        config = JSON.parse(channel.config);
-        console.log(
-          `[解析配置] 成功解析渠道${channel.id}的JSON配置，结果:`,
-          config
-        );
-      } catch (jsonError) {
-        console.error(
-          `[解析配置] 解析渠道${channel.id}的JSON配置失败:`,
-          jsonError
-        );
-        console.error(
-          `[解析配置] 配置内容: ${channel.config.substring(0, 100)}${
-            channel.config.length > 100 ? "..." : ""
-          }`
-        );
-        return {} as T;
-      }
-    } else if (typeof channel.config === "object") {
-      // 如果已经是对象，直接使用
-      config = channel.config;
-      console.log(`[解析配置] 渠道${channel.id}配置已经是对象格式:`, config);
-    } else {
-      console.error(`[解析配置] 无效的配置格式: ${typeof channel.config}`);
+  // 解析错误可能包含原始密钥，日志仅保留渠道 ID。
+  if (typeof channel.config === "string") {
+    try {
+      return JSON.parse(channel.config) as T;
+    } catch {
+      console.error(`通知渠道 ${channel.id} 的配置格式无效`);
       return {} as T;
     }
-
-    console.log(`[解析配置] 渠道${channel.id}配置解析完成，最终配置:`, config);
-    return config as T;
-  } catch (e) {
-    console.error("[解析配置] 解析渠道配置失败:", e);
-    return {} as T;
   }
+  return (channel.config ?? {}) as T;
 }
 
 
@@ -294,7 +253,6 @@ async function sendResendNotification(
 
     // 解析渠道配置
     const config = parseChannelConfig<ResendConfig>(channel);
-    console.log(`[Resend通知] 解析后的配置:`, config);
 
     // 检查必要参数
     if (!config.apiKey) {
@@ -317,22 +275,6 @@ async function sendResendNotification(
     const from = config.from;
     const to = config.to.split(",").map((email) => email.trim());
 
-    // 记录发送的内容
-    console.log(`[Resend通知] 准备发送邮件通知`);
-    console.log(
-      `[Resend通知] API密钥: ${apiKey.substring(0, 5)}*****${apiKey.substring(
-        apiKey.length - 5
-      )}`
-    );
-    console.log(`[Resend通知] 发送者: ${from}`);
-    console.log(`[Resend通知] 接收者: ${to.join(", ")}`);
-    console.log(`[Resend通知] 主题: ${subject}`);
-    console.log(
-      `[Resend通知] 内容: ${content.substring(0, 100)}${
-        content.length > 100 ? "..." : ""
-      }`
-    );
-
     // 构建请求数据
     const requestData = {
       from: from,
@@ -341,7 +283,6 @@ async function sendResendNotification(
       html: content.replace(/\n/g, "<br>"), // 将换行符转换为HTML换行
     };
 
-    console.log(`[Resend通知] 请求数据:`, JSON.stringify(requestData));
 
     // 发送API请求
     console.log(`[Resend通知] 开始发送API请求到 https://api.resend.com/emails`);
@@ -398,14 +339,6 @@ async function sendTelegramNotification(
 
     // 组合主题和内容
     let message = `${subject}\n\n${content}`;
-
-    // 记录发送的内容
-    console.log("[Telegram通知] 准备发送通知");
-    console.log(
-      `[Telegram通知] 内容: ${message.substring(0, 100)}${
-        message.length > 100 ? "..." : ""
-      }`
-    );
 
     // 处理转义的换行符，确保它们会被正确显示为实际的换行
     message = message.replace(/\\n/g, "\n");
@@ -558,7 +491,6 @@ async function sendFeishuNotification(
       },
     };
     
-    console.log("[飞书通知] 准备发送通知到:", webhookUrl);
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: {
@@ -620,7 +552,6 @@ async function sendWeComNotification(
       },
     };
 
-    console.log("[企业微信通知] 准备发送通知到:", webhookUrl);
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: {
@@ -1039,17 +970,7 @@ export async function createDefaultNotificationSettingsForUser(userId: number): 
       created_by: userId,
     });
 
-    // 创建默认通知渠道
-    const defaultChannelId = await repositories.createNotificationChannel({
-      name: "默认Telegram通知渠道",
-      type: "telegram",
-      config:
-        '{"botToken": "TELEGRAM_BOT_TOKEN", "chatId": "TELEGRAM_CHAT_ID"}',
-      enabled: true,
-      created_by: userId,
-    });
-
-    // 创建默认通知设置
+    // 创建默认通知设置，用户自行选择接收渠道
     await repositories.createOrUpdateSettings({
       user_id: userId,
       target_type: "global-monitor",
@@ -1064,7 +985,7 @@ export async function createDefaultNotificationSettingsForUser(userId: number): 
       memory_threshold: 85,
       on_disk_threshold: false,
       disk_threshold: 90,
-      channels: JSON.stringify([defaultChannelId]),
+      channels: "[]",
     });
 
     await repositories.createOrUpdateSettings({
@@ -1081,7 +1002,7 @@ export async function createDefaultNotificationSettingsForUser(userId: number): 
       memory_threshold: 80,
       on_disk_threshold: true,
       disk_threshold: 90,
-      channels: JSON.stringify([defaultChannelId]),
+      channels: "[]",
     });
 
     console.log(`为新用户 ${userId} 创建默认通知设置成功`);

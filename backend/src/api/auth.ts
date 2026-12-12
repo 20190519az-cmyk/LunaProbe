@@ -8,7 +8,6 @@ import {
 import { AppEnv } from "../models/db";
 import { db } from "../config";
 
-
 const auth = new Hono<AppEnv>();
 
 // 注册路由
@@ -36,36 +35,10 @@ auth.post("/register", async (c) => {
 // 登录路由
 auth.post("/login", async (c) => {
   try {
-    console.log("=== 登录路由处理开始 ===");
-    console.log("c.env 类型:", typeof c.env);
-    console.log("c.env 包含的键:", Object.keys(c.env));
-    console.log(
-      "c.env.CF_VERSION_METADATA 是否存在:",
-      !!c.env.CF_VERSION_METADATA
-    );
-
-    if (c.env.CF_VERSION_METADATA) {
-      console.log(
-        "c.env.CF_VERSION_METADATA 内容:",
-        JSON.stringify(c.env.CF_VERSION_METADATA, null, 2)
-      );
-    } else {
-      console.error("错误: c.env.CF_VERSION_METADATA 不存在于路由处理函数中");
-    }
-
     const { username, password } = await c.req.json();
-    console.log(`尝试用户登录: ${username}`);
 
     // 调用 AuthService 的登录方法
     const result = await loginUser(c.env, username, password);
-
-    console.log("登录结果:", {
-      success: result.success,
-      message: result.message,
-      hasToken: !!result.token,
-      tokenLength: result.token ? result.token.length : 0,
-      user: result.user,
-    });
 
     return c.json(
       {

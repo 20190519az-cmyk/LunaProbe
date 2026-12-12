@@ -4,7 +4,8 @@ set -e
 
 # --- 配置 ---
 AGENT_NAME="xugou-agent"
-DOWNLOAD_BASE_URL="https://dl.xugou.mdzz.uk/latest"
+DOWNLOAD_BASE_URL="https://github.com/MarSeventh/xugo-monitor/releases/latest/download"
+GITHUB_PROXY=""
 AGENT_INSTALL_PATH="/usr/local/bin/${AGENT_NAME}"
 SERVICE_NAME="${AGENT_NAME}.service"
 SERVICE_FILE_PATH="/etc/systemd/system/${SERVICE_NAME}"
@@ -72,6 +73,7 @@ print_usage() {
   echo "Options for 'install' command:"
   echo "  --server <url>       必需. 服务器地址 (例如: http://localhost:8787)."
   echo "  --token <token>      必需. Agent 认证令牌."
+  echo "  --github-proxy <url> 可选. 可信的 GitHub 下载代理前缀。"
   echo "  --interval <seconds> 可选. Agent 心跳间隔 (默认为 ${AGENT_INTERVAL} 秒)."
   echo ""
   echo "示例:"
@@ -139,6 +141,45 @@ detect_os_arch() {
   esac
 }
 
+download_file() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --retry 2 -o "$2" "$1"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$2" "$1"
+  else
+    echo "请先安装 curl 或 wget。" >&2
+    exit 1
+  fi
+}
+
+# 下载和校验都成功后才替换旧版本，失败时保留原程序和服务。
+download_agent() {
+  local filename="${AGENT_NAME}-${PLATFORM}-${ARCH}${EXTENSION}"
+  local base_url="${GITHUB_PROXY}${DOWNLOAD_BASE_URL}"
+  local expected actual
+  DOWNLOAD_DIR=$(mktemp -d "./.xugou-download.XXXXXXXX")
+  trap 'rm -rf -- "$DOWNLOAD_DIR"' EXIT
+  echo "下载 Agent: ${base_url}/${filename}"
+  download_file "${base_url}/${filename}" "$DOWNLOAD_DIR/$filename"
+  download_file "${base_url}/SHA256SUMS" "$DOWNLOAD_DIR/SHA256SUMS"
+  expected=$(awk -v file="$filename" '$2 == file {print $1}' "$DOWNLOAD_DIR/SHA256SUMS")
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$DOWNLOAD_DIR/$filename")
+  elif command -v shasum >/dev/null 2>&1; then
+    actual=$(shasum -a 256 "$DOWNLOAD_DIR/$filename")
+  else
+    echo "请先安装 sha256sum 或 shasum。" >&2
+    exit 1
+  fi
+  if [[ ! -s "$DOWNLOAD_DIR/$filename" || ! "$expected" =~ ^[0-9a-f]{64}$ || "${actual%% *}" != "$expected" ]]; then
+    echo "下载文件为空或 SHA-256 校验失败，已取消安装。" >&2
+    exit 1
+  fi
+  chmod +x "$DOWNLOAD_DIR/$filename"
+  LOCAL_AGENT_DOWNLOAD_PATH="./${AGENT_NAME}${EXTENSION}"
+  mv -f "$DOWNLOAD_DIR/$filename" "$LOCAL_AGENT_DOWNLOAD_PATH"
+}
+
 # --- 安装 Agent ---
 do_install() {
   detect_os_arch
@@ -163,10 +204,10 @@ do_install() {
     echo "检测到 Windows 系统。"
     echo "此脚本的自动服务注册功能主要为 Linux 设计。"
     echo "请从以下地址手动下载适用于 Windows 的 ${AGENT_NAME}${EXTENSION}："
-    echo "  ${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-amd64${EXTENSION} (针对 AMD64/x86_64)"
-    echo "  ${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-arm64${EXTENSION} (针对 ARM64)"
+    echo "  ${GITHUB_PROXY}${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-amd64${EXTENSION} (针对 AMD64/x86_64)"
+    echo "  ${GITHUB_PROXY}${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-arm64${EXTENSION} (针对 ARM64)"
     echo "下载后，您可以使用以下命令运行 (请替换参数值):"
-    echo "  .\\${AGENT_NAME}${EXTENSION} start --server \"${SERVER_URL}\" --token \"${AGENT_TOKEN}\" --interval \"${AGENT_INTERVAL}\""
+    echo "  .\\${AGENT_NAME}${EXTENSION} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
     exit 0
   fi
 
@@ -176,41 +217,14 @@ do_install() {
       exit 1
   fi
 
-  DOWNLOAD_URL="${DOWNLOAD_BASE_URL}/${AGENT_NAME}-${PLATFORM}-${ARCH}${EXTENSION}"
-  LOCAL_AGENT_DOWNLOAD_PATH="./${AGENT_NAME}${EXTENSION}" # Download to current dir first
-
-  echo "检测到系统: ${PLATFORM}-${ARCH}"
-  echo "将从以下地址下载 Agent: ${DOWNLOAD_URL}"
-
-  if command -v curl >/dev/null 2>&1; then
-    curl -sSL "${DOWNLOAD_URL}" -o "${LOCAL_AGENT_DOWNLOAD_PATH}"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -qO "${LOCAL_AGENT_DOWNLOAD_PATH}" "${DOWNLOAD_URL}"
-  else
-    echo "错误: 系统中未找到 curl 或 wget。请先安装其中一个。" >&2
-    exit 1
-  fi
-
-  if [ ! -f "${LOCAL_AGENT_DOWNLOAD_PATH}" ] || [ ! -s "${LOCAL_AGENT_DOWNLOAD_PATH}" ]; then
-      echo "错误: Agent 下载失败或文件为空。请检查 URL 或网络连接。" >&2
-      echo "URL: ${DOWNLOAD_URL}" >&2
-      # Attempt to show download error if curl was used and failed with HTTP error
-      if command -v curl >/dev/null 2>&1; then
-        echo "尝试再次下载并显示详细错误:"
-        curl -SL --fail "${DOWNLOAD_URL}" -o "${LOCAL_AGENT_DOWNLOAD_PATH}" || echo "Curl 下载失败，请检查上述错误信息。"
-      fi
-      exit 1
-  fi
-  echo "Agent 下载成功: ${LOCAL_AGENT_DOWNLOAD_PATH}"
-  chmod +x "${LOCAL_AGENT_DOWNLOAD_PATH}"
-  echo "已为 Agent 添加执行权限。"
+  download_agent
 
   if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
     echo "检测到 Linux 系统并支持 systemd。将尝试注册为服务..."
     if [ -z "$SUDO_CMD" ] && [[ $EUID -ne 0 ]]; then
         echo "错误: 需要 sudo 权限来安装 systemd 服务，但 sudo 命令未找到或您不是 root 用户。" >&2
         echo "您可以尝试使用 root 用户运行此脚本，或手动将 ${LOCAL_AGENT_DOWNLOAD_PATH} 移动到 PATH 路径并运行。" >&2
-        echo "运行命令: ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"${AGENT_TOKEN}\" --interval \"${AGENT_INTERVAL}\""
+        echo "运行命令: ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
         exit 1
     fi
 
@@ -247,7 +261,7 @@ WantedBy=multi-user.target"
     ${SUDO_CMD} mkdir -p "$(dirname "${SERVICE_FILE_PATH}")" # Ensure /etc/systemd/system exists
     ${SUDO_CMD} cp "${TEMP_SERVICE_FILE}" "${SERVICE_FILE_PATH}"
     rm "${TEMP_SERVICE_FILE}"
-    ${SUDO_CMD} chmod 644 "${SERVICE_FILE_PATH}"
+    ${SUDO_CMD} chmod 600 "${SERVICE_FILE_PATH}"
 
 
     echo "重新加载 systemd 管理器配置..."
@@ -266,13 +280,13 @@ WantedBy=multi-user.target"
     echo "Agent 已下载到 ${LOCAL_AGENT_DOWNLOAD_PATH}"
     if [ "$PLATFORM" = "darwin" ]; then
         echo "在 macOS 上, 您可以这样运行 Agent:"
-        echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"${AGENT_TOKEN}\" --interval \"${AGENT_INTERVAL}\""
+        echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
         echo "要在后台运行, 可以使用 nohup:"
-        echo "  nohup ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"${AGENT_TOKEN}\" --interval \"${AGENT_INTERVAL}\" > xugou-agent.log 2>&1 &"
+        echo "  nohup ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\" > xugou-agent.log 2>&1 &"
         echo "或者考虑使用 launchd 创建一个持久化服务。"
     else # Generic Linux without systemd or other OS
         echo "您可以这样运行 Agent:"
-        echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"${AGENT_TOKEN}\" --interval \"${AGENT_INTERVAL}\""
+        echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
     fi
   fi
   echo "安装完成。"
@@ -290,6 +304,7 @@ do_update() {
   fi
 
   echo "开始更新 ${AGENT_NAME}..."
+  download_agent
   echo "服务器地址: ${XUGOU_SERVER}"
   echo "Agent 令牌: **** (已隐藏)"
 
@@ -300,27 +315,6 @@ do_update() {
     fi
   fi
 
-  if [ -f "${AGENT_INSTALL_PATH}" ]; then
-    echo "删除旧版 Agent: ${AGENT_INSTALL_PATH}"
-    ${SUDO_CMD} rm -f "${AGENT_INSTALL_PATH}"
-  fi
-  LOCAL_AGENT_DOWNLOAD_PATH="./${AGENT_NAME}${EXTENSION}"
-  if [ -f "${LOCAL_AGENT_DOWNLOAD_PATH}" ]; then
-    echo "删除本地旧版 Agent: ${LOCAL_AGENT_DOWNLOAD_PATH}"
-    rm -f "${LOCAL_AGENT_DOWNLOAD_PATH}"
-  fi
-
-  DOWNLOAD_URL="${DOWNLOAD_BASE_URL}/${AGENT_NAME}-${PLATFORM}-${ARCH}${EXTENSION}"
-  echo "下载最新 Agent: ${DOWNLOAD_URL}"
-  if command -v curl >/dev/null 2>&1; then
-    curl -sSL "${DOWNLOAD_URL}" -o "${LOCAL_AGENT_DOWNLOAD_PATH}"
-  elif command -v wget >/dev/null 2>&1; then
-    wget -qO "${LOCAL_AGENT_DOWNLOAD_PATH}" "${DOWNLOAD_URL}"
-  else
-    echo "错误: 系统中未找到 curl 或 wget。请先安装其中一个。" >&2
-    exit 1
-  fi
-  chmod +x "${LOCAL_AGENT_DOWNLOAD_PATH}"
 
   if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
     echo "将 Agent 移动到 ${AGENT_INSTALL_PATH}..."
@@ -349,7 +343,7 @@ WantedBy=multi-user.target"
     ${SUDO_CMD} mkdir -p "$(dirname "${SERVICE_FILE_PATH}")"
     ${SUDO_CMD} cp "${TEMP_SERVICE_FILE}" "${SERVICE_FILE_PATH}"
     rm "${TEMP_SERVICE_FILE}"
-    ${SUDO_CMD} chmod 644 "${SERVICE_FILE_PATH}"
+    ${SUDO_CMD} chmod 600 "${SERVICE_FILE_PATH}"
     ${SUDO_CMD} systemctl daemon-reload
     ${SUDO_CMD} systemctl enable "${SERVICE_NAME}"
     ${SUDO_CMD} systemctl restart "${SERVICE_NAME}"
@@ -357,7 +351,7 @@ WantedBy=multi-user.target"
   else
     echo "Agent 已下载到 ${LOCAL_AGENT_DOWNLOAD_PATH}"
     echo "使用如下命令启动 Agent："
-    echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${XUGOU_SERVER}\" --token \"${XUGOU_TOKEN}\" --interval \"${AGENT_INTERVAL}\""
+    echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${XUGOU_SERVER}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
   fi
   echo "更新完成。"
 }
@@ -444,6 +438,10 @@ if [[ "$SUBCOMMAND" == "install" ]]; then
         ;;
       --token)
         AGENT_TOKEN="$2"
+        shift 2
+        ;;
+      --github-proxy)
+        GITHUB_PROXY="${2%/}/"
         shift 2
         ;;
       --interval)

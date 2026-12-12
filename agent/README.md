@@ -1,5 +1,7 @@
 # Xugou Agent
 
+这是 [MarSeventh/xugo-monitor](https://github.com/MarSeventh/xugo-monitor) 二改版的监控客户端，基于 [zaunist/xugou](https://github.com/zaunist/xugou)。
+
 Xugou Agent 是一个系统监控客户端，用于收集系统信息并上报到监控服务器。它可以收集 CPU、内存、磁盘、网络等系统信息，并定期上报到指定的服务器。
 
 ## 功能特点
@@ -19,11 +21,21 @@ Xugou Agent 是一个系统监控客户端，用于收集系统信息并上报�
 
 ## 安装
 
+在面板的「主机监控 → 添加客户端」中复制安装命令。命令包含注册令牌，请勿贴到公开的 Issue、日志或截图中。
+
+Linux 和 macOS 使用本仓库的 [安装脚本](../install-agent.sh)，从 [GitHub Releases](https://github.com/MarSeventh/xugo-monitor/releases/latest) 下载对应架构的二进制并校验 SHA-256。Linux 使用 systemd 时需要 root 或 sudo。Windows 请手动下载对应的 `.exe` 并参考面板提供的启动参数。
+
+安装后，使用原安装用户并确保已载入 `XUGOU_SERVER` 和 `XUGOU_TOKEN`，可运行以下命令更新。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MarSeventh/xugo-monitor/main/install-agent.sh | bash -s -- update
+```
+
 ### 从源码构建
 
 ```bash
-git clone https://github.com/zaunist/xugou.git
-cd agent
+git clone https://github.com/MarSeventh/xugo-monitor.git
+cd xugo-monitor/agent
 go build -o xugou-agent
 ```
 
@@ -79,7 +91,7 @@ export XUGOU_LOG_LEVEL=info
 
 ### 依赖项
 
-- Go 1.18 或更高版本
+- Go 1.24 或更高版本
 - github.com/spf13/cobra
 - github.com/spf13/viper
 - github.com/shirou/gopsutil/v3

@@ -1,4 +1,4 @@
-# XUGOU - Lightweight Monitoring Platform Based on CloudFlare
+# Xugo Monitor · A fork of XUGOU
 
 <div align="center">
 
@@ -10,16 +10,11 @@ English | [简体中文](./README.md)
 
 </div>
 
-## 📅 Development Plan
+## About this fork
 
-Currently implemented features:
+[MarSeventh](https://github.com/MarSeventh) maintains this independent fork of [zaunist/xugou](https://github.com/zaunist/xugou). Thanks to the original author and contributors. The project retains the original MIT license and copyright notice.
 
-- ✅ System Monitoring - Client resource monitoring and data reporting
-- ✅ HTTP Monitoring - API endpoint health detection and analysis
-- ✅ Data Visualization - Real-time data display and historical trend analysis
-- ✅ Status Page - Customizable service status page
-- ✅ Alert Notifications - Anomaly event notifications through multiple channels (Email, Telegram, etc.)
-- ✅ User Management - Supports user registration, multi-user management, and assignable permissions
+This fork stores server groups and manual ordering in D1. The server dashboard uses compact cards with circular CPU, memory and disk gauges. Website monitoring adds folders, pause controls, retry status and error details.
 
 ## ✨ Core Features
 
@@ -57,44 +52,19 @@ XUGOU adopts a modern system architecture, including the following components:
 
 ## 🚀 Quick Start
 
-### Deployment Guide
+### Deploy the dashboard
 
-Default username: admin  Default password: admin123
+1. Create a Cloudflare D1 database and choose a Worker name in [wrangler.toml](./wrangler.toml).
+2. In GitHub Settings → Secrets and variables → Actions, set `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `D1_DATABASE_NAME` and `D1_DATABASE_ID`. Keep their values out of version control.
+3. Run **Deploy to Cloudflare** in Actions or push to `main`. The Worker initializes D1 on its first API request.
+4. Sign in with `admin` and `admin123`. Change the initial password before allowing public access to the dashboard. Check that all notification channels belong to you.
 
-[XUGOU wiki Deployment Guide](https://github.com/zaunist/xugou/wiki)
+### Install the agent
 
-## FAQ
+Open **Server Monitors → Add Agent** and copy the installation command. Keep its registration token private. This repository hosts both the [installer](./install-agent.sh) and the [release binaries](https://github.com/MarSeventh/xugo-monitor/releases/latest).
 
-[XUGOU wiki FAQ](https://github.com/zaunist/xugou/wiki)
+Before the first installation, maintainers must push a version tag starting with `v`. [GitHub Actions](./.github/workflows/build.yml) builds and publishes AMD64 and ARM64 binaries for Linux, macOS and Windows, together with `SHA256SUMS`. Manually running the workflow on a branch creates build artifacts only.
 
-## ⭐ Support the Author
+## License
 
-Sponsor me in any way you can:
-
-- Star the project and share it with your friends
-- Gitfish: [Gitfish Sponsor](https://www.gitfish.dev/repo/zaunist/xugou)
-- Buy me a coffee
-
-<div align="center">
-  <a href="https://buymeacoffee.com/real_zaunist" target="_blank">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200" height="51">
-  </a>
-</div>
-
-## 🤝 Contribution
-
-All forms of contributions are welcome, whether it's new features, bug fixes, or documentation improvements.
-
-## 🏢 Sponsorship
-
-Thanks to the following sponsors for supporting the development of XUGOU:
-
-[Cloudflare](https://www.cloudflare.com/)
-
-## 📄 License
-
-This project is open-sourced under the MIT License. See the [LICENSE](./LICENSE) file for details. 
-
-## 🔥 Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=zaunist/xugou&type=Date)](https://www.star-history.com/#zaunist/xugou&Date)
+[MIT](./LICENSE) · Copyright (c) 2024 XUGOU

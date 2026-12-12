@@ -30,8 +30,8 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          # 指定要使用的 pnpm 版本
-          version: 8
+          # 与 pnpm-lock.yaml 的 9.0 格式保持一致
+          version: 9
 
       # 第三步：设置 Node.js 环境
       # 使用官方的 'setup-node' action 来安装指定版本的 Node.js
@@ -47,11 +47,10 @@ jobs:
       # 第四步：安装项目依赖
       # 执行 'pnpm install' 命令来安装所有在 'package.json' 和 'pnpm-lock.yaml' 中定义的依赖
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       # 第五步：手动安装 Wrangler
-      # 由于项目使用 pnpm workspace，我们需要手动安装 wrangler 并使用 '-w' 标志
-      # 这可以避免 wrangler-action 自动安装时可能出现的冲突
+      # 从仓库根目录部署，使用根目录的 wrangler.toml
       - name: Install Wrangler
         run: pnpm add wrangler@4 -w
 
@@ -88,15 +87,9 @@ jobs:
       # 仅在检测到密钥存在时执行
       - name: Deploy to Cloudflare
         if: env.has_creds == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          # 传入 API 令牌用于身份验证
-          apiToken: ${{ secrets.CF_API_TOKEN }}
-          # 传入 Cloudflare 账户 ID
-          accountId: ${{ secrets.CF_ACCOUNT_ID }}
-          # 明确指定要执行的命令是 'deploy'
-          command: deploy
+        run: pnpm exec wrangler deploy
         env:
-          # wrangler 命令行工具也会自动读取这些标准的环境变量来进行身份验证
+          # Worker 版本 ID 参与签名，避免将其和部署地址写入公开日志。
+          WRANGLER_LOG: error
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

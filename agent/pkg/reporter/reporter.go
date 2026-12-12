@@ -81,8 +81,6 @@ func (r *DefaultReporter) Report(ctx context.Context, info *model.SystemInfo) er
 	reportURL := fmt.Sprintf("%s/api/agents/status", r.reporter.ServerURL)
 	reportPaylod, err := json.Marshal(info)
 
-	log.Println("即将上报数据: ", info)
-
 	if err != nil {
 		log.Println("注册客户端失败: ", err)
 		return err

@@ -358,7 +358,7 @@ const zhCN = {
     "agent.add.installSteps": "按照以下两个步骤安装并注册客户端",
     "agent.add.step1": "步骤 1: 下载客户端二进制文件",
     "agent.add.step1Help":
-      "此命令将从 Cloudflare R2 存储下载最新版客户端二进制文件并赋予可执行权限",
+      "此命令将从本项目的 GitHub Releases 下载最新版客户端并校验 SHA-256。",
     "agent.add.step2": "步骤 2: 注册并启动客户端",
     "agent.add.step2Help":
       "此命令将启动客户端，并使用生成的令牌自动注册到服务端。参数 interval 表示上报间隔（秒）",

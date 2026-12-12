@@ -4,7 +4,6 @@ import { runMigrations } from "./migration";
 import {
   users,
   notificationTemplates,
-  notificationChannels,
   notificationSettings,
   statusPageConfig,
   statusPageMonitors,
@@ -33,7 +32,7 @@ export async function checkAndInitializeDatabase(d1: Bindings["DB"]): Promise<{
     // 2. 初始化基础数据（如果需要）
     await createAdminUser();
     await createNotificationTemplates();
-    await createNotificationChannelsAndSettings();
+    await createNotificationSettings();
     await createDefaultStatusPage();
     await createDefaultSettings(); // 新增
 
@@ -68,7 +67,7 @@ export async function createAdminUser(): Promise<void> {
       id: 1,
       username: "admin",
       password: hashedPassword,
-      email: "admin@mdzz.uk",
+      email: null,
       role: "admin",
       created_at: now,
       updated_at: now,
@@ -116,29 +115,8 @@ export async function createNotificationTemplates(): Promise<void> {
 }
 
 // 添加通知渠道和设置初始化函数
-export async function createNotificationChannelsAndSettings(): Promise<void> {
-  // 检查是否已有通知渠道
-  const existingChannels = await db.select().from(notificationChannels);
-
-  if (existingChannels.length === 0) {
-    console.log("添加默认通知渠道...");
-    const now = new Date().toISOString();
-    const userId = 1; // 管理员用户ID
-
-    await db.insert(notificationChannels).values({
-      id: 1,
-      name: "默认Telegram通知渠道(https://t.me/xugou_group)",
-      type: "telegram",
-      config:
-        '{"botToken": "TELEGRAM_BOT_TOKEN", "chatId": "TELEGRAM_CHAT_ID"}',
-      enabled: 1,
-      created_by: userId,
-      created_at: now,
-      updated_at: now,
-    });
-  }
-
-  // 检查是否已有通知设置
+export async function createNotificationSettings(): Promise<void> {
+  // 通知渠道由用户自行配置，避免默认向第三方发送监控信息。
   const existingSettings = await db.select().from(notificationSettings);
 
   if (existingSettings.length === 0) {
@@ -153,7 +131,7 @@ export async function createNotificationChannelsAndSettings(): Promise<void> {
       enabled: 0,
       on_down: 1,
       on_recovery: 1,
-      channels: "[1]", // channels (只有Telegram)
+      channels: "[]",
       created_at: now,
       updated_at: now,
     });
@@ -171,7 +149,7 @@ export async function createNotificationChannelsAndSettings(): Promise<void> {
       memory_threshold: 80,
       on_disk_threshold: 1,
       disk_threshold: 90,
-      channels: "[1]", // channels (只有Telegram)
+      channels: "[]",
       created_at: now,
       updated_at: now,
     });

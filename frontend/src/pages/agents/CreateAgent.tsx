@@ -64,17 +64,15 @@ const CreateAgent = () => {
     setTimeout(() => setTokenCopied(false), 2000);
   };
 
-  // 根据是否使用代理生成安装脚本 URL
-  const getInstallScriptUrl = () => {
-    const baseUrl = "https://github.com/zaunist/xugou/blob/main/install-agent.sh";
-    if (useProxy) {
-      return `${customProxyUrl}${baseUrl}`;
-    }
-    return baseUrl;
-  };
-
-  // 生成并复制安装命令
-  const oneLinerInstallCommand = `curl -sSL ${getInstallScriptUrl()} | bash -s -- --server ${serverUrl} --token ${token} --interval 60`;
+  const proxy = useProxy ? customProxyUrl.trim().replace(/\/+$/, "") : "";
+  const prefix = proxy ? `${proxy}/` : "";
+  const scriptUrl = `${prefix}https://raw.githubusercontent.com/MarSeventh/xugo-monitor/main/install-agent.sh`;
+  const oneLinerInstallCommand = [
+    `curl -fsSL ${shellQuote(scriptUrl)}`,
+    "| bash -s -- install",
+    `--server ${shellQuote(serverUrl)} --token ${shellQuote(token)} --interval 60`,
+    proxy && `--github-proxy ${shellQuote(prefix)}`,
+  ].filter(Boolean).join(" ");
 
   const handleCopyInstallCommand = () => {
     navigator.clipboard.writeText(oneLinerInstallCommand);
@@ -189,7 +187,7 @@ const CreateAgent = () => {
                   )}
                 </Text>
                 <Code size="2" className="break-all">{oneLinerInstallCommand}</Code>
-                <Button variant="secondary" onClick={handleCopyInstallCommand}>
+                <Button variant="secondary" onClick={handleCopyInstallCommand} disabled={!token}>
                   {installCommandCopied ? <CheckIcon /> : <CopyIcon />}
                   {installCommandCopied ? t("common.copied") : t("common.copy")}
                 </Button>
@@ -214,5 +212,9 @@ const CreateAgent = () => {
     </Box>
   );
 };
+
+function shellQuote(value: string) {
+  return "'" + value.replace(/'/g, "'\\''") + "'";
+}
 
 export default CreateAgent;

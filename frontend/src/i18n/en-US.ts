@@ -354,7 +354,7 @@ const enUS = {
     "agent.add.installGuide": "Installation Guide",
     "agent.add.installSteps": "Follow these two steps to install and register the agent",
     "agent.add.step1": "Step 1: Download the agent binary file",
-    "agent.add.step1Help": "This command will download the latest version of the agent binary file from Cloudflare R2 storage and set it as executable",
+    "agent.add.step1Help": "Download the latest agent from this project's GitHub Releases and verify its SHA-256 checksum.",
     "agent.add.step2": "Step 2: Register and start the agent",
     "agent.add.step2Help": "This command will start the agent and automatically register it to the server using the generated token. The parameter interval specifies the reporting interval (seconds)",
     "agent.add.optionalSetup": "(Optional) Set up the agent as a system service",

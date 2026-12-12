@@ -78,6 +78,12 @@ coverage/
 # Environment configuration files (DO NOT commit sensitive info!)
 .env
 .env*.local
+.env.*
+!.env.example
+!.env.*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 /backend/.env
 
 # --- IDE / Editor Configuration ---

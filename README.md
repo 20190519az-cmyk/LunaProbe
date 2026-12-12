@@ -1,4 +1,4 @@
-# XUGOU - 基于CloudFlare搭建的轻量化监控平台
+# Xugo Monitor · XUGOU 二改版
 
 <div align="center">
 
@@ -10,16 +10,11 @@ XUGOU 是一个基于 CloudFlare 的轻量化系统监控平台，提供系统�
 
 </div>
 
-## 📅 开发计划
+## 项目来源
 
-目前已实现的主要功能：
+本仓库由 [MarSeventh](https://github.com/MarSeventh) 基于 [zaunist/xugou](https://github.com/zaunist/xugou) 二次开发，独立维护。感谢原作者和所有贡献者。项目沿用 MIT 许可证，保留原项目版权声明。
 
-- ✅ 系统监控 - 客户端资源监控与数据上报
-- ✅ HTTP 监控 - API 接口健康检测
-- ✅ 数据可视化 - 实时数据展示与历史趋势
-- ✅ 状态页面 - 可定制的服务状态页面
-- ✅ 告警通知 - 异常事件通过多渠道通知（电子邮件、Telegram等）
-- ✅ 用户管理 - 支持用户注册、多用户管理，可分配不同权限
+二改版支持服务器手动分组和组内排序，布局保存在 D1。主机卡片采用多列布局，用圆环展示 CPU、内存和磁盘使用率。网站监控增加了目录、暂停、重试状态和错误详情。
 
 ## ✨ 核心特性
 
@@ -57,40 +52,19 @@ XUGOU 采用现代化的系统架构，包含以下组件：
 
 ## 🚀 快速开始
 
-### 部署指南
+### 部署面板
 
-默认用户名：admin 默认密码: admin123
+1. 在 Cloudflare 创建 D1 数据库，按需修改 [wrangler.toml](./wrangler.toml) 中的 Worker 名称。
+2. 在 GitHub 仓库的 Settings → Secrets and variables → Actions 中配置 `CF_ACCOUNT_ID`、`CF_API_TOKEN`、`D1_DATABASE_NAME` 和 `D1_DATABASE_ID`。请勿把真实值写入仓库。
+3. 在 Actions 里运行 **Deploy to Cloudflare**。向 `main` 推送也会触发部署。Worker 首次收到 API 请求时会初始化 D1。
+4. 首次登录使用 `admin` 和 `admin123`。请在对外开放面板前修改初始密码，并在通知设置中确认所有接收渠道都由你控制。
 
-[XUGOU wiki 部署指南](https://github.com/zaunist/xugou/wiki)
+### 安装 Agent
 
-## 常见问题
+在「主机监控 → 添加客户端」中复制安装命令。请妥善保管命令中的注册令牌。脚本和二进制均由本仓库提供，详见 [Agent 安装与更新](./agent/README.md)。
 
-[XUGOU wiki 常见问题](https://github.com/zaunist/xugou/wiki/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98)
+[最新版本](https://github.com/MarSeventh/xugo-monitor/releases/latest) 包含 Linux、macOS 和 Windows 的 AMD64、ARM64 安装包，以及 `SHA256SUMS`。维护者首次使用前需推送一个 `v` 开头的版本标签，由 [GitHub Actions](./.github/workflows/build.yml) 自动构建并发布。仅在分支上手动运行构建会生成 Actions 构件，不会发布正式版。
 
-## ⭐ 支持一下作者
+## 许可证
 
-- Gitfish: [Gitfish 赞助](https://www.gitfish.dev/repo/zaunist/xugou)
-
-<div align="center">
-  <a href="https://buymeacoffee.com/real_zaunist" target="_blank">
-    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200" height="51">
-  </a>
-</div>
-
-## 🤝 贡献
-
-欢迎所有形式的贡献，无论是新功能、bug 修复还是文档改进。
-
-## 🏢 赞助
-
-感谢以下赞助商支持 XUGOU 的开发：
-
-[Cloudflare](https://www.cloudflare.com/)
-
-## 📄 开源协议
-
-本项目采用 MIT 协议开源，详见 [LICENSE](./LICENSE) 文件。
-
-## 🔥 Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=zaunist/xugou&type=Date)](https://www.star-history.com/#zaunist/xugou&Date)
+[MIT](./LICENSE) · Copyright (c) 2024 XUGOU
