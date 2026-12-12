@@ -8,18 +8,18 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/MarSeventh/LunaProbe/agent/pkg/collector"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/config"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/reporter"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
-	"github.com/xugou/agent/pkg/collector"
-	"github.com/xugou/agent/pkg/config"
-	"github.com/xugou/agent/pkg/reporter"
 )
 
 func init() {
 	startCmd := &cobra.Command{
 		Use:   "start",
-		Short: "启动 Xugou Agent",
-		Long:  `启动 Xugou Agent 开始采集系统信息并上报到服务器`,
+		Short: "启动 LunaProbe Agent",
+		Long:  `启动 LunaProbe Agent 开始采集系统信息并上报到服务器`,
 		Run:   runStart,
 	}
 	rootCmd.AddCommand(startCmd)
@@ -43,7 +43,7 @@ func runStart(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	fmt.Println("Xugou Agent 启动中...")
+	fmt.Println("LunaProbe Agent 启动中...")
 	fmt.Printf("服务器地址: %s\n", config.ServerURL)
 	fmt.Printf("上报数据间隔: %d秒\n", config.Interval)
 	if config.ProxyURL != "" {
@@ -71,7 +71,7 @@ func runStart(cmd *cobra.Command, args []string) {
 	// 启动时立即执行一次收集和上报
 	go collectAndReport(ctx, dataCollector, dataReporter)
 
-	fmt.Println("Xugou Agent 已启动，按 Ctrl+C 停止")
+	fmt.Println("LunaProbe Agent 已启动，按 Ctrl+C 停止")
 
 	// 主循环
 	for {

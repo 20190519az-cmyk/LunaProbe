@@ -1,12 +1,12 @@
-# XUGOU 项目开发规则
+# LunaProbe 项目开发规则
 
 ## 项目概述
 
-XUGOU 是一个基于 CloudFlare 的轻量化系统监控平台，采用现代化的全栈架构：
+LunaProbe（月探）是一个基于 Cloudflare 的轻量化网站与主机监控平台：
 - **Frontend**: React + TypeScript + Vite + TailwindCSS + Radix UI
-- **Backend**: Hono + TypeScript + CloudFlare Workers + D1 Database
+- **Backend**: Hono + TypeScript + Cloudflare Workers + D1 Database
 - **Agent**: Go + Cobra CLI + gopsutil
-- **部署**: CloudFlare Workers + D1
+- **部署**: Cloudflare Workers + D1
 
 ## 代码规范
 
@@ -94,7 +94,7 @@ src/
 #### 数据库规范
 1. 使用 Drizzle ORM 进行数据库操作
 2. 所有表结构定义在 `schema.ts` 中
-3. 使用 SQLite (CloudFlare D1) 作为数据库
+3. 使用 SQLite (Cloudflare D1) 作为数据库
 4. 表名使用复数形式，字段使用 snake_case
 5. 必须包含 `created_at` 和 `updated_at` 字段
 6. 使用 Repository 模式封装数据访问

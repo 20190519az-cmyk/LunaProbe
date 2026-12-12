@@ -3,8 +3,13 @@
 set -e
 
 # --- 配置 ---
-AGENT_NAME="xugou-agent"
-DOWNLOAD_BASE_URL="https://github.com/MarSeventh/xugo-monitor/releases/latest/download"
+AGENT_NAME="luna-agent"
+LEGACY_NAME="xugou-agent"
+# 旧服务沿用原路径，防止升级后两个服务同时上报。
+if [[ ! -f /etc/systemd/system/luna-agent.service && -f "/etc/systemd/system/${LEGACY_NAME}.service" ]]; then
+  AGENT_NAME="$LEGACY_NAME"
+fi
+DOWNLOAD_BASE_URL="https://github.com/MarSeventh/LunaProbe/releases/latest/download"
 GITHUB_PROXY=""
 AGENT_INSTALL_PATH="/usr/local/bin/${AGENT_NAME}"
 SERVICE_NAME="${AGENT_NAME}.service"
@@ -31,13 +36,15 @@ detect_shell_rc() {
 set_env_vars() {
   local rc_file
   rc_file=$(detect_shell_rc)
-  # 先去除已有的同名变量
-  grep -v '^export XUGOU_SERVER=' "$rc_file" 2>/dev/null | grep -v '^export XUGOU_TOKEN=' > "${rc_file}.tmp" || true
-  mv "${rc_file}.tmp" "$rc_file"
-  echo "export XUGOU_SERVER=\"$SERVER_URL\"" >> "$rc_file"
-  echo "export XUGOU_TOKEN=\"$AGENT_TOKEN\"" >> "$rc_file"
-  
-  echo "已将 XUGOU_SERVER 和 XUGOU_TOKEN 写入 $rc_file"
+  # 令牌写入配置文件时只允许当前用户读取。
+  local tmp
+  tmp=$(mktemp "${rc_file}.XXXXXXXX")
+  if [[ -f "$rc_file" ]]; then
+    awk '!/^export LUNA_(SERVER|TOKEN)=/' "$rc_file" > "$tmp"
+  fi
+  printf 'export LUNA_SERVER="%s"\nexport LUNA_TOKEN="%s"\n' "$SERVER_URL" "$AGENT_TOKEN" >> "$tmp"
+  mv "$tmp" "$rc_file"
+  echo "已将 LUNA_SERVER 和 LUNA_TOKEN 写入 $rc_file"
 
   # 让环境变量立即生效（仅限交互式 shell）
   if [[ $- == *i* ]]; then
@@ -49,11 +56,19 @@ set_env_vars() {
 }
 
 read_env_vars() {
-  if [ -z "$XUGOU_SERVER" ]; then
-    XUGOU_SERVER=$(grep '^export XUGOU_SERVER=' "$(detect_shell_rc)" 2>/dev/null | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
+  local rc_file
+  rc_file=$(detect_shell_rc)
+  if [[ -z "$LUNA_SERVER" && -z "$LUNA_TOKEN" ]]; then
+    LUNA_SERVER=${XUGOU_SERVER:-}
+    LUNA_TOKEN=${XUGOU_TOKEN:-}
   fi
-  if [ -z "$XUGOU_TOKEN" ]; then
-    XUGOU_TOKEN=$(grep '^export XUGOU_TOKEN=' "$(detect_shell_rc)" 2>/dev/null | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
+  if [[ -f "$rc_file" && -z "$LUNA_SERVER" && -z "$LUNA_TOKEN" ]]; then
+    local prefix=LUNA
+    if ! grep -q '^export LUNA_SERVER=' "$rc_file"; then
+      prefix=XUGOU
+    fi
+    LUNA_SERVER=$(grep "^export ${prefix}_SERVER=" "$rc_file" | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
+    LUNA_TOKEN=$(grep "^export ${prefix}_TOKEN=" "$rc_file" | tail -n1 | cut -d= -f2- | sed 's/^"//;s/"$//')
   fi
 }
 
@@ -154,15 +169,24 @@ download_file() {
 
 # 下载和校验都成功后才替换旧版本，失败时保留原程序和服务。
 download_agent() {
-  local filename="${AGENT_NAME}-${PLATFORM}-${ARCH}${EXTENSION}"
+  local suffix="${PLATFORM}-${ARCH}${EXTENSION}"
+  local filename="luna-agent-$suffix"
   local base_url="${GITHUB_PROXY}${DOWNLOAD_BASE_URL}"
   local expected actual
-  DOWNLOAD_DIR=$(mktemp -d "./.xugou-download.XXXXXXXX")
+  DOWNLOAD_DIR=$(mktemp -d "./.luna-download.XXXXXXXX")
   trap 'rm -rf -- "$DOWNLOAD_DIR"' EXIT
+  download_file "${base_url}/SHA256SUMS" "$DOWNLOAD_DIR/SHA256SUMS"
+  # 改名前的 Release 仅提供旧文件名，仍必须匹配相应的 SHA-256。
+  if ! awk -v file="$filename" '$2 == file {found=1} END {exit !found}' "$DOWNLOAD_DIR/SHA256SUMS"; then
+    filename="$LEGACY_NAME-$suffix"
+  fi
+  expected=$(awk -v file="$filename" '$2 == file {print $1}' "$DOWNLOAD_DIR/SHA256SUMS")
+  if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "发布包缺少 $suffix 的有效 SHA-256 校验值。" >&2
+    exit 1
+  fi
   echo "下载 Agent: ${base_url}/${filename}"
   download_file "${base_url}/${filename}" "$DOWNLOAD_DIR/$filename"
-  download_file "${base_url}/SHA256SUMS" "$DOWNLOAD_DIR/SHA256SUMS"
-  expected=$(awk -v file="$filename" '$2 == file {print $1}' "$DOWNLOAD_DIR/SHA256SUMS")
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$DOWNLOAD_DIR/$filename")
   elif command -v shasum >/dev/null 2>&1; then
@@ -171,7 +195,7 @@ download_agent() {
     echo "请先安装 sha256sum 或 shasum。" >&2
     exit 1
   fi
-  if [[ ! -s "$DOWNLOAD_DIR/$filename" || ! "$expected" =~ ^[0-9a-f]{64}$ || "${actual%% *}" != "$expected" ]]; then
+  if [[ ! -s "$DOWNLOAD_DIR/$filename" || "${actual%% *}" != "$expected" ]]; then
     echo "下载文件为空或 SHA-256 校验失败，已取消安装。" >&2
     exit 1
   fi
@@ -194,6 +218,14 @@ do_install() {
     print_usage
   fi
 
+  local server_pattern='^https?://[][a-zA-Z0-9.:_/-]+$'
+  if [[ ! "$SERVER_URL" =~ $server_pattern ||
+        ! "$AGENT_TOKEN" =~ ^[a-zA-Z0-9_.-]+$ ||
+        ! "$AGENT_INTERVAL" =~ ^[1-9][0-9]*$ ]]; then
+    echo "请检查服务器地址、令牌和上报间隔。" >&2
+    exit 1
+  fi
+
   echo "开始安装 ${AGENT_NAME}..."
   echo "服务器地址: ${SERVER_URL}"
   echo "Agent 令牌: **** (已隐藏)"
@@ -204,8 +236,8 @@ do_install() {
     echo "检测到 Windows 系统。"
     echo "此脚本的自动服务注册功能主要为 Linux 设计。"
     echo "请从以下地址手动下载适用于 Windows 的 ${AGENT_NAME}${EXTENSION}："
-    echo "  ${GITHUB_PROXY}${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-amd64${EXTENSION} (针对 AMD64/x86_64)"
-    echo "  ${GITHUB_PROXY}${DOWNLOAD_BASE_URL}/${AGENT_NAME}-windows-arm64${EXTENSION} (针对 ARM64)"
+    echo "  ${GITHUB_PROXY}${DOWNLOAD_BASE_URL%/download}"
+    echo "选择 windows-amd64.exe 或 windows-arm64.exe 结尾的文件，校验后重命名为 luna-agent.exe。"
     echo "下载后，您可以使用以下命令运行 (请替换参数值):"
     echo "  .\\${AGENT_NAME}${EXTENSION} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
     exit 0
@@ -248,7 +280,7 @@ RestartSec=10
 StandardOutput=journal
 StandardError=journal
 Environment="HOME=/root"
-# 考虑为更佳安全性设置 User= 和 Group= (例如创建一个 'xugou' 用户)
+# 考虑为更佳安全性设置 User= 和 Group= (例如创建一个 'luna' 用户)
 # User=nobody
 # Group=nogroup
 
@@ -282,7 +314,7 @@ WantedBy=multi-user.target"
         echo "在 macOS 上, 您可以这样运行 Agent:"
         echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
         echo "要在后台运行, 可以使用 nohup:"
-        echo "  nohup ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\" > xugou-agent.log 2>&1 &"
+        echo "  nohup ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${SERVER_URL}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\" > luna-agent.log 2>&1 &"
         echo "或者考虑使用 launchd 创建一个持久化服务。"
     else # Generic Linux without systemd or other OS
         echo "您可以这样运行 Agent:"
@@ -298,14 +330,14 @@ do_update() {
   detect_os_arch
 
   read_env_vars
-  if [ -z "$XUGOU_SERVER" ] || [ -z "$XUGOU_TOKEN" ]; then
-    echo "错误: 未检测到 XUGOU_SERVER 或 XUGOU_TOKEN 环境变量，请先运行 install 命令。" >&2
+  if [ -z "$LUNA_SERVER" ] || [ -z "$LUNA_TOKEN" ]; then
+    echo "错误: 未检测到 LUNA_SERVER 或 LUNA_TOKEN 环境变量，请先运行 install 命令。" >&2
     exit 1
   fi
 
   echo "开始更新 ${AGENT_NAME}..."
   download_agent
-  echo "服务器地址: ${XUGOU_SERVER}"
+  echo "服务器地址: ${LUNA_SERVER}"
   echo "Agent 令牌: **** (已隐藏)"
 
   if [ "$PLATFORM" = "linux" ] && command -v systemctl &> /dev/null; then
@@ -326,13 +358,13 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=${AGENT_INSTALL_PATH} start --server \"${XUGOU_SERVER}\" --token \"${XUGOU_TOKEN}\" --interval \"${AGENT_INTERVAL}\"
+ExecStart=${AGENT_INSTALL_PATH} start --server \"${LUNA_SERVER}\" --token \"${LUNA_TOKEN}\" --interval \"${AGENT_INTERVAL}\"
 Restart=on-failure
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
 Environment=\"HOME=/root\"
-# 考虑为更佳安全性设置 User= 和 Group= (例如创建一个 'xugou' 用户)
+# 考虑为更佳安全性设置 User= 和 Group= (例如创建一个 'luna' 用户)
 # User=nobody
 # Group=nogroup
 
@@ -351,7 +383,7 @@ WantedBy=multi-user.target"
   else
     echo "Agent 已下载到 ${LOCAL_AGENT_DOWNLOAD_PATH}"
     echo "使用如下命令启动 Agent："
-    echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${XUGOU_SERVER}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
+    echo "  ${LOCAL_AGENT_DOWNLOAD_PATH} start --server \"${LUNA_SERVER}\" --token \"<请填入面板令牌>\" --interval \"${AGENT_INTERVAL}\""
   fi
   echo "更新完成。"
 }

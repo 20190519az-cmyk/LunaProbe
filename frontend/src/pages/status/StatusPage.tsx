@@ -147,6 +147,7 @@ const StatusPage = () => {
             py="9"
             gap="5"
           >
+            <img src="/logo.svg" alt="LunaProbe" width="56" height="56" />
             <Heading size="9" align="center">
               {pageTitle}
             </Heading>

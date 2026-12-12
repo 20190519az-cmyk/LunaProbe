@@ -99,9 +99,6 @@ agents.post("/token/generate", async (c) => {
   // 生成新令牌
   const newToken = await generateAgentToken(c.env);
 
-  // 可以选择将此token存储在临时表中，或者使用其他方式验证(例如，设置过期时间)
-  // 这里为简化操作，只返回令牌
-
   return c.json({
     success: true,
     message: "已生成客户端注册令牌",

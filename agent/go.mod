@@ -1,4 +1,4 @@
-module github.com/xugou/agent
+module github.com/MarSeventh/LunaProbe/agent
 
 go 1.24.0
 

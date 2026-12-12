@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -12,9 +13,9 @@ import (
 var (
 	cfgFile string
 	rootCmd = &cobra.Command{
-		Use:   "xugou-agent",
-		Short: "Xugou Agent - 系统监控客户端",
-		Long: `Xugou Agent 是一个系统监控客户端，用于收集系统信息并上报到监控服务器。
+		Use:   "luna-agent",
+		Short: "LunaProbe Agent - 系统监控客户端",
+		Long: `LunaProbe Agent 是一个系统监控客户端，用于收集系统信息并上报到监控服务器。
 它可以收集 CPU、内存、磁盘、网络等系统信息，并定期上报到指定的服务器。`,
 	}
 )
@@ -27,7 +28,7 @@ func Execute() error {
 func init() {
 	cobra.OnInitialize(initConfig)
 
-	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "配置文件路径 (默认为 $HOME/.xugou-agent.yaml)")
+	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "配置文件路径 (默认为 $HOME/.luna-agent.yaml)")
 	rootCmd.PersistentFlags().String("server", "", "监控服务器地址（例如:https://monitor.example.com）")
 	rootCmd.PersistentFlags().String("token", "", "Agent 注册令牌")
 	rootCmd.PersistentFlags().StringSlice("devices", []string{}, "指定监控的硬盘设备列表 (例如: /dev/sda1,/dev/sdb1)")
@@ -55,16 +56,26 @@ func initConfig() {
 			os.Exit(1)
 		}
 
-		// 在主目录中查找 .xugou-agent.yaml 文件
+		// 旧版配置仅在没有新配置时使用，显式指定的 --config 始终优先。
 		viper.AddConfigPath(home)
-		viper.SetConfigName(".xugou-agent")
+		name := ".luna-agent"
+		if _, err := os.Stat(filepath.Join(home, name+".yaml")); os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(home, ".xugou-agent.yaml")); err == nil {
+				name = ".xugou-agent"
+			}
+		}
+		viper.SetConfigName(name)
 		viper.SetConfigType("yaml")
-		cfgFile = filepath.Join(home, ".xugou-agent.yaml")
 	}
 
 	// 读取环境变量
-	viper.AutomaticEnv()
-	viper.SetEnvPrefix("XUGOU")
+	for _, key := range []string{"server", "token", "interval", "proxy", "devices", "interfaces"} {
+		suffix := strings.ToUpper(key)
+		if err := viper.BindEnv(key, "LUNA_"+suffix, "XUGOU_"+suffix); err != nil {
+			fmt.Fprintln(os.Stderr, "绑定环境变量失败:", err)
+			os.Exit(1)
+		}
+	}
 
 	// 如果找到配置文件，则读取它
 	if err := viper.ReadInConfig(); err == nil {

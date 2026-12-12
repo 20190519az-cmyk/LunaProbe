@@ -66,7 +66,7 @@ const CreateAgent = () => {
 
   const proxy = useProxy ? customProxyUrl.trim().replace(/\/+$/, "") : "";
   const prefix = proxy ? `${proxy}/` : "";
-  const scriptUrl = `${prefix}https://raw.githubusercontent.com/MarSeventh/xugo-monitor/main/install-agent.sh`;
+  const scriptUrl = `${prefix}https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh`;
   const oneLinerInstallCommand = [
     `curl -fsSL ${shellQuote(scriptUrl)}`,
     "| bash -s -- install",

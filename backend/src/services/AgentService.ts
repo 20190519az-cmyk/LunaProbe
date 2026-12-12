@@ -237,7 +237,7 @@ export async function deleteAgentService(agentId: number, userId: number) {
  * @param env 环境变量
  * @returns 生成结果
  */
-export async function generateAgentToken(env: any) {
+export async function generateAgentToken(env: Bindings) {
   try {
     return await generateToken(env);
   } catch (error) {
@@ -252,7 +252,7 @@ export async function generateAgentToken(env: any) {
  * @param env 环境变量
  * @returns 验证结果
  */
-export async function verifyAgentToken(token: string, env: any) {
+export async function verifyAgentToken(token: string, env: Bindings) {
   try {
     return await verifyToken(token, env);
   } catch (error) {
@@ -281,7 +281,7 @@ export function getFormattedIPAddresses(
 }
 
 export async function registerAgentService(
-  env: any,
+  env: Bindings,
   token: string,
   name: string,
   hostname: string | null = null,
@@ -295,7 +295,7 @@ export async function registerAgentService(
       return { success: false, message: "缺少注册令牌", status: 400 };
     }
 
-    // 通过token查找客户端
+    // 已注册的 Agent 使用 D1 中的令牌，不受首次注册期限或签名密钥轮换影响。
     const existingAgent = await AgentRepository.getAgentByToken(token);
 
     if (existingAgent && existingAgent.id) {

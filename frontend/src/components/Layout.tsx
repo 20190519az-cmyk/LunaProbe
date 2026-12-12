@@ -29,7 +29,9 @@ const Layout = ({ children }: LayoutProps) => {
             <Separator color="gray" />
             <Flex justify="center" align="center" py="3" direction="column">
               <Text size="2" color="gray">
-                {t("footer.copyright", { year: currentYear })}
+                <a href="https://github.com/MarSeventh/LunaProbe" target="_blank" rel="noopener noreferrer">
+                  {t("footer.copyright", { year: currentYear })}
+                </a>
               </Text>
             </Flex>
           </Container>

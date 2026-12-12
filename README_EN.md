@@ -1,70 +1,88 @@
-# Xugo Monitor · A fork of XUGOU
-
 <div align="center">
 
-![XUGOU Logo](frontend/public/logo.svg)
+<img src="./frontend/public/logo.svg" width="92" height="92" alt="LunaProbe">
 
-XUGOU is a lightweight system monitoring platform based on CloudFlare, providing system monitoring and status page functionality.
+# LunaProbe
 
-English | [简体中文](./README.md)
+Self-hosted website and server monitoring on Cloudflare
+
+[简体中文](./README.md) · English · [Agent guide (中文)](./agent/README.md) · [Latest release](https://github.com/MarSeventh/LunaProbe/releases/latest)
 
 </div>
 
-## About this fork
+LunaProbe tracks website uptime and host resources in one dashboard. Website checks run on Cloudflare without an agent. To collect host metrics, run `luna-agent` on each server. A single Worker serves the frontend and API, with D1 for storage.
 
-[MarSeventh](https://github.com/MarSeventh) maintains this independent fork of [zaunist/xugou](https://github.com/zaunist/xugou). Thanks to the original author and contributors. The project retains the original MIT license and copyright notice.
+## Features
 
-This fork stores server groups and manual ordering in D1. The server dashboard uses compact cards with circular CPU, memory and disk gauges. Website monitoring adds folders, pause controls, retry status and error details.
+| Area | What you can do |
+| --- | --- |
+| Websites | Organize HTTP checks into folders, set methods, headers and request bodies, and inspect latency, retries and errors. |
+| Servers | Group and reorder hosts across devices. Compare CPU, memory and disk usage on compact cards with circular gauges. D1 stores your layout. |
+| Alerts | Receive outage, recovery and resource threshold notifications via Telegram, Feishu, WeCom or Resend email. |
+| Public status | Choose which websites and hosts to share, then publish a page with your own title and description. |
 
-## ✨ Core Features
+## Deploy the dashboard
 
-- 🖥️ **System Monitoring**
-  - Real-time monitoring of CPU, memory, disk, network and other system metrics
-  - Support for custom monitoring intervals
-  - Cross-platform support (agent written in Go, supporting all platforms where Go can compile)
+Use a Cloudflare account with access to Workers and D1, and a GitHub repository with Actions enabled.
 
-- 🌐 **HTTP Monitoring**
-  - Support for HTTP/HTTPS endpoint monitoring
-  - Custom request methods, headers, and request bodies
-  - Response time, status code and content validation
+### 1. Prepare Cloudflare
 
-- 📊 **Data Visualization**
-  - Real-time data chart display
-  - Custom dashboards
+1. Create a D1 database. Record its name and database ID.
+2. In **Workers & Pages**, create a blank Worker matching the `name` in [wrangler.toml](./wrangler.toml). For upgrades, keep your existing Worker and database.
+3. Open **Settings → Variables and Secrets** for that Worker. Add the following two **Secret** bindings, then save and deploy. Run `openssl rand -hex 32` locally once per key. Each result must be 64 lowercase hexadecimal characters.
 
-- 🌍 **Status Page**
-  - Customizable status page
-  - Support for multiple monitoring items
-  - Responsive design
+| Worker secret | Purpose |
+| --- | --- |
+| `JWT_SECRET` | Signs and verifies dashboard sessions |
+| `AGENT_SECRET` | Signs and verifies initial agent registrations |
 
-- 👥 **User Management**
-  - Supports new user registration
-  - Supports multi-user management
-  - Assignable permissions
+Use different values. Keep them out of plaintext variables, Git and GitHub Actions. Wrangler preserves these secrets across deployments to the same Worker.
 
-## 🏗️ System Architecture
+### 2. Configure GitHub Actions
 
-XUGOU adopts a modern system architecture, including the following components:
+Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-- **Agent**: Lightweight system monitoring client
-- **Backend**: Backend service based on Cloudflare Workers
-- **Frontend**: Modern frontend interface based on React + TypeScript
+| Repository secret | Value |
+| --- | --- |
+| `CF_ACCOUNT_ID` | Target Cloudflare account ID |
+| `CF_API_TOKEN` | Cloudflare API token with permission to read and deploy the target Worker |
+| `D1_DATABASE_NAME` | D1 database name |
+| `D1_DATABASE_ID` | D1 database ID |
 
-## 🚀 Quick Start
+Run **Actions → Deploy to Cloudflare → Run workflow** on `main` or push to `main`. The [deployment workflow](./.github/workflows/deploy.yml) checks secret names but cannot read or validate the values. If the check fails, verify the account, Worker name and binding types.
 
-### Deploy the dashboard
+### 3. First sign-in
 
-1. Create a Cloudflare D1 database and choose a Worker name in [wrangler.toml](./wrangler.toml).
-2. In GitHub Settings → Secrets and variables → Actions, set `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `D1_DATABASE_NAME` and `D1_DATABASE_ID`. Keep their values out of version control.
-3. Run **Deploy to Cloudflare** in Actions or push to `main`. The Worker initializes D1 on its first API request.
-4. Sign in with `admin` and `admin123`. Change the initial password before allowing public access to the dashboard. Check that all notification channels belong to you.
+1. Open the Worker URL. The first API request initializes D1 and applies pending migrations automatically.
+2. On a new database, sign in with `admin` / `admin123`. **Change the password before allowing public access.** Review registration settings and notification channels.
+3. Add a website and wait for the next scheduled check. The default Cron Trigger runs every minute.
 
-### Install the agent
+## Connect a server
 
-Open **Server Monitors → Add Agent** and copy the installation command. Keep its registration token private. This repository hosts both the [installer](./install-agent.sh) and the [release binaries](https://github.com/MarSeventh/xugo-monitor/releases/latest).
+Copy an installation command from **Server Monitors → Add Agent** and run it on the target machine. Use a separate token per host. Complete initial registration within **24 hours**. The agent keeps using this token to report metrics. Do not publish installation commands, terminal screenshots or service files.
 
-Before the first installation, maintainers must push a version tag starting with `v`. [GitHub Actions](./.github/workflows/build.yml) builds and publishes AMD64 and ARM64 binaries for Linux, macOS and Windows, together with `SHA256SUMS`. Manually running the workflow on a branch creates build artifacts only.
+The [installer](./install-agent.sh) downloads release binaries from this repository and verifies their SHA-256 checksums. Linux with systemd supports automatic service setup. On macOS, start the downloaded binary manually. On Windows, download the matching executable and run it with the dashboard URL and token.
 
-## License
+> The host needs access to the raw script and release assets. Anonymous installation requires a public repository. Maintainers can push a version tag starting with `v` to [build and publish](./.github/workflows/build.yml) Linux, macOS and Windows binaries for AMD64 and ARM64 plus `SHA256SUMS`. For a separate distribution, update the script URL in the frontend and download URL in the installer.
 
-[MIT](./LICENSE) · Copyright (c) 2024 XUGOU
+## Upgrade
+
+- Back up D1 and set both secrets on the current Worker before deployment. The new branding and signing keys require no separate database migration.
+- Sign in again and regenerate unused installation commands. Registered agents do not need reinstalling. Rotating signing keys does not revoke existing device tokens in D1.
+- Review old notification channels. Avoid rolling back to versions that sign tokens with Worker version IDs.
+
+## Local development
+
+Use Node.js 22 and pnpm 9. Building the agent also requires Go 1.24 or later. Set separate development keys in an untracked `.dev.vars` file at the repository root using the same two Worker secret names, one assignment per line.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run build:frontend
+pnpm --dir backend exec wrangler dev --config ../wrangler.toml --local --port 8787
+```
+
+Run `pnpm run dev:frontend` in another terminal and open [localhost:5173](http://localhost:5173). Vite proxies `/api` to the local Worker. Use local D1 storage and keep production credentials out of the development environment.
+
+## License and attribution
+
+LunaProbe is an independent fork of [zaunist/xugou](https://github.com/zaunist/xugou), maintained by [MarSeventh](https://github.com/MarSeventh). Changes include manual host grouping and ordering, resource gauges, website folders, separate signing keys and an independent agent release pipeline. Thanks to the original author and contributors. The project retains the original [MIT license](./LICENSE) and copyright notice.

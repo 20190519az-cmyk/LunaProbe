@@ -1,112 +1,63 @@
-# Xugou Agent
+# LunaProbe Agent
 
-这是 [MarSeventh/xugo-monitor](https://github.com/MarSeventh/xugo-monitor) 二改版的监控客户端，基于 [zaunist/xugou](https://github.com/zaunist/xugou)。
+`luna-agent` 是 [LunaProbe（月探）](../README.md) 的主机监控客户端。它采集主机名、IP、操作系统、CPU、负载、内存、磁盘和网络数据，主动上报给面板。仅检查网站可用性时无需安装。
 
-Xugou Agent 是一个系统监控客户端，用于收集系统信息并上报到监控服务器。它可以收集 CPU、内存、磁盘、网络等系统信息，并定期上报到指定的服务器。
+## 安装和首次注册
 
-## 功能特点
+在面板的 **主机监控 → 添加客户端** 为每台主机生成一条安装命令。请在 24 小时内首次注册，之后 Agent 仍使用该令牌上报。不要把令牌、服务文件或完整命令贴到公开日志中。
 
-- 收集系统基本信息（主机名、操作系统、平台等）
-- 监控 CPU 使用率和负载
-- 监控内存使用情况
-- 监控磁盘使用情况
-- 监控网络接口状态
-- 支持自定义收集间隔
-- 支持自定义监控硬盘设备和网络设备
-- 支持配置文件和环境变量配置
+- **Linux**：执行面板命令。[安装脚本](../install-agent.sh) 会下载并校验程序。有 systemd 时使用 root 或 sudo 安装并启动服务；没有 systemd 时按提示手动运行。
+- **macOS**：执行面板命令后，在下载目录手动启动。需要后台常驻时可以自行配置 launchd。
+- **Windows**：从 [Releases](https://github.com/MarSeventh/LunaProbe/releases/latest) 下载与架构匹配的 `windows-amd64.exe` 或 `windows-arm64.exe` 结尾的文件。用 PowerShell 的 `Get-FileHash` 与 `SHA256SUMS` 核对后，重命名为 `luna-agent.exe`，使用以下相同参数启动。
 
-## 计划
-
-- 压缩二进制文件，最小化体积，我希望能够在更多的低功耗平台运行
-
-## 安装
-
-在面板的「主机监控 → 添加客户端」中复制安装命令。命令包含注册令牌，请勿贴到公开的 Issue、日志或截图中。
-
-Linux 和 macOS 使用本仓库的 [安装脚本](../install-agent.sh)，从 [GitHub Releases](https://github.com/MarSeventh/xugo-monitor/releases/latest) 下载对应架构的二进制并校验 SHA-256。Linux 使用 systemd 时需要 root 或 sudo。Windows 请手动下载对应的 `.exe` 并参考面板提供的启动参数。
-
-安装后，使用原安装用户并确保已载入 `XUGOU_SERVER` 和 `XUGOU_TOKEN`，可运行以下命令更新。
+手动启动示例（请替换地址和令牌）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MarSeventh/xugo-monitor/main/install-agent.sh | bash -s -- update
+./luna-agent start --server https://monitor.example.com --token YOUR_TOKEN --interval 60
 ```
 
-### 从源码构建
+## 配置
+
+可以用命令行参数、环境变量或配置文件。默认配置文件是 `~/.luna-agent.yaml`，也可以用 `--config` 指定路径。请限制文件权限，仅让运行 Agent 的用户读取。
+
+| 参数 | 环境变量 | 作用 |
+| --- | --- | --- |
+| `--server` | `LUNA_SERVER` | 面板根地址，建议使用 HTTPS |
+| `--token` | `LUNA_TOKEN` | 本机专属令牌 |
+| `--interval` | `LUNA_INTERVAL` | 上报间隔，默认 60 秒 |
+| `--proxy` | `LUNA_PROXY` | 数据上报使用的 HTTP 代理 |
+
+安装脚本的 `--github-proxy` 仅代理下载，请只使用可信来源。安装时脚本会把地址和令牌保存到当前用户的 Shell 配置文件中，供更新时读取。
+
+## 维护
+
+新安装的 Linux 服务名为 `luna-agent.service`。检查状态和最近的日志：
 
 ```bash
-git clone https://github.com/MarSeventh/xugo-monitor.git
-cd xugo-monitor/agent
-go build -o xugou-agent
+sudo systemctl status luna-agent
+sudo journalctl -u luna-agent -n 50
 ```
 
-## 使用方法
-
-### 基本命令
+使用安装时的用户运行更新命令。校验通过后才会替换程序。使用 systemd 的主机会重启服务，手动启动的进程需要自行重启。
 
 ```bash
-# 显示帮助信息
-./xugou-agent --help
-
-# 显示版本信息
-./xugou-agent version
-
-# 启动客户端
-./xugou-agent start
+curl -fsSL https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh | bash -s -- update
 ```
 
-### 配置选项
+卸载时将末尾的 `update` 换为 `uninstall`。手动运行的客户端请先停止进程。另请清理 Shell 配置文件中保存的变量，按需从面板移除主机。
 
-> 一般来说，建议使用命令行参数的方式来使用，网页上会提供一键安装使用的脚本
+**旧版兼容**：现有服务沿用 `xugou-agent.service`，无需重复安装。新程序兼容旧的 `.xugou-agent.yaml` 和 `XUGOU_*` 环境变量。新版安装脚本也可以从本仓库改名前的 Release 下载并校验旧文件名的安装包。
 
-可以通过命令行参数、配置文件或环境变量来配置 Xugou Agent：
+## 从源码构建
 
-#### 命令行参数
+使用 Go 1.24 或更高版本，在本仓库的 `agent/` 目录执行：
 
 ```bash
-# 指定服务器地址
-./xugou-agent --server https://monitor.example.com
-
-# 指定 API 令牌
-./xugou-agent --token YOUR_API_TOKEN
-
-# 指定收集间隔（秒）
-./xugou-agent --interval 60
-
-# 指定http 代理
-./xugou-agent --proxy http://proxy.example.com:8080
+go test ./...
+go build -trimpath -o luna-agent .
+./luna-agent version
 ```
 
-#### 环境变量
+## 许可证与二次开发声明
 
-所有配置选项也可以通过环境变量设置，环境变量名称格式为 `XUGOU_*`：
-
-```bash
-export XUGOU_SERVER=https://monitor.example.com
-export XUGOU_TOKEN=YOUR_API_TOKEN
-export XUGOU_INTERVAL=60
-export XUGOU_LOG_LEVEL=info
-```
-
-## 开发
-
-### 依赖项
-
-- Go 1.24 或更高版本
-- github.com/spf13/cobra
-- github.com/spf13/viper
-- github.com/shirou/gopsutil/v3
-
-### 项目结构
-
-```
-agent/
-├── cmd/
-│   └── agent/       # 命令行命令
-│       ├── root.go  # 根命令
-│       ├── start.go # 启动命令
-│       └── version.go # 版本命令
-├── pkg/
-│   ├── collector/   # 数据收集器
-│   └── reporter/    # 数据上报器
-└── main.go          # 程序入口
-```
+本客户端随 LunaProbe 独立维护，基于 [zaunist/xugou](https://github.com/zaunist/xugou) 二次开发，沿用 [MIT 许可证](../LICENSE)。

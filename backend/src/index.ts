@@ -19,7 +19,7 @@ app.use("*", prettyJSON());
 app.use("*", middlewares.jwtMiddleware);
 
 // 公共路由
-app.get("/", (c) => c.json({ message: "XUGOU API 服务正在运行" }));
+app.get("/", (c) => c.json({ message: "LunaProbe API 服务正在运行" }));
 
 // 路由注册
 app.route("/api/auth", api.auth);

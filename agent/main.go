@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/xugou/agent/cmd/agent"
+	"github.com/MarSeventh/LunaProbe/agent/cmd/agent"
 )
 
 func main() {

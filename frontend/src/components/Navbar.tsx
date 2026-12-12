@@ -140,15 +140,11 @@ const Navbar = () => {
 
               {/* Logo 部分 */}
               <Flex align="center" className="ml-3">
-                <Link to="/">
-                  <Flex align="center" gap="2">
-                    <Box>
-                      <PieChartIcon width="20" height="20" />
-                    </Box>
-                    <Text size="4" weight="bold">
-                      Monitor
-                    </Text>
-                  </Flex>
+                <Link to="/" className="flex items-center gap-2" aria-label="LunaProbe">
+                  <img src="/logo.svg" width="32" height="32" alt="" />
+                  <Text size="4" weight="bold" className="tracking-tight">
+                    LunaProbe
+                  </Text>
                 </Link>
               </Flex>
             </Flex>

@@ -1,11 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- 背景圆形 -->
-  <circle cx="16" cy="16" r="14" fill="#4F46E5" opacity="0.1"/>
-  
-  <!-- X 字母 -->
-  <path d="M10 10L22 22M22 10L10 22" stroke="#4F46E5" stroke-width="2" stroke-linecap="round"/>
-  
-  <!-- 中心点 -->
-  <circle cx="16" cy="16" r="1" fill="#4F46E5"/>
-</svg> 
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="8" fill="#14183d"/>
+  <path fill="#a4afff" d="M16 4a12 12 0 1 0 12 15A11 11 0 0 1 16 4Z"/>
+  <path d="M4 21Q9 25 25 11" stroke="#14183d" stroke-width="5" fill="none"/>
+  <path d="M4 21Q9 25 25 11" stroke="#68e8ff" stroke-width="2" fill="none"/>
+  <circle cx="25" cy="11" r="3.5" fill="#68e8ff"/>
+</svg>

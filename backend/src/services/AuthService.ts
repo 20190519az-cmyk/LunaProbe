@@ -19,7 +19,7 @@ import * as NotificationService from "./NotificationService";
  * @returns 登录结果，包含令牌和用户信息
  */
 export async function loginUser(
-  env: { DB: Bindings["DB"] } & any,
+  env: Bindings,
   username: string,
   password: string
 ): Promise<{ success: boolean; message: string; token?: string; user?: any }> {
@@ -48,7 +48,10 @@ export async function loginUser(
     try {
       const secret = getJwtSecret(env);
 
-      const token = jsonwebtoken.sign(payload, secret, { expiresIn: "24h" });
+      const token = jsonwebtoken.sign(payload, secret, {
+        algorithm: "HS256",
+        expiresIn: "24h",
+      });
 
       return {
         success: true,

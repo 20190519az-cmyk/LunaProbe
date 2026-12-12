@@ -1,7 +1,7 @@
 {
-  "name": "xugou",
+  "name": "lunaprobe",
   "version": "1.0.0",
-  "description": "Xugou monitoring system",
+  "description": "LunaProbe — website and server monitoring on Cloudflare Workers and D1",
   "private": true,
   "scripts": {
     "dev:frontend": "cd frontend && pnpm run dev",

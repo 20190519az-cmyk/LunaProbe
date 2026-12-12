@@ -67,6 +67,7 @@ const Login = () => {
       >
         <Card style={{ width: "400px", padding: "2rem" }}>
           <Flex direction="column" gap="4">
+            <img src="/logo.svg" width="52" height="52" alt="" className="mx-auto" />
             <Heading align="center" size="6">
               {t("login.title")}
             </Heading>

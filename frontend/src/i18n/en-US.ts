@@ -77,21 +77,6 @@ const enUS = {
     "theme.dark": "Dark",
     "theme.system": "System",
 
-    // Home page
-    "home.title": "Welcome to XUGOU",
-    "home.subtitle": "A simple and easy-to-use monitoring platform",
-    "home.getStarted": "Get Started",
-    "home.learnMore": "Learn More",
-    "home.features.title": "Features",
-    "home.features.monitoring": "Real-time Monitoring",
-    "home.features.monitoring.desc": "Real-time monitoring of APIs and agents",
-    "home.features.alerts": "Alert Notifications",
-    "home.features.alerts.desc": "Notify you promptly when monitoring anomalies occur",
-    "home.features.dashboard": "Visual Dashboard",
-    "home.features.dashboard.desc": "Intuitive display of monitoring data and statistics",
-    "home.features.statusPage": "Status Page",
-    "home.features.statusPage.desc": "Provides a public service status page",
-
     // Login page
     "login.title": "Login",
     "login.username": "Username",
@@ -346,11 +331,11 @@ const enUS = {
     // Add Agent Page
     "agent.add.note": "The agent will be automatically added to the system after running the installation command, no manual creation required",
     "agent.add.serverAddress": "Server Address",
-    "agent.add.serverAddressPlaceholder": "Enter server address, e.g., https://xugou.example.com",
+    "agent.add.serverAddressPlaceholder": "Enter server address, e.g., https://monitor.example.com",
     "agent.add.serverAddressHelp": "Ensure this address is accessible from the client server",
     "agent.add.registrationToken": "Registration Token",
     "agent.add.generatingToken": "Generating Token...",
-    "agent.add.tokenHelp": "This token will be used by your agent to register with the server, the token will only be displayed once, please keep it safe",
+    "agent.add.tokenHelp": "Register within 24 hours. Keep this token private; the agent continues to use it after registration.",
     "agent.add.installGuide": "Installation Guide",
     "agent.add.installSteps": "Follow these two steps to install and register the agent",
     "agent.add.step1": "Step 1: Download the agent binary file",
@@ -584,7 +569,7 @@ const enUS = {
     "register.error.tryAgain": "Registration failed, please try again later",
 
     // Footer
-    "footer.copyright": "© {year} SanyueQi. All rights reserved.",
+    "footer.copyright": "© {year} LunaProbe",
     "footer.blog": "Blog",
     "footer.youtube": "YouTube Channel",
     "footer.tempMail": "24-hour Temporary Email",

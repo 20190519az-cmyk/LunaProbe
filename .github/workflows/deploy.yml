@@ -72,24 +72,22 @@ jobs:
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
           D1_DATABASE_NAME: ${{ secrets.D1_DATABASE_NAME }}
 
-      # 新增步骤：检查 Cloudflare 密钥是否存在
-      - name: Check for Cloudflare credentials
-        id: cf_creds
-        run: |
-          if [ -z "${{ secrets.CF_API_TOKEN }}" ] || [ -z "${{ secrets.CF_ACCOUNT_ID }}" ]; then
-            echo "Cloudflare credentials not found, skipping deployment."
-            echo "has_creds=false" >> $GITHUB_ENV
-          else
-            echo "has_creds=true" >> $GITHUB_ENV
-          fi
-
-      # 第八步：部署到 Cloudflare
-      # 仅在检测到密钥存在时执行
-      - name: Deploy to Cloudflare
-        if: env.has_creds == 'true'
-        run: pnpm exec wrangler deploy
+      - name: Check Worker secrets and deploy to Cloudflare
+        shell: bash
         env:
-          # Worker 版本 ID 参与签名，避免将其和部署地址写入公开日志。
-          WRANGLER_LOG: error
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "Cloudflare credentials not found, skipping deployment."
+            exit 0
+          fi
+
+          # 只检查 Secret 名称。密钥值始终保存在 Cloudflare，不经过 GitHub。
+          if ! pnpm exec wrangler secret list --format json |
+            jq -e 'map(.name) | index("JWT_SECRET") != null and index("AGENT_SECRET") != null' >/dev/null; then
+            echo "::error::Check Worker access and configure JWT_SECRET and AGENT_SECRET as Cloudflare Worker secrets before deploying."
+            exit 1
+          fi
+
+          WRANGLER_LOG=error pnpm exec wrangler deploy

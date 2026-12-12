@@ -1,4 +1,4 @@
-name: Build and release Agent
+name: Build and release LunaProbe Agent
 
 on:
   push:
@@ -37,14 +37,14 @@ jobs:
             version="$GITHUB_REF_NAME"
           fi
           package="$(go list -m)/cmd/agent"
-          output="xugou-agent-$GOOS-$GOARCH$(go env GOEXE)"
+          output="luna-agent-$GOOS-$GOARCH$(go env GOEXE)"
           go build -trimpath -tags netgo,osusergo \
             -ldflags="-s -w -X $package.Version=$version -X $package.GitCommit=${GITHUB_SHA:0:7} -X $package.BuildDate=$(date -u +%FT%TZ)" \
             -o "../dist/$output" .
       - uses: actions/upload-artifact@v4
         with:
-          name: xugou-agent-${{ matrix.platform }}-${{ matrix.arch }}
-          path: dist/xugou-agent-*
+          name: luna-agent-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/luna-agent-*
           if-no-files-found: error
 
   release:
@@ -65,9 +65,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          sha256sum xugou-agent-* > SHA256SUMS
+          sha256sum luna-agent-* > SHA256SUMS
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" xugou-agent-* SHA256SUMS --clobber
+            gh release upload "$TAG" luna-agent-* SHA256SUMS --clobber
           else
-            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes xugou-agent-* SHA256SUMS
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes luna-agent-* SHA256SUMS
           fi

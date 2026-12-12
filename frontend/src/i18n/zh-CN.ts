@@ -77,21 +77,6 @@ const zhCN = {
     "theme.dark": "深色",
     "theme.system": "跟随系统",
 
-    // 首页
-    "home.title": "欢迎使用 XUGOU",
-    "home.subtitle": "简单易用的监控平台",
-    "home.getStarted": "开始使用",
-    "home.learnMore": "了解更多",
-    "home.features.title": "功能特点",
-    "home.features.monitoring": "实时监控",
-    "home.features.monitoring.desc": "对 API 和客户端进行实时监控",
-    "home.features.alerts": "告警通知",
-    "home.features.alerts.desc": "当监控出现异常时，及时通知您",
-    "home.features.dashboard": "可视化仪表盘",
-    "home.features.dashboard.desc": "直观展示监控数据和统计信息",
-    "home.features.statusPage": "状态页",
-    "home.features.statusPage.desc": "提供公开的服务状态页面",
-
     // 登录页面
     "login.title": "登录",
     "login.username": "用户名",
@@ -348,12 +333,12 @@ const zhCN = {
     "agent.add.note": "客户端将在运行安装命令后自动添加到系统中，无需手动创建",
     "agent.add.serverAddress": "服务端地址",
     "agent.add.serverAddressPlaceholder":
-      "请输入服务端地址，例如：https://xugou.example.com",
+      "请输入服务端地址，例如：https://monitor.example.com",
     "agent.add.serverAddressHelp": "请确保此地址可以从客户端服务器访问",
     "agent.add.registrationToken": "注册Token",
     "agent.add.generatingToken": "正在生成Token...",
     "agent.add.tokenHelp":
-      "此令牌将用于您的客户端向服务器注册身份，令牌仅展示一次，请妥善保存",
+      "请在 24 小时内完成首次注册。注册后客户端会继续使用此令牌，请勿泄露。",
     "agent.add.installGuide": "安装指南",
     "agent.add.installSteps": "按照以下两个步骤安装并注册客户端",
     "agent.add.step1": "步骤 1: 下载客户端二进制文件",
@@ -581,7 +566,7 @@ const zhCN = {
     "register.error.tryAgain": "注册失败，请稍后再试",
 
     // 页脚
-    "footer.copyright": "© {year} 叁月柒. 保留所有权利。",
+    "footer.copyright": "© {year} LunaProbe",
     "footer.blog": "博客",
     "footer.youtube": "油管频道",
     "footer.tempMail": "24小时临时邮箱",

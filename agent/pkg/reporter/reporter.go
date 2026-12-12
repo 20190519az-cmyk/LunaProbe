@@ -12,9 +12,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/xugou/agent/pkg/config"
-	"github.com/xugou/agent/pkg/model"
-	"github.com/xugou/agent/pkg/utils"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/config"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/model"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/utils"
 )
 
 // setDefaultHeaders 设置所有请求的通用头部

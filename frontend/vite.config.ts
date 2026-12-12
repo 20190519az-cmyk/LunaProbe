@@ -18,14 +18,15 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}']
       },
       // 包含在 public 目录中的其他需要缓存的资源
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['logo.svg', 'favicon.svg', 'apple-touch-icon.png'],
       // PWA 应用清单配置
       manifest: {
-        name: 'XUGOU',
-        short_name: 'XUGOU',
-        description: 'XUGOU 是一个基于 CloudFlare 的轻量化系统监控平台，提供系统监控和状态页面功能。',
-        theme_color: '#4F46E5',
-        background_color: '#ffffff',
+        name: 'LunaProbe · 月探',
+        short_name: 'LunaProbe',
+        lang: 'zh-CN',
+        description: '监控网站可用性与服务器资源，接收告警并分享服务状态。',
+        theme_color: '#14183d',
+        background_color: '#14183d',
         display: 'standalone',
         scope: '/',
         start_url: '/',

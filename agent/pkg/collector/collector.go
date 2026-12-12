@@ -8,15 +8,15 @@ import (
 
 	"github.com/spf13/viper"
 
+	"github.com/MarSeventh/LunaProbe/agent/pkg/config"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/model"
+	"github.com/MarSeventh/LunaProbe/agent/pkg/utils"
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/disk"
 	"github.com/shirou/gopsutil/v3/host"
 	"github.com/shirou/gopsutil/v3/load"
 	"github.com/shirou/gopsutil/v3/mem"
 	"github.com/shirou/gopsutil/v3/net"
-	"github.com/xugou/agent/pkg/config"
-	"github.com/xugou/agent/pkg/model"
-	"github.com/xugou/agent/pkg/utils"
 )
 
 // Collector 定义数据收集器接口

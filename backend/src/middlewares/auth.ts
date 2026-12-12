@@ -1,12 +1,13 @@
 import { Context, Next } from "hono";
 import { jwt } from "hono/jwt";
+import type { AppEnv } from "../models/db";
 import { getJwtSecret } from "../utils/jwt";
 
 /**
  * JWT认证中间件
  * 验证请求中的JWT令牌并将解码的payload存入上下文
  */
-export const jwtMiddleware = async (c: Context, next: Next) => {
+export const jwtMiddleware = async (c: Context<AppEnv>, next: Next) => {
   // 跳过所有非 API 路径的认证检查（用于静态文件服务）
   if (!c.req.path.startsWith("/api/")) {
     return next();
@@ -39,7 +40,7 @@ export const jwtMiddleware = async (c: Context, next: Next) => {
     return next();
   }
   const middleware = jwt({
-    secret: getJwtSecret(c),
+    secret: getJwtSecret(c.env),
     alg: "HS256",
   });
   return middleware(c, next);

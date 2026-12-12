@@ -1,70 +1,88 @@
-# Xugo Monitor · XUGOU 二改版
-
 <div align="center">
 
-![XUGOU Logo](frontend/public/logo.svg)
+<img src="./frontend/public/logo.svg" width="92" height="92" alt="LunaProbe">
 
-XUGOU 是一个基于 CloudFlare 的轻量化系统监控平台，提供系统监控和状态页面功能。
+# LunaProbe · 月探
 
-[English](./README_EN.md) | 简体中文
+在 Cloudflare 上自托管的网站与服务器监控面板
+
+简体中文 · [English](./README_EN.md) · [Agent 使用指南](./agent/README.md) · [下载最新版](https://github.com/MarSeventh/LunaProbe/releases/latest)
 
 </div>
 
-## 项目来源
+LunaProbe 把网站可用性和主机资源放在同一个仪表盘上。只监控网站时，无需安装客户端。想查看服务器负载时，再在对应主机上运行 `luna-agent`。前端和 API 由同一个 Cloudflare Worker 提供，数据保存在 D1。
 
-本仓库由 [MarSeventh](https://github.com/MarSeventh) 基于 [zaunist/xugou](https://github.com/zaunist/xugou) 二次开发，独立维护。感谢原作者和所有贡献者。项目沿用 MIT 许可证，保留原项目版权声明。
+## 功能
 
-二改版支持服务器手动分组和组内排序，布局保存在 D1。主机卡片采用多列布局，用圆环展示 CPU、内存和磁盘使用率。网站监控增加了目录、暂停、重试状态和错误详情。
+| 场景 | 可以做什么 |
+| --- | --- |
+| 网站监控 | 按目录管理 HTTP 接口，设置请求方法、请求头和请求体，查看响应时间、重试状态和错误详情 |
+| 主机监控 | 按用途或地区分组，手动调整顺序。多列卡片用圆环展示 CPU、内存和磁盘占用，分组和排序保存在 D1 |
+| 告警 | 配置离线、恢复和资源阈值通知，支持 Telegram、飞书、企业微信和 Resend 邮件 |
+| 公开状态页 | 选择要展示的网站和主机，设置标题和说明，将状态页链接分享给访客 |
 
-## ✨ 核心特性
+## 部署面板
 
-- 🖥️ **系统监控**
-  - 实时监控 CPU、内存、磁盘、网络等系统指标
-  - 支持自定义监控间隔
-  - 全平台支持（agent由go编写，理论上go能编译的平台都可以支持）
+需要一个 Cloudflare 账户和一个可运行 GitHub Actions 的仓库。部署前请确认你有权限管理目标 Worker 和 D1。
 
-- 🌐 **HTTP 监控**
-  - 支持 HTTP/HTTPS 接口监控
-  - 自定义请求方法、头部和请求体
-  - 响应时间、状态码和内容检查
+### 1. 准备 Cloudflare 资源
 
-- 📊 **数据可视化**
-  - 实时数据图表展示
-  - 自定义仪表盘
+1. 在 Cloudflare 控制台创建 D1 数据库，记下名称和数据库 ID。
+2. 在 **Workers & Pages** 创建一个空白 Worker，名称与 [wrangler.toml](./wrangler.toml) 中的 `name` 一致。已有实例请沿用原 Worker 和数据库，避免切换到空环境。
+3. 在该 Worker 的 **Settings → Variables and Secrets** 中添加以下两个 **Secret**，保存并部署。为每个密钥在本机分别运行一次 `openssl rand -hex 32`，每次生成 64 位小写十六进制字符串。
 
-- 🌍 **状态页面**
-  - 自定义状态页面
-  - 支持多监控项展示
-  - 响应式设计
+| Worker Secret | 用途 |
+| --- | --- |
+| `JWT_SECRET` | 签发和验证面板登录凭据 |
+| `AGENT_SECRET` | 签发和验证 Agent 首次注册令牌 |
 
-- 👥 **用户管理**
-  - 支持新用户注册
-  - 支持多用户管理
-  - 可分配不同权限
+两个值必须不同。不要使用普通文本变量，也不要把密钥写入 Git 或 GitHub Actions。后续向同一个 Worker 部署时，Wrangler 会保留这两个 Secret。
 
-## 🏗️ 系统架构
+### 2. 配置 GitHub Actions
 
-XUGOU 采用现代化的系统架构，包含以下组件：
+进入仓库 **Settings → Secrets and variables → Actions → New repository secret**，添加以下四项。
 
-- **Agent**: 轻量级系统监控客户端
-- **Backend**: 基于 Hono 开发的后端服务，支持部署在 Cloudflare Workers 上
-- **Frontend**: 基于 React + TypeScript 的现代化前端界面
+| Repository secret | 填写内容 |
+| --- | --- |
+| `CF_ACCOUNT_ID` | 目标 Cloudflare 账户 ID |
+| `CF_API_TOKEN` | 有权读取并部署目标 Worker 的 Cloudflare API 令牌 |
+| `D1_DATABASE_NAME` | D1 数据库名称 |
+| `D1_DATABASE_ID` | D1 数据库 ID |
 
-## 🚀 快速开始
+在 **Actions → Deploy to Cloudflare → Run workflow** 选择 `main`，或者推送到 `main`。[部署工作流](./.github/workflows/deploy.yml) 会检查 Worker 的 Secret 名称，无法读取或校验密钥值。若提示缺少 Secret，请确认目标账户、Worker 名称以及变量类型。
 
-### 部署面板
+### 3. 首次使用
 
-1. 在 Cloudflare 创建 D1 数据库，按需修改 [wrangler.toml](./wrangler.toml) 中的 Worker 名称。
-2. 在 GitHub 仓库的 Settings → Secrets and variables → Actions 中配置 `CF_ACCOUNT_ID`、`CF_API_TOKEN`、`D1_DATABASE_NAME` 和 `D1_DATABASE_ID`。请勿把真实值写入仓库。
-3. 在 Actions 里运行 **Deploy to Cloudflare**。向 `main` 推送也会触发部署。Worker 首次收到 API 请求时会初始化 D1。
-4. 首次登录使用 `admin` 和 `admin123`。请在对外开放面板前修改初始密码，并在通知设置中确认所有接收渠道都由你控制。
+1. 访问 Worker 地址。首次 API 请求会自动创建表并执行尚未应用的迁移，无需手工导入 SQL。
+2. 新数据库的初始账号为 `admin`，密码为 `admin123`。**在开放访问前立即修改密码**，并检查用户注册开关和通知渠道。
+3. 添加一个网站，等候下一次定时检查。默认 Cron 每分钟触发一次。需要主机数据时，按下节安装 Agent。
 
-### 安装 Agent
+## 接入服务器
 
-在「主机监控 → 添加客户端」中复制安装命令。请妥善保管命令中的注册令牌。脚本和二进制均由本仓库提供，详见 [Agent 安装与更新](./agent/README.md)。
+在 **主机监控 → 添加客户端** 中复制安装命令，在目标主机上执行。每台主机使用单独的令牌，须在 **24 小时** 内完成首次注册。注册后仍会用它上报数据，请勿分享命令、终端截图或服务配置。
 
-[最新版本](https://github.com/MarSeventh/xugo-monitor/releases/latest) 包含 Linux、macOS 和 Windows 的 AMD64、ARM64 安装包，以及 `SHA256SUMS`。维护者首次使用前需推送一个 `v` 开头的版本标签，由 [GitHub Actions](./.github/workflows/build.yml) 自动构建并发布。仅在分支上手动运行构建会生成 Actions 构件，不会发布正式版。
+[安装脚本](./install-agent.sh) 从本仓库的 GitHub Releases 下载程序并校验 SHA-256。提供 Linux、macOS 和 Windows 的 AMD64 / ARM64 版本。Linux 可自动注册 systemd 服务，其他平台的启动、更新和卸载方式见 [Agent 指南](./agent/README.md)。
 
-## 许可证
+> 下载需要目标主机能访问安装脚本和 Release。私有仓库不支持匿名一键安装。维护者可推送 `v` 开头的版本标签，由 [发布工作流](./.github/workflows/build.yml) 构建六个程序和 `SHA256SUMS`。自行维护分支时，请同步修改面板中的脚本地址和脚本中的下载地址。
 
-[MIT](./LICENSE) · Copyright (c) 2024 XUGOU
+## 从旧版升级
+
+- 先备份 D1，在原 Worker 上配置两个 Secret，再部署新代码。品牌和签名调整不需要额外的数据库迁移。
+- 升级后重新登录，重新生成未使用的安装命令。已注册的 Agent 无需重装，轮换签名密钥也不会撤销数据库中的设备令牌。
+- 检查历史通知渠道是否都由自己控制。不要回滚到使用 Worker 版本 ID 签名的旧代码。
+
+## 本地开发
+
+使用 Node.js 22、pnpm 9。只有构建 Agent 时才需要 Go 1.24 或更高版本。将独立的开发密钥写入根目录的 `.dev.vars`，每行一项，名称与 Worker Secret 相同。不要提交该文件。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run build:frontend
+pnpm --dir backend exec wrangler dev --config ../wrangler.toml --local --port 8787
+```
+
+另开终端运行 `pnpm run dev:frontend`，访问 [localhost:5173](http://localhost:5173)。Vite 将 `/api` 转发至本地 Worker。使用本地 D1，不要填入生产凭据。
+
+## 许可证与二次开发声明
+
+LunaProbe（月探）由 [MarSeventh](https://github.com/MarSeventh) 基于 [zaunist/xugou](https://github.com/zaunist/xugou) 二次开发并独立维护。主要改动包括主机分组和手动排序、资源圆环卡片、网站监控目录、独立签名密钥及 Agent 发布流程。感谢原作者和所有贡献者。项目沿用 [MIT 许可证](./LICENSE)，保留原项目版权声明。
