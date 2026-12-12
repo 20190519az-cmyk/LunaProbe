@@ -30,7 +30,7 @@ import {
   Switch,
 } from "@/components/ui";
 
-import { BellIcon, PlusIcon } from "@radix-ui/react-icons";
+import { PlusIcon } from "@radix-ui/react-icons";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { getAllMonitors } from "../../api/monitors";
@@ -759,22 +759,16 @@ const NotificationsConfig = () => {
 
     return (
       <Flex direction="column" gap="2">
-        <Text className="text-sm">
-          {t("notifications.globalSettings.description")}
-        </Text>
         <Box>
-          <Text className="text-lg">
-            {t("notifications.settings.monitors")}
-          </Text>
           <Card className="mt-2">
             <Box p="1">
               <Flex direction="column" gap="1" className="px-2">
                 <Flex justify="between" align="center">
                   <Box>
-                    <Text className="text-base">
+                    <Text as="p" weight="medium" size="3">
                       {t("notifications.settings.monitors")}
                     </Text>
-                    <Text className="text-sm text-gray-600">
+                    <Text as="p" size="2" color="gray" mt="1">
                       {t("notifications.settings.monitors.description")}
                     </Text>
                   </Box>
@@ -830,18 +824,15 @@ const NotificationsConfig = () => {
           </Card>
         </Box>
         <Box>
-          <Text className="text-lg mb-2">
-            {t("notifications.settings.agents")}
-          </Text>
           <Card className="mt-2">
             <Box p="1">
               <Flex direction="column" gap="4" className="px-2">
                 <Flex justify="between" align="center">
                   <Box>
-                    <Text className="text-base">
+                    <Text as="p" weight="medium" size="3">
                       {t("notifications.settings.agents")}
                     </Text>
-                    <Text className="text-sm text-gray-600">
+                    <Text as="p" size="2" color="gray" mt="1">
                       {t("notifications.settings.agents.description")}
                     </Text>
                   </Box>
@@ -1687,26 +1678,22 @@ const NotificationsConfig = () => {
   return (
     <Box>
       <Container>
-        <Box mb="2">
+        <Box mb="4">
           <Flex className="flex justify-between items-center detail-header">
             <Flex align="center" gap="2">
-              <BellIcon width="20" height="20" />
-              <Heading size="5" weight="medium">
+              <Heading size="6">
                 {t("notifications.title")}
               </Heading>
             </Flex>
             <Button
               className="ml-auto"
-              variant="secondary"
+              variant="default"
               onClick={handleSave}
               disabled={saving}
             >
               {saving ? t("common.savingChanges") : t("common.save")}
             </Button>
           </Flex>
-          <Text color="gray" size="2">
-            {t("notifications.description")}
-          </Text>
         </Box>
 
         {loading ? (

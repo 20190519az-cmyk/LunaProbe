@@ -15,13 +15,13 @@ const Layout = ({ children }: LayoutProps) => {
   const { appearance } = useTheme();
 
   return (
-    <Theme appearance={appearance}>
+    <Theme appearance={appearance} accentColor="indigo" className="app-theme">
       <Flex direction="column" className="min-h-[100vh]" >
         {/* 顶部导航栏 */}
         <Navbar />
 
         {/* 主要内容 */}
-        <Box className="grow px-2">{children}</Box>
+        <main className="grow px-2 pb-10">{children}</main>
 
         {/* 页脚 */}
         <Box>

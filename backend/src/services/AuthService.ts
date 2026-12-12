@@ -3,8 +3,8 @@
  * 认证服务，处理用户认证、注册和令牌管理相关的业务逻辑
  */
 
-import * as bcrypt from "bcryptjs";
-import * as jsonwebtoken from "jsonwebtoken";
+import bcrypt from "bcryptjs";
+import jsonwebtoken from "jsonwebtoken";
 import * as repositories from "../repositories";
 import { getJwtSecret } from "../utils/jwt";
 import { Bindings } from "../models/db";
@@ -24,6 +24,8 @@ export async function loginUser(
   password: string
 ): Promise<{ success: boolean; message: string; token?: string; user?: any }> {
   try {
+    // 先读会话版本，避免恢复前的账号在恢复后获得新版本令牌。
+    const sessionVersion = await repositories.getSetting("session_version");
     // 查找用户
     const user = await repositories.getUserByUsername(username);
 
@@ -40,6 +42,7 @@ export async function loginUser(
 
     // 生成JWT令牌
     const payload = {
+      sessionVersion: sessionVersion ?? undefined,
       id: user.id,
       username: user.username,
       role: user.role,

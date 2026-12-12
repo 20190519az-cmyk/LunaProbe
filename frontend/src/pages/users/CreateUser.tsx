@@ -47,7 +47,7 @@ const CreateUser = () => {
 
       if (response.success) {
         toast.success("用户创建成功");
-        navigate("/users");
+        navigate("/settings/users");
       } else {
         toast.error(response.message || "创建用户失败");
       }
@@ -59,10 +59,10 @@ const CreateUser = () => {
   };
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box>
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
-          <Button variant="secondary" onClick={() => navigate("/users")}>
+          <Button variant="secondary" onClick={() => navigate("/settings/users")}>
             <ArrowLeftIcon />
           </Button>
           <Heading size="6">{t("users.create")}</Heading>
@@ -128,7 +128,7 @@ const CreateUser = () => {
               </Box>
 
               <Flex justify="end" mt="4" gap="2">
-                <Button variant="secondary" onClick={() => navigate("/users")}>
+                <Button variant="secondary" onClick={() => navigate("/settings/users")}>
                   {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={loading}>

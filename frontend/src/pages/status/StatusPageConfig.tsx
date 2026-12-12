@@ -205,20 +205,20 @@ const StatusPageConfig = () => {
       <Box>
         <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }}>
           <Flex align="center">
-            <Heading size="5" weight="medium">
+            <Heading size="6">
               {t("statusPageConfig.title")}
             </Heading>
           </Flex>
-          <Flex align="center" className="mt-2">
+          <Flex align="center" className="mt-2 sm:mt-0">
             <Button
-              variant="secondary"
+              variant="outline"
               className="mr-2"
               onClick={handlePreview}
             >
               <EyeOpenIcon width="8" height="8" />
               <Text size="2">{t("statusPageConfig.preview")}</Text>
             </Button>
-            <Button variant="secondary" onClick={handleSave} disabled={saving}>
+            <Button onClick={handleSave} disabled={saving}>
               {saving ? (
                 <>
                   <span
@@ -279,9 +279,9 @@ const StatusPageConfig = () => {
 
           <Box pt="2" px="2">
             <TabsContent value="general">
-              <Flex direction="column" gap="2">
+              <Flex direction="column" gap="4">
                 <Box>
-                  <Text as="label" className="text-sm font-medium">
+                  <Text as="label" className="mb-1.5 block text-sm font-medium">
                     {t("statusPageConfig.pageTitle")}
                   </Text>
                   <TextField.Input
@@ -293,7 +293,7 @@ const StatusPageConfig = () => {
                 </Box>
 
                 <Box>
-                  <Text as="label" className="text-sm font-medium">
+                  <Text as="label" className="mb-1.5 block text-sm font-medium">
                     {t("statusPageConfig.pageDescription")}
                   </Text>
                   <Textarea
@@ -307,11 +307,11 @@ const StatusPageConfig = () => {
                 </Box>
 
                 <Box>
-                  <Text as="label" className="text-sm font-medium">
+                  <Text as="label" className="mb-1.5 block text-sm font-medium">
                     {t("statusPageConfig.publicUrl")}
                   </Text>
                   <Flex gap="2">
-                    <Box className="flex-1 relative">
+                    <Box className="min-w-0 flex-1 relative">
                       <TextField.Input
                         value={config.publicUrl}
                         readOnly
@@ -338,7 +338,7 @@ const StatusPageConfig = () => {
                 </Box>
 
                 <Box className="mt-1">
-                  <Text className="text-sm font-medium text-ellipsis">
+                  <Text size="2" color="gray">
                     {t("statusPageConfig.selectionNote")}
                   </Text>
                 </Box>

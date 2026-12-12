@@ -71,7 +71,7 @@ const EditUser = () => {
 
       if (response.success) {
         toast.success("用户更新成功");
-        navigate("/users");
+        navigate("/settings/users");
       } else {
         toast.error(response.message || "更新用户失败");
       }
@@ -92,10 +92,10 @@ const EditUser = () => {
   }
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box>
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
-          <Button variant="secondary" onClick={() => navigate("/users")}>
+          <Button variant="secondary" onClick={() => navigate("/settings/users")}>
             <ArrowLeftIcon />
           </Button>
           <Heading size="6">
@@ -160,7 +160,7 @@ const EditUser = () => {
               </Box>
 
               <Flex justify="end" mt="4" gap="2">
-                <Button variant="secondary" onClick={() => navigate("/users")}>
+                <Button variant="secondary" onClick={() => navigate("/settings/users")}>
                   {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={loading}>

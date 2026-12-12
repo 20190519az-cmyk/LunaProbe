@@ -252,5 +252,17 @@ ALTER TABLE monitors ADD COLUMN is_checking INTEGER DEFAULT 0;`
   {
     name: "0008_add_agent_sort_order.sql",
     sql: `ALTER TABLE agents ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;`
+  },
+  {
+    name: "0009_restore_chunks.sql",
+    sql: `CREATE TABLE IF NOT EXISTS restore_chunks (
+  restore_id TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  part INTEGER NOT NULL,
+  rows_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (restore_id, table_name, part)
+);`
   }
 ];

@@ -2,6 +2,7 @@ import { Context, Next } from "hono";
 import { jwt } from "hono/jwt";
 import type { AppEnv } from "../models/db";
 import { getJwtSecret } from "../utils/jwt";
+import { getSetting } from "../repositories/settings";
 
 /**
  * JWT认证中间件
@@ -43,5 +44,13 @@ export const jwtMiddleware = async (c: Context<AppEnv>, next: Next) => {
     secret: getJwtSecret(c.env),
     alg: "HS256",
   });
-  return middleware(c, next);
+  return middleware(c, async () => {
+    // 恢复可能替换整个用户表，不能让旧 JWT 继续以同一个 ID 访问新账号。
+    const version = await getSetting("session_version");
+    if ((c.get("jwtPayload").sessionVersion ?? null) !== version) {
+      c.res = c.json({ success: false, message: "请重新登录" }, 401);
+      return;
+    }
+    await next();
+  });
 };

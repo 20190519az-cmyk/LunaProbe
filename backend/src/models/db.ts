@@ -42,6 +42,7 @@ export type Bindings = {
 
 // JWT 中间件写入 Hono context 的用户信息。
 export interface JwtPayload {
+  sessionVersion?: string;
   id: number;
   username: string;
   role: string;

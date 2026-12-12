@@ -65,6 +65,16 @@ The [installer](./install-agent.sh) downloads release binaries from this reposit
 
 > The host needs access to the raw script and release assets. Anonymous installation requires a public repository. Maintainers can push a version tag starting with `v` to [build and publish](./.github/workflows/build.yml) Linux, macOS and Windows binaries for AMD64 and ARM64 plus `SHA256SUMS`. For a separate distribution, update the script URL in the frontend and download URL in the installer.
 
+## Manual backup and restore
+
+Admins can use **Settings → Backup & restore** over HTTPS. Verify the current admin password and choose a separate passphrase of at least 12 characters. The browser encrypts the `.lunaprobe` file with AES-256-GCM and PBKDF2-SHA256 (600,000 iterations, random salt). The backup passphrase never goes to the server. Store it separately; it cannot be recovered.
+
+Full backups include accounts, password hashes, agent tokens and layout, monitors, notification configuration, status pages, settings and retained history. Configuration-only backups omit metrics, daily statistics and notification history.
+
+Only restore trusted files to a matching schema. Preview sends decrypted configuration to the current Worker for validation. Save the full safety copy encrypted with the same passphrase. **Restore replaces all business data. Configuration-only restore clears history.** Avoid concurrent edits: later writes are not preserved. Final writes use one D1 transaction. Check the result before retrying if disconnected. Sign in again with a restored account; restore the safety copy to undo.
+
+Deployment settings, migration records and Worker secrets are not replaced. Existing agents in the backup can continue using the same reporting domain. File limit: 128 MiB; core data: 4 MiB overall and 1.5 MB per table or individual history record. Use native D1 export for larger databases.
+
 ## Upgrade
 
 - Back up D1 and set both secrets on the current Worker before deployment. The new branding and signing keys require no separate database migration.

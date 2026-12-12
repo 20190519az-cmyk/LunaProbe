@@ -19,6 +19,11 @@ export const runScheduledTasks = async (event: any, env: any, ctx: any) => {
     const dayOfMonth = now.getDate();
     const hour = now.getHours();
     const minute = now.getMinutes();
+    // 浏览器意外关闭时，清理未完成恢复留下的临时分片。
+    if (minute === 15) {
+      const cutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+      await db.delete(schema.restoreChunks).where(lt(schema.restoreChunks.updated_at, cutoff));
+    }
     if (dayOfMonth === 1 && hour === 0 && minute === 30) {
       console.log("每月1号零点30分执行清理任务...");
       await cleanupOldRecords();

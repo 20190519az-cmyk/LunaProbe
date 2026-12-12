@@ -86,6 +86,7 @@ coverage/
 .temp/
 */.wrangler/
 *.bak
+*.lunaprobe
 *.sw?
 *.temp
 *.tmp

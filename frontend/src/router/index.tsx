@@ -1,11 +1,18 @@
-import { createBrowserRouter, RouteObject, Outlet } from "react-router-dom";
+import { createBrowserRouter, RouteObject, Outlet, Navigate, useLocation } from "react-router-dom";
 import { lazy, Suspense, ReactNode } from "react";
 
 // 布局
+import Settings from "../pages/settings/Settings";
 import Layout from "../components/Layout";
 import UsersList from "../pages/users/UsersList";
 import UserProfile from "../pages/users/UserProfile";
 
+function LegacyUsers() {
+  const { pathname } = useLocation();
+  return <Navigate replace to={`/settings${pathname}`} />;
+}
+
+const Backups = lazy(() => import("../pages/settings/Backups"));
 // 懒加载页面组件
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const NotFound = lazy(() => import("../pages/NotFound"));
@@ -109,14 +116,7 @@ const protectedRoutes: RouteObject[] = [
           </Suspense>
         ),
       },
-      {
-        path: "config",
-        element: (
-          <Suspense>
-            <StatusPageConfig />
-          </Suspense>
-        ),
-      },
+      { path: "config", element: <Navigate to="/settings/status" replace /> },
     ],
   },
   // 监控页面
@@ -157,54 +157,22 @@ const protectedRoutes: RouteObject[] = [
       },
     ],
   },
-  // 通知页面
+  { path: "/notifications", element: <Navigate to="/settings/notifications" replace /> },
+  { path: "/users/*", element: <LegacyUsers /> },
+  { path: "/profile", element: <Navigate to="/settings/profile" replace /> },
   {
-    path: "/notifications",
-    element: (
-      <Suspense>
-        <NotificationsConfig />
-      </Suspense>
-    ),
-  },
-  // 用户管理
-  {
-    path: "/users",
+    path: "/settings",
+    element: <Settings />,
     children: [
-      {
-        path: "",
-        element: (
-          <Suspense>
-            <UsersList />
-          </Suspense>
-        ),
-      },
-      {
-        path: "create",
-        element: (
-          <Suspense>
-            <CreateUser />
-          </Suspense>
-        ),
-      },
-      {
-        path: ":id",
-        element: (
-          <Suspense>
-            <EditUser />
-          </Suspense>
-        ),
-      },
+      { index: true, element: <Navigate to="notifications" replace /> },
+      { path: "notifications", element: <NotificationsConfig /> },
+      { path: "status", element: <StatusPageConfig /> },
+      { path: "profile", element: <UserProfile /> },
+      { path: "users", element: <UsersList /> },
+      { path: "users/create", element: <CreateUser /> },
+      { path: "users/:id", element: <EditUser /> },
+      { path: "backup", element: <Backups /> },
     ],
-  },
-
-  // 个人资料
-  {
-    path: "/profile",
-    element: (
-      <Suspense>
-        <UserProfile />
-      </Suspense>
-    ),
   },
 ];
 

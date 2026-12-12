@@ -1,4 +1,4 @@
-import { compare, hash } from "bcryptjs";
+import bcrypt from "bcryptjs";
 import * as repositories from "../repositories";
 import * as NotificationService from "./NotificationService"; // 导入通知服务
 
@@ -82,7 +82,7 @@ export async function createUserService(
     }
 
     // 哈希密码
-    const hashedPassword = await hash(userData.password, 10);
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
 
     // 插入新用户
     const newUser = await repositories.createUser(
@@ -191,7 +191,7 @@ export async function updateUserService(
     }
 
     if (updateData.password) {
-      updates.password = await hash(updateData.password, 10);
+      updates.password = await bcrypt.hash(updateData.password, 10);
     }
 
     // 如果没有要更新的字段，则提前返回
@@ -289,7 +289,7 @@ export async function changePasswordService(
 
     // 如果提供了 currentPassword，则必须验证
     if (passwordData.currentPassword) {
-      const isPasswordValid = await compare(
+      const isPasswordValid = await bcrypt.compare(
         passwordData.currentPassword,
         user.password
       );
@@ -299,7 +299,7 @@ export async function changePasswordService(
     }
 
     // 哈希新密码
-    const hashedPassword = await hash(passwordData.newPassword, 10);
+    const hashedPassword = await bcrypt.hash(passwordData.newPassword, 10);
 
     // 更新密码
     await repositories.updateUserPassword(id, hashedPassword);

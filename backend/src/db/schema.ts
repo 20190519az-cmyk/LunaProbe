@@ -269,3 +269,15 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value"),
 });
+
+// 仅在手动恢复期间暂存分批上传的历史指标，不包含账号、令牌或渠道配置。
+export const restoreChunks = sqliteTable("restore_chunks", {
+  restore_id: text("restore_id").notNull(),
+  table_name: text("table_name").notNull(),
+  part: int("part").notNull(),
+  rows_json: text("rows_json").notNull(),
+  created_at: text("created_at").notNull(),
+  updated_at: text("updated_at").notNull(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.restore_id, table.table_name, table.part] }),
+}));

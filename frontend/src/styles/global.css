@@ -119,3 +119,63 @@
     @apply bg-background text-foreground;
   }
 }
+
+.app-theme {
+  background: color-mix(in srgb, var(--card) 72%, var(--gray-3));
+}
+
+.main-nav a {
+  color: var(--gray-11);
+  border-bottom: 2px solid transparent;
+}
+
+.main-nav a:hover, .main-nav a.active {
+  color: var(--indigo-11);
+}
+
+.main-nav a.active {
+  border-color: var(--indigo-9);
+}
+
+.settings-link {
+  @apply flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors;
+  color: var(--gray-11);
+}
+
+.settings-link:hover {
+  background: var(--gray-3);
+}
+
+.settings-link.active {
+  background: var(--indigo-3);
+  color: var(--indigo-11);
+}
+
+.settings-panel {
+  --primary: var(--indigo-9);
+  --primary-foreground: white;
+  --ring: var(--indigo-8);
+}
+
+.settings-panel [data-slot="card"] {
+  border-color: var(--gray-5);
+  box-shadow: 0 2px 5px var(--gray-a2);
+}
+
+.settings-panel [data-slot="tabs-list"] {
+  @apply mx-3 gap-4 border-b px-0 sm:mx-5;
+}
+
+.settings-panel [data-slot="tabs-trigger"] {
+  @apply shrink-0 rounded-none border-0 border-b-2 border-transparent bg-transparent px-1 pb-3;
+  color: var(--gray-11);
+}
+
+.settings-panel [data-slot="tabs-trigger"][data-state="active"] {
+  border-color: var(--indigo-9);
+  color: var(--indigo-11);
+}
+
+.settings-panel [data-slot="tabs-content"] {
+  @apply px-1 sm:px-3;
+}

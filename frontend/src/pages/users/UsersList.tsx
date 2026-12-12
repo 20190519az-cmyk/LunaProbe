@@ -113,10 +113,10 @@ const UsersList = () => {
   }
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box>
       <Flex justify="between" align="center" mb="4">
         <Heading size="6">{t("users.title")}</Heading>
-        <Button variant="secondary" onClick={() => navigate("/users/create")}>
+        <Button variant="secondary" onClick={() => navigate("/settings/users/create")}>
           {t("users.create")}
         </Button>
       </Flex>
@@ -190,7 +190,7 @@ const UsersList = () => {
                     <Flex gap="2">
                       <Button
                         variant="secondary"
-                        onClick={() => navigate(`/users/${user.id}`)}
+                        onClick={() => navigate(`/settings/users/${user.id}`)}
                       >
                         {t("common.edit")}
                       </Button>

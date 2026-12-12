@@ -111,19 +111,19 @@ const UserProfile = () => {
   }
 
   return (
-    <Box className="sm:px-6 lg:px-[8%]">
+    <Box>
       <Flex justify="between" align="center">
         <Heading size="6">{t("profile.title")}</Heading>
       </Flex>
 
       <Flex direction="column" gap="6" className="mt-4 mb-4">
-        <Card>
-          <Heading size="4" mb="4" className="ml-4">
+        <Card className="p-5 sm:p-6">
+          <Heading size="4" mb="4">
             {t("profile.basicInfo")}
           </Heading>
 
           <form onSubmit={handleProfileUpdate}>
-            <Flex direction="column" gap="3" className="ml-4">
+            <Flex direction="column" gap="3">
               <Flex direction="column" gap="1">
                 <Text size="2" weight="medium">
                   {t("user.username")}
@@ -150,7 +150,7 @@ const UserProfile = () => {
                 />
               </Flex>
 
-              <Button type="submit" disabled={isProfileLoading}>
+              <Button className="self-start" type="submit" disabled={isProfileLoading}>
                 {isProfileLoading
                   ? t("common.savingChanges")
                   : t("profile.update")}
@@ -159,13 +159,13 @@ const UserProfile = () => {
           </form>
         </Card>
 
-        <Card>
+        <Card className="p-5 sm:p-6">
           <Heading size="4" mb="4">
             {t("profile.changePassword")}
           </Heading>
 
           <form onSubmit={handlePasswordChange}>
-            <Flex direction="column" gap="3" className="ml-4">
+            <Flex direction="column" gap="3">
               <Flex direction="column" gap="1">
                 <Text size="2" weight="medium">
                   {t("profile.currentPassword")}
@@ -208,7 +208,7 @@ const UserProfile = () => {
                 />
               </Flex>
 
-              <Button type="submit" disabled={isPasswordLoading}>
+              <Button className="self-start" type="submit" disabled={isPasswordLoading}>
                 {isPasswordLoading
                   ? t("common.savingChanges")
                   : t("profile.changePasswordButton")}
