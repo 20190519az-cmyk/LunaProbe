@@ -309,6 +309,125 @@ WantedBy=multi-user.target"
   set_env_vars
 }
 
+# 仅处理脚本安装的 Agent 的 ExecStart。逐个识别参数，不执行服务文件中的内容。
+migrate_intervals() {
+  # 输出文件位于受保护的临时目录，标准输出只返回是否发生迁移。
+  ${SUDO_CMD} awk -v output="$1" -v agent="$AGENT_INSTALL_PATH" '
+    function migrate(line,    rest, token, arg, exe, key, value, current, report, collect, before, after, legacy) {
+      if (line !~ /--(report|collect)-interval/) return line
+      rest = line
+      sub(/^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*/, "", rest)
+      before = substr(line, 1, length(line) - length(rest))
+      # 引号内的空格属于同一个参数；保留其他选项的原始引号和转义。
+      while (match(rest, /^[[:space:]]*([^[:space:]"\\\047]|\\.|"([^"\\]|\\.)*"|\047[^\047]*\047)+/)) {
+        token = substr(rest, 1, RLENGTH)
+        rest = substr(rest, RLENGTH + 1)
+        arg = token
+        sub(/^[[:space:]]+/, "", arg)
+        if (arg ~ /^"[^"]+"$/ || arg ~ /^\047[^\047]+\047$/)
+          arg = substr(arg, 2, length(arg) - 2)
+        if (exe == "") exe = arg
+        if (arg == "--") { rest = token rest; break }
+        if (arg ~ /^(--(collect-|report-)?interval|-i)(=|$)/) {
+          key = arg
+          sub(/=.*/, "", key)
+          if (arg == key) {
+            if (!match(rest, /^[[:space:]]+[^[:space:]]+/)) exit 2
+            value = substr(rest, 1, RLENGTH)
+            token = token value
+            rest = substr(rest, RLENGTH + 1)
+            sub(/^[[:space:]]+/, "", value)
+          } else {
+            value = substr(arg, length(key) + 2)
+          }
+          if (value ~ /^"[0-9]+"$/ || value ~ /^\047[0-9]+\047$/)
+            value = substr(value, 2, length(value) - 2)
+          # Go time.Duration 按纳秒计，秒数必须为正且转换后不能溢出。
+          if (value !~ /^[1-9][0-9]*$/ || value + 0 > 9223372036) exit 2
+          if (key == "--report-interval") { report = value; legacy = 1; continue }
+          if (key == "--collect-interval") { collect = value; legacy = 1; continue }
+          current = 1
+        } else if (arg ~ /^-i[1-9][0-9]*$/) {
+          current = 1
+        }
+        if (legacy) after = after token
+        else before = before token
+      }
+      if (rest !~ /^[[:space:]]*$/ && rest !~ /^[[:space:]]+--([[:space:]]|$)/) exit 2
+      if (!legacy) return line
+      if (exe != agent) exit 2
+      changed = 1
+      if (!current) before = before " --interval " (report ? report : collect)
+      return before after rest
+    }
+    /^[[:space:]]*ExecStart[[:space:]]*=/ {
+      original = command = $0
+      while (command ~ /\\$/) {
+        if ((getline nextLine) <= 0) exit 2
+        original = original "\n" nextLine
+        sub(/\\$/, " ", command)
+        if (nextLine ~ /^[[:space:]]*[#;]/) exit 2
+        command = command nextLine
+      }
+      updated = migrate(command)
+      print (updated == command ? original : updated) > output
+      next
+    }
+    { print > output }
+    END { print (changed ? "yes" : "no") }
+  ' "$SERVICE_FILE_PATH"
+}
+
+# 在同一文件系统中暂存和替换。旧程序、原服务文件一直保留到重启成功。
+update_systemd_agent() (
+  local unit_dir bin_dir="" changed
+  unit_dir=$(${SUDO_CMD} mktemp -d "${SERVICE_FILE_PATH}.update.XXXXXXXX")
+  trap '${SUDO_CMD} rm -rf -- "$unit_dir" "$bin_dir"' EXIT
+  bin_dir=$(${SUDO_CMD} mktemp -d "${AGENT_INSTALL_PATH}.update.XXXXXXXX")
+
+  if ! changed=$(migrate_intervals "$unit_dir/new"); then
+    echo "无法安全迁移 ${SERVICE_NAME} 的启动参数，请检查 ExecStart 并手动设置 --interval。原程序未替换。" >&2
+    exit 1
+  fi
+  if [[ "$changed" == yes ]]; then
+    if [[ -L "$SERVICE_FILE_PATH" ]]; then
+      echo "服务文件是符号链接，请手动迁移 --interval 后再更新。" >&2
+      exit 1
+    fi
+    ${SUDO_CMD} chmod 600 "$unit_dir/new"
+    ${SUDO_CMD} cp -p "$SERVICE_FILE_PATH" "$unit_dir/old"
+  fi
+  ${SUDO_CMD} install -m 0755 "$DOWNLOADED_AGENT" "$bin_dir/new"
+  ${SUDO_CMD} ln "$AGENT_INSTALL_PATH" "$bin_dir/old"
+  ${SUDO_CMD} mv -f "$bin_dir/new" "$AGENT_INSTALL_PATH"
+
+  if [[ "$changed" == yes ]]; then
+    if ! ${SUDO_CMD} mv -f "$unit_dir/new" "$SERVICE_FILE_PATH"; then
+      ${SUDO_CMD} mv -f "$bin_dir/old" "$AGENT_INSTALL_PATH"
+      exit 1
+    fi
+  fi
+
+  if { [[ "$changed" == no ]] || ${SUDO_CMD} systemctl daemon-reload; } &&
+     ${SUDO_CMD} systemctl restart "$SERVICE_NAME" &&
+     ${SUDO_CMD} systemctl is-active --quiet "$SERVICE_NAME"; then
+    if [[ "$changed" == yes ]]; then
+      echo "已将旧间隔参数迁移为 --interval。"
+    fi
+    echo "已更新并重启 ${SERVICE_NAME}。"
+    exit 0
+  fi
+
+  echo "服务重启失败，正在恢复原程序和配置。" >&2
+  ${SUDO_CMD} mv -f "$bin_dir/old" "$AGENT_INSTALL_PATH"
+  if [[ "$changed" == yes ]]; then
+    ${SUDO_CMD} mv -f "$unit_dir/old" "$SERVICE_FILE_PATH"
+    ${SUDO_CMD} systemctl daemon-reload
+  fi
+  ${SUDO_CMD} systemctl restart "$SERVICE_NAME"
+  exit 1
+)
+
 # --- 更新 Agent ---
 do_update() {
   detect_os_arch
@@ -321,17 +440,7 @@ do_update() {
       exit 1
     fi
 
-    # 在同一文件系统内替换程序，不重写服务文件、启动参数或开机启动设置。
-    local staged
-    staged=$(${SUDO_CMD} mktemp "${AGENT_INSTALL_PATH}.XXXXXXXX")
-    if ! ${SUDO_CMD} install -m 0755 "$DOWNLOADED_AGENT" "$staged" ||
-       ! ${SUDO_CMD} mv -f "$staged" "$AGENT_INSTALL_PATH"; then
-      ${SUDO_CMD} rm -f "$staged"
-      echo "替换失败，原服务未停止。" >&2
-      exit 1
-    fi
-    ${SUDO_CMD} systemctl restart "$SERVICE_NAME"
-    echo "已保留原配置并重启 ${SERVICE_NAME}。"
+    update_systemd_agent
   else
     local target="./${AGENT_NAME}${EXTENSION}"
     mv -f "$DOWNLOADED_AGENT" "$target"
@@ -396,6 +505,8 @@ do_uninstall() {
 }
 
 # --- 主逻辑 ---
+# 允许回归测试只加载函数；直接运行或通过 bash -s 读取时正常执行。
+[[ "${BASH_SOURCE[0]:-$0}" == "$0" ]] || return 0
 SUBCOMMAND="install" # Default subcommand
 
 # Check for subcommand as the first argument

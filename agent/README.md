@@ -40,6 +40,8 @@ sudo journalctl -u luna-agent -n 50
 
 使用安装时的用户运行更新命令。校验通过后才会替换程序。从 v0.2.0 开始，脚本安装的 systemd 服务沿用原服务文件和启动参数（包括令牌和上报间隔），无需重新导出环境变量。手动安装时请在程序所在目录执行，更新后用原配置手动重启。
 
+使用 `main` 分支的脚本更新时，`update` 会把 systemd 服务文件中 `ExecStart` 的旧间隔参数合并为 `--interval`（秒）。优先保留已有的 `--interval` 或 `-i`，其次取 `--report-interval`，最后取 `--collect-interval`。例如 `--collect-interval 10 --report-interval 300` 会改为 `--interval 300`，采集与上报均每 300 秒执行一次。无法安全解析时会在替换程序前停止。手写的启动脚本或 systemd 覆盖文件需自行检查。
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh | bash -s -- update
 ```
