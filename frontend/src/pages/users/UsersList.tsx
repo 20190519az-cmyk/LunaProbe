@@ -114,7 +114,7 @@ const UsersList = () => {
 
   return (
     <Box>
-      <Flex justify="between" align="center" mb="4">
+      <Flex justify="between" align="center" wrap="wrap" gap="3" mb="4">
         <Heading size="6">{t("users.title")}</Heading>
         <Button variant="secondary" onClick={() => navigate("/settings/users/create")}>
           {t("users.create")}

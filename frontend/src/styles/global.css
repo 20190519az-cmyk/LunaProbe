@@ -116,6 +116,23 @@
 
 .app-main { width: 100%; max-width: 1480px; margin-inline: auto; }
 .app-main .rt-ContainerInner { max-width: none; }
+.app-main:has(> .ssh-session) { padding-block: .75rem; }
+.ssh-session {
+  @apply flex flex-col gap-3;
+  /* Leave room for the header, page padding and mobile navigation. */
+  height: calc(var(--terminal-height, 100dvh) - 4rem - 1.5rem - var(--bottom-nav));
+}
+.ssh-session.fixed {
+  height: var(--terminal-height, 100dvh);
+  padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+}
+body:has(.ssh-session.fixed) { overflow: hidden; }
+@media (max-height: 400px) {
+  .app-theme:has(.ssh-session) > header { display: none; }
+  .ssh-session:not(.fixed) {
+    height: calc(var(--terminal-height, 100dvh) - 1.5rem - var(--bottom-nav));
+  }
+}
 .form-page { width: min(100%, 860px); margin-inline: auto; }
 .form-page [data-slot="card"] { padding: clamp(16px, 3vw, 28px); }
 .form-page form { min-width: 0; }
@@ -131,7 +148,8 @@
   font-weight: 600;
 }
 
-.settings-panel [data-slot="tabs-list"] { @apply mx-3 gap-5 rounded-none border-b bg-transparent px-0 sm:mx-5; }
+.settings-panel { overflow-wrap: anywhere; }
+.settings-panel [data-slot="tabs-list"] { @apply mx-3 flex-wrap gap-x-5 gap-y-2 rounded-none border-b bg-transparent px-0 sm:mx-5; }
 .settings-panel [data-slot="tabs-trigger"] {
   @apply shrink-0 rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 pb-3 shadow-none;
   color: var(--muted-foreground);
@@ -146,8 +164,14 @@
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: .01ms !important; }
 }
 
+.app-theme {
+  --bottom-nav: calc(4rem + max(6px, env(safe-area-inset-bottom)));
+}
+@media (min-width: 48rem) {
+  .app-theme { --bottom-nav: 0px; }
+}
 .workspace-nav {
-  @apply fixed inset-x-0 bottom-0 z-30 flex justify-around gap-1 px-2 pt-1.5 md:inset-x-auto md:left-0 md:top-16 md:w-24 md:flex-col md:justify-start md:gap-2 md:px-3 md:pt-6;
+  @apply fixed inset-x-0 bottom-0 z-30 flex h-(--bottom-nav) justify-around gap-1 overflow-y-auto px-2 pt-1.5 md:inset-x-auto md:left-0 md:top-16 md:h-auto md:w-24 md:flex-col md:justify-start md:gap-2 md:px-3 md:pt-6;
   background: var(--shell);
   color: #adbed3;
   padding-bottom: max(6px, env(safe-area-inset-bottom));

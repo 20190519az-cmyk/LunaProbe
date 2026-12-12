@@ -471,7 +471,7 @@ export default function AgentsList() {
       </Box>
 
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
-        <DialogContent>
+        <DialogContent className="grid-cols-1">
           <DialogTitle>{t("agents.group.dialogTitle")}</DialogTitle>
           <DialogDescription>{t("agents.group.dialogDescription")}</DialogDescription>
           <Input
@@ -485,26 +485,26 @@ export default function AgentsList() {
           {existingGroupNames.length > 0 && (
             <Box>
               <Text size="2" color="gray">{t("agents.group.existing")}</Text>
-              <Flex gap="2" wrap="wrap" mt="2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {existingGroupNames.map((name) => (
-                  <Button key={name} size="sm" variant="outline" onClick={() => setGroupName(name)}>
+                  <Button key={name} className="h-auto max-w-full wrap-anywhere whitespace-normal py-2" size="sm" variant="outline" onClick={() => setGroupName(name)}>
                     {name}
                   </Button>
                 ))}
-              </Flex>
+              </div>
             </Box>
           )}
-          <Flex gap="3" mt="2" justify="between">
+          <div className="mt-2 flex flex-wrap gap-3">
             <Button variant="ghost" onClick={() => setGroupName("")}>
               {t("agents.group.clear")}
             </Button>
-            <Flex gap="2">
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
               <DialogClose asChild>
                 <Button variant="secondary">{t("common.cancel")}</Button>
               </DialogClose>
               <Button onClick={saveAgentGroup}>{t("agents.group.save")}</Button>
-            </Flex>
-          </Flex>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

@@ -609,7 +609,7 @@ const NotificationsConfig = () => {
         </Text>
 
         <Box p="2">
-          <Flex className="justify-between items-center mb-2">
+          <Flex justify="between" align="center" wrap="wrap" gap="2" mb="2">
             <Text className="text-lg">{t("notifications.channels.title")}</Text>
             <Button
               className="ml-auto"
@@ -635,7 +635,7 @@ const NotificationsConfig = () => {
                 <Flex direction="column" gap="2">
                   {channels.map((channel) => (
                     <Card key={channel.id} className="px-2">
-                      <Flex className="justify-between items-center">
+                      <Flex justify="between" align="center" wrap="wrap" gap="2">
                         <Flex direction="column" gap="1" className="grow">
                           <Flex gap="2" align="center" className="break-all">
                             <Text className="text-lg">{channel.name}</Text>
@@ -683,7 +683,7 @@ const NotificationsConfig = () => {
         </Text>
 
         <Box>
-          <Flex justify="between" align="center" mb="3">
+          <Flex justify="between" align="center" wrap="wrap" gap="2" mb="3">
             <Heading size="3">{t("notifications.templates.title")}</Heading>
             <Button variant="secondary" onClick={handleAddTemplateClick}>
               <PlusIcon width="16" height="16" />
@@ -705,8 +705,8 @@ const NotificationsConfig = () => {
                 {templates.map((template) => (
                   <Card key={template.id} className="px-4">
                     <Flex direction="column" gap="3">
-                      <Flex justify="between" align="center">
-                        <Flex gap="2" align="center">
+                      <Flex justify="between" align="center" wrap="wrap" gap="2">
+                        <Flex gap="2" align="center" wrap="wrap">
                           <Text weight="medium">{template.name}</Text>
                           {template.isDefault && (
                             <Text size="1">
@@ -1023,10 +1023,10 @@ const NotificationsConfig = () => {
           return (
             <Card key={monitorId} className="px-4">
               <Flex direction="column" gap="3">
-                <Flex justify="between" align="center">
+                <Flex justify="between" align="center" gap="3">
                   <Box>
                     <Text weight="medium">{monitor.name}</Text>
-                    <Text size="1" color="gray">
+                    <Text as="p" size="1" color="gray">
                       {monitor.url}
                     </Text>
                   </Box>
@@ -1135,10 +1135,10 @@ const NotificationsConfig = () => {
           return (
             <Card key={agentId} className="px-4">
               <Flex direction="column" gap="3">
-                <Flex justify="between" align="center">
+                <Flex justify="between" align="center" gap="3">
                   <Box>
                     <Text weight="medium">{agent.name}</Text>
-                    <Text size="1" color="gray">
+                    <Text as="p" size="1" color="gray">
                       {(() => {
                         try {
                           const ipArray = JSON.parse(
@@ -1363,7 +1363,7 @@ const NotificationsConfig = () => {
           <DialogDescription>
             {t("notifications.channels.dialogDescription")}
           </DialogDescription>
-          <Flex direction="column" gap="3" mt="4">
+          <div className="grid min-w-0 gap-3">
             <TextField.Input
               placeholder={t("notifications.channels.name")}
               value={channelForm.name}
@@ -1518,15 +1518,15 @@ const NotificationsConfig = () => {
                   )}
                 </>
               )}
-          </Flex>
-          <Flex gap="3" mt="4" justify="end">
+          </div>
+          <div className="flex flex-wrap justify-end gap-3">
             <DialogClose asChild>
               <Button variant="ghost">{t("common.cancel")}</Button>
             </DialogClose>
             <Button onClick={handleSaveChannel} disabled={saving}>
               {saving ? t("common.savingChanges") : t("common.save")}
             </Button>
-          </Flex>
+          </div>
         </DialogContent>
       </Dialog>
     );
@@ -1571,7 +1571,7 @@ const NotificationsConfig = () => {
               ? t("notifications.templates.edit")
               : t("notifications.templates.add")}
           </DialogTitle>
-          <Flex direction="column" gap="3" mt="4">
+          <div className="grid min-w-0 gap-3">
             <TextField.Input
               placeholder={t("notifications.templates.name")}
               value={templateForm.name}
@@ -1617,7 +1617,7 @@ const NotificationsConfig = () => {
               <Text size="2" weight="medium" mb="2">
                 {t("notifications.templates.variables")}
               </Text>
-              <Flex wrap="wrap" gap="2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {templateVariables.map((variable) => (
                   <Button
                     key={variable.value}
@@ -1628,17 +1628,17 @@ const NotificationsConfig = () => {
                     {t(`notifications.variables.${variable.key}`)}
                   </Button>
                 ))}
-              </Flex>
+              </div>
             </Box>
-          </Flex>
-          <Flex gap="3" mt="4" justify="end">
+          </div>
+          <div className="flex flex-wrap justify-end gap-3">
             <DialogClose asChild>
               <Button variant="ghost">{t("common.cancel")}</Button>
             </DialogClose>
             <Button onClick={handleSaveTemplate} disabled={saving}>
               {saving ? t("common.savingChanges") : t("common.save")}
             </Button>
-          </Flex>
+          </div>
         </DialogContent>
       </Dialog>
     );
@@ -1679,7 +1679,7 @@ const NotificationsConfig = () => {
     <Box>
       <Container>
         <Box mb="4">
-          <Flex className="flex justify-between items-center detail-header">
+          <Flex justify="between" align="center" wrap="wrap" gap="2">
             <Flex align="center" gap="2">
               <Heading size="6">
                 {t("notifications.title")}

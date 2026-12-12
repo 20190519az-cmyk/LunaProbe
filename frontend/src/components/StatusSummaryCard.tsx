@@ -22,8 +22,8 @@ export default function StatusSummaryCard({
   const other = total - healthy - failed;
   const percent = total ? healthy / total * 100 : 0;
   return (
-    <Card className="gap-5 p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
+    <Card className="gap-5 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link to={path} className="flex items-center gap-2 text-base font-semibold hover:text-primary">
           <Icon size={19} className="text-primary" />{title}<ArrowUpRight size={15} />
         </Link>
@@ -31,7 +31,7 @@ export default function StatusSummaryCard({
           <Link to={path + "/create"}><Plus />{addLabel}</Link>
         </Button>
       </div>
-      <div className="flex items-center gap-4 sm:gap-7">
+      <div className="flex items-center gap-3 sm:gap-7">
         <div className="relative grid size-20 shrink-0 place-items-center sm:size-24" title={t("dashboard.health")}>
           <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden="true">
             <circle cx="50" cy="50" r="44" fill="none" stroke="var(--border)" strokeWidth="9" />
@@ -46,7 +46,7 @@ export default function StatusSummaryCard({
             { label: healthyLabel, value: healthy, color: "text-primary" },
             { label: failedLabel, value: failed, color: failed ? "text-destructive" : "text-foreground" },
           ].map(({ label, value, color }) => (
-            <div className="grid content-start gap-1" key={label}>
+            <div className="flex flex-col justify-between gap-1" key={label}>
               <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
               <dd className={`text-2xl font-semibold sm:text-3xl ${color}`}>{value}</dd>
             </div>

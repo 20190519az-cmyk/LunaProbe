@@ -164,7 +164,7 @@ export default function Backups() {
                     <label className="flex items-start gap-2 text-sm">
                       <input type="checkbox" className="mt-1" required />{t("backup.confirm")}
                     </label>
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                       <Button type="button" variant="outline" onClick={resetPreview}>{t("common.cancel")}</Button>
                       <Button variant="destructive" type="submit">{t("backup.replace")}</Button>
                     </div>
@@ -175,7 +175,7 @@ export default function Backups() {
           </fieldset>
         </form>
       </Card>
-      <div role="status" className="sticky bottom-4 text-sm">
+      <div role="status" className="sticky bottom-[calc(var(--bottom-nav)+1rem)] text-sm">
         {(busy || error || message) && (
           <div className="flex items-center gap-2 rounded-xl border bg-card p-4 shadow-md">
             {busy && <LoaderCircle size={16} className="animate-spin" />}

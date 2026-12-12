@@ -50,10 +50,10 @@ export default function ResourceSearch() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button type="button" aria-label={t("common.search")} onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-[10px] p-2 text-sm text-muted-foreground hover:bg-muted md:w-80 md:border md:bg-background md:px-3">
-        <Search size={17} />
-        <span className="hidden md:inline">{t("nav.find")}</span>
-        <kbd className="ml-auto hidden rounded-md border bg-card px-1.5 font-sans text-xs md:block">⌘ / Ctrl K</kbd>
+        className="flex h-9 min-w-0 shrink-0 items-center gap-2 rounded-[10px] p-2 text-sm text-muted-foreground hover:bg-muted md:w-80 md:shrink md:border md:bg-background md:px-3">
+        <Search size={17} className="shrink-0" />
+        <span className="hidden truncate md:block">{t("nav.find")}</span>
+        <kbd className="ml-auto hidden shrink-0 rounded-md border bg-card px-1.5 font-sans text-xs lg:block">⌘ / Ctrl K</kbd>
       </button>
       <DialogContent aria-describedby={undefined}>
         <DialogTitle>{t("common.search")}</DialogTitle>

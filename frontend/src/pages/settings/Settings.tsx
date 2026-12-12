@@ -27,19 +27,19 @@ export default function Settings() {
   }
 
   return (
-    <div className="settings-shell mx-auto grid max-w-[1200px] gap-6 px-2 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10 md:px-6">
+    <div className="settings-shell mx-auto grid max-w-[1200px] grid-cols-1 gap-6 sm:px-2 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10 lg:px-6">
       <aside className="min-w-0">
-        <div className="flex items-center justify-between md:sticky md:top-32 md:block">
-          <h1 className="text-2xl font-semibold tracking-tight md:mb-4 md:px-2">{t("navbar.settings")}</h1>
+        <div className="flex items-center justify-between gap-3 lg:sticky lg:top-24 lg:block">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl lg:mb-4 lg:px-2">{t("navbar.settings")}</h1>
           <select
             value={section}
             aria-label={t("navbar.settings")}
             onChange={event => navigate(event.target.value)}
-            className="rounded-lg border bg-card px-3 py-2 text-sm md:hidden"
+            className="min-w-0 truncate rounded-lg border bg-card px-2 py-2 text-sm lg:hidden"
           >
             {visible.map(item => <option key={item.path} value={item.path}>{t(item.label)}</option>)}
           </select>
-          <nav aria-label={t("navbar.settings")} className="hidden flex-col gap-1 md:flex">
+          <nav aria-label={t("navbar.settings")} className="hidden flex-col gap-1 lg:flex">
             {visible.map(({ path, label, icon: Icon }) => (
               <NavLink key={path} to={path} className="settings-link">
                 <Icon size={17} />{t(label)}

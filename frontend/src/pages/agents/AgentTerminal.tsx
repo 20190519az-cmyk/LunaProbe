@@ -8,6 +8,7 @@ import "@xterm/xterm/css/xterm.css";
 import api from "@/api/client";
 import { getAgent } from "@/api/agents";
 import { Button, Card, Input, Textarea } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useAuth } from "@/providers/AuthProvider";
 import type { Agent } from "@/types/agents";
@@ -23,11 +24,31 @@ export default function AgentTerminal() {
   const [keyLogin, setKeyLogin] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [phase, setPhase] = useState<"login" | "connecting" | "ready" | "closed">("login");
+  const panel = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const session = useRef<SSHSession>();
   const attempt = useRef<AbortController>();
   const ip = agent?.geo_auto?.ip;
   const active = phase === "ready" || phase === "connecting";
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const element = panel.current;
+    if (!active || !viewport || !element) return;
+
+    // Mobile keyboards can shrink the visual viewport without changing 100dvh.
+    const updateHeight = () => {
+      if (viewport.scale === 1) {
+        element.style.setProperty("--terminal-height", viewport.height + "px");
+      }
+    };
+    updateHeight();
+    viewport.addEventListener("resize", updateHeight);
+    return () => {
+      viewport.removeEventListener("resize", updateHeight);
+      element.style.removeProperty("--terminal-height");
+    };
+  }, [active]);
 
   useEffect(() => {
     let mounted = true;
@@ -83,7 +104,7 @@ export default function AgentTerminal() {
       theme: { background: "#050c13", foreground: "#d9eaff", cursor: "#4cf4ce", selectionBackground: "#20535a" },
       cursorBlink: true,
       fontFamily: '"JetBrains Mono Variable", monospace',
-      fontSize: window.innerWidth < 640 ? 12 : 14,
+      fontSize: window.innerWidth < 640 || window.innerHeight < 480 ? 12 : 14,
       lineHeight: 1.18,
       scrollback: 5000,
     });
@@ -129,7 +150,6 @@ export default function AgentTerminal() {
         },
         closed(reason) {
           if (signal.aborted) return;
-          observer.disconnect();
           setPhase("closed");
           setError(reason ? "ssh." + reason : "");
         },
@@ -165,13 +185,16 @@ export default function AgentTerminal() {
   if (user?.role !== "admin") return <p>{t("ssh.denied")}</p>;
   if (!agent) return error ? <p>{t(error)}</p> : <LoadingSpinner />;
   return (
-    <section className={expanded ? "fixed inset-0 z-50 flex flex-col gap-3 bg-background p-3" : "space-y-4"}>
-      <header className="flex flex-wrap items-center gap-2">
+    <section ref={panel} className={cn(
+      phase === "login" ? "space-y-4" : "ssh-session",
+      expanded && phase !== "login" && "fixed inset-x-0 top-0 z-50 bg-background p-3",
+    )}>
+      <header className="flex items-center gap-2">
         <Button variant="secondary" size="icon" aria-label={t("common.backToList")} onClick={() => navigate("/agents")}>
           <ArrowLeft />
         </Button>
-        <h1 className="mr-auto flex min-w-0 items-center gap-2 text-lg font-semibold">
-          <SquareTerminal className="shrink-0 text-primary" />
+        <h1 className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold">
+          <SquareTerminal className="hidden shrink-0 text-primary sm:block" />
           <span className="truncate">{agent.name}</span>
         </h1>
         {active && <Button variant="secondary" onClick={disconnect}><Unplug />{t("ssh.disconnect")}</Button>}
@@ -210,8 +233,11 @@ export default function AgentTerminal() {
       )}
       {phase === "connecting" && <div className="text-sm text-primary">{t("ssh.connecting")}</div>}
       {phase === "closed" && !error && <div className="text-sm">{t("ssh.closed")}</div>}
-      <div ref={host} hidden={phase === "login"}
-        className={"min-h-0 overflow-hidden rounded-xl border border-slate-700 bg-[#050c13] p-2 " + (expanded ? "flex-1" : "h-[65dvh]")} />
+      {/* Reserve at least five rows, the minimum size accepted by the SSH session. */}
+      <div hidden={phase === "login"} className="min-h-36 flex-1 overflow-hidden rounded-xl border border-slate-700 bg-[#050c13] p-2">
+        {/* FitAddon measures its parent, so keep the measured box free of padding and borders. */}
+        <div ref={host} className="h-full w-full" />
+      </div>
     </section>
   );
 }

@@ -203,16 +203,15 @@ const StatusPageConfig = () => {
   return (
     <Container>
       <Box>
-        <Flex justify="between" align="start" direction={{ initial: "column", sm: "row" }}>
+        <Flex justify="between" align="center" wrap="wrap" gap="3">
           <Flex align="center">
             <Heading size="6">
               {t("statusPageConfig.title")}
             </Heading>
           </Flex>
-          <Flex align="center" className="mt-2 sm:mt-0">
+          <Flex align="center" wrap="wrap" gap="2">
             <Button
               variant="outline"
-              className="mr-2"
               onClick={handlePreview}
             >
               <EyeOpenIcon width="8" height="8" />

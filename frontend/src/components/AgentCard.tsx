@@ -67,8 +67,8 @@ const AgentCard = ({
 
   return (
     <Card>
-      <Flex justify="between" align="center" p="4">
-        <Flex direction="column" gap="1">
+      <Flex justify="between" align="center" wrap="wrap" gap="2" p="4">
+        <Flex direction="column" gap="1" className="wrap-anywhere">
           <Flex align="center" gap="2">
             <Box
               style={{
@@ -106,9 +106,9 @@ const AgentCard = ({
       <Box p="2" pt="0">
         {/* 指标图表区域 */}
         <Tabs defaultValue="cpu">
-          <TabsList>
+          <TabsList className="flex-wrap">
             {metricTypes.map((type) => (
-              <TabsTrigger key={type} value={type}>
+              <TabsTrigger key={type} value={type} className="grow px-2">
                 {t(`agent.metrics.${type}.title`) || type.toUpperCase()}
               </TabsTrigger>
             ))}

@@ -21,10 +21,10 @@ export default function Navbar({ workspace }: { workspace: boolean }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-4 md:gap-6 md:px-6">
+      <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card px-2 min-[360px]:px-4 md:gap-6 md:px-6">
         <Link to={workspace ? "/dashboard" : "/login"} className="mr-auto flex items-center gap-2 text-lg font-bold tracking-tight md:mr-3">
           <img src="/logo.svg" width="34" height="34" alt="" />
-          <span>Luna<span className="text-primary">Probe</span></span>
+          <span className="max-[360px]:text-base">Luna<span className="text-primary">Probe</span></span>
         </Link>
         {workspace && <ResourceSearch />}
         <div className="flex items-center gap-0.5 md:ml-auto md:gap-1">
