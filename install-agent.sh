@@ -5,15 +5,14 @@ set -e
 # --- 配置 ---
 AGENT_NAME="luna-agent"
 LEGACY_NAME="xugou-agent"
-# 旧服务沿用原路径，防止升级后两个服务同时上报。
-if [[ ! -f /etc/systemd/system/luna-agent.service && -f "/etc/systemd/system/${LEGACY_NAME}.service" ]]; then
-  AGENT_NAME="$LEGACY_NAME"
-fi
 DOWNLOAD_BASE_URL="https://github.com/MarSeventh/LunaProbe/releases/latest/download"
 GITHUB_PROXY=""
 AGENT_INSTALL_PATH="/usr/local/bin/${AGENT_NAME}"
 SERVICE_NAME="${AGENT_NAME}.service"
 SERVICE_FILE_PATH="/etc/systemd/system/${SERVICE_NAME}"
+LEGACY_SERVICE="${LEGACY_NAME}.service"
+LEGACY_UNIT="/etc/systemd/system/${LEGACY_SERVICE}"
+LEGACY_BINARY="/usr/local/bin/${LEGACY_NAME}"
 
 # --- 默认参数 ---
 SERVER_URL=""
@@ -22,7 +21,7 @@ AGENT_INTERVAL="60" # 默认间隔60秒
 
 # --- 环境变量相关函数 ---
 detect_shell_rc() {
-  if [ -n "$ZSH_VERSION" ] && [ -f "$HOME/.zshrc" ]; then
+  if [ -n "${ZSH_VERSION:-}" ] && [ -f "$HOME/.zshrc" ]; then
     echo "$HOME/.zshrc"
   elif [ -f "$HOME/.bashrc" ]; then
     echo "$HOME/.bashrc"
@@ -168,7 +167,7 @@ download_agent() {
     echo "发布包缺少 $suffix 的有效 SHA-256 校验值。" >&2
     exit 1
   fi
-  echo "下载 Agent: ${base_url}/${filename}"
+  echo "下载 LunaProbe Agent..."
   download_file "${base_url}/${filename}" "$DOWNLOAD_DIR/$filename"
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$DOWNLOAD_DIR/$filename")
@@ -183,12 +182,17 @@ download_agent() {
     exit 1
   fi
   chmod +x "$DOWNLOAD_DIR/$filename"
+  echo "SHA-256 校验通过。"
   DOWNLOADED_AGENT="$DOWNLOAD_DIR/$filename"
 }
 
 # --- 安装 Agent ---
 do_install() {
   detect_os_arch
+  if [[ "$PLATFORM" == linux && -f "$LEGACY_UNIT" ]]; then
+    echo "检测到旧版服务，请使用 update 保留配置并迁移，避免重复安装。" >&2
+    exit 1
+  fi
 
   # --- 校验必需参数 for install ---
   if [ -z "$SERVER_URL" ]; then
@@ -253,7 +257,7 @@ do_install() {
 
     echo "创建 systemd 服务文件: ${SERVICE_FILE_PATH}..."
     SERVICE_FILE_CONTENT="[Unit]
-Description=${AGENT_NAME}
+Description=LunaProbe Agent
 After=network.target
 
 [Service]
@@ -309,24 +313,55 @@ WantedBy=multi-user.target"
   set_env_vars
 }
 
-# 仅处理脚本安装的 Agent 的 ExecStart。逐个识别参数，不执行服务文件中的内容。
-migrate_intervals() {
+# 只处理安装脚本管理的服务。逐个识别参数，不执行服务文件中的内容。
+prepare_service() {
   # 输出文件位于受保护的临时目录，标准输出只返回是否发生迁移。
-  ${SUDO_CMD} awk -v output="$1" -v agent="$AGENT_INSTALL_PATH" '
-    function migrate(line,    rest, token, arg, exe, key, value, current, report, collect, before, after, legacy) {
-      if (line !~ /--(report|collect)-interval/) return line
+  ${SUDO_CMD} awk -v output="$1" -v agent="$AGENT_INSTALL_PATH" -v source_bin="$2" '
+    BEGIN { rename_service = (source_bin != agent) }
+    function word_length(text) {
+      match(text, /^[[:space:]]*([^[:space:]"\\\047]|\\.|"([^"\\]|\\.)*"|\047[^\047]*\047)+/)
+      return RLENGTH
+    }
+    function environment(line,    rest, result, n, token, key, prefix) {
+      rest = line
+      sub(/^[[:space:]]*Environment[[:space:]]*=[[:space:]]*/, "", rest)
+      result = substr(line, 1, length(line) - length(rest))
+      while ((n = word_length(rest)) > 0) {
+        token = substr(rest, 1, n)
+        rest = substr(rest, n + 1)
+        key = token
+        sub(/^[[:space:]]*["\047]?/, "", key)
+        if (key ~ /^(LUNA|XUGOU)_[A-Z0-9_]+=/) {
+          prefix = key ~ /^LUNA_/ ? "LUNA" : "XUGOU"
+          sub(/^[A-Z]+_/, "", key)
+          sub(/=.*/, "", key)
+          if (key in seen && seen[key] != prefix) exit 2
+          seen[key] = prefix
+          if (prefix == "XUGOU") sub(/XUGOU_/, "LUNA_", token)
+        }
+        result = result token
+      }
+      if (rest !~ /^[[:space:]]*$/) exit 2
+      return result rest
+    }
+    function migrate(line,    rest, n, token, arg, exe, key, value, current, report, collect, before, after, legacy) {
+      if (!rename_service && line !~ /--(report|collect)-interval/) return line
       rest = line
       sub(/^[[:space:]]*ExecStart[[:space:]]*=[[:space:]]*/, "", rest)
       before = substr(line, 1, length(line) - length(rest))
       # 引号内的空格属于同一个参数；保留其他选项的原始引号和转义。
-      while (match(rest, /^[[:space:]]*([^[:space:]"\\\047]|\\.|"([^"\\]|\\.)*"|\047[^\047]*\047)+/)) {
-        token = substr(rest, 1, RLENGTH)
-        rest = substr(rest, RLENGTH + 1)
+      while ((n = word_length(rest)) > 0) {
+        token = substr(rest, 1, n)
+        rest = substr(rest, n + 1)
         arg = token
         sub(/^[[:space:]]+/, "", arg)
         if (arg ~ /^"[^"]+"$/ || arg ~ /^\047[^\047]+\047$/)
           arg = substr(arg, 2, length(arg) - 2)
-        if (exe == "") exe = arg
+        if (exe == "") {
+          exe = arg
+          if (exe != source_bin) exit 2
+          if (rename_service) token = agent
+        }
         if (arg == "--") { rest = token rest; break }
         if (arg ~ /^(--(collect-|report-)?interval|-i)(=|$)/) {
           key = arg
@@ -354,13 +389,21 @@ migrate_intervals() {
         else before = before token
       }
       if (rest !~ /^[[:space:]]*$/ && rest !~ /^[[:space:]]+--([[:space:]]|$)/) exit 2
-      if (!legacy) return line
-      if (exe != agent) exit 2
+      if (exe == "") exit 2
+      if (!legacy) return before rest
       changed = 1
       if (!current) before = before " --interval " (report ? report : collect)
       return before after rest
     }
+    rename_service && /^[[:space:]]*Description[[:space:]]*=/ {
+      gsub(/xugou-agent|[Xx][Uu][Gg][Oo][Uu] Agent/, "LunaProbe Agent")
+    }
+    rename_service && /^[[:space:]]*EnvironmentFile[[:space:]]*=/ { exit 2 }
+    rename_service && /^[[:space:]]*Environment[[:space:]]*=/ {
+      $0 = environment($0)
+    }
     /^[[:space:]]*ExecStart[[:space:]]*=/ {
+      starts++
       original = command = $0
       while (command ~ /\\$/) {
         if ((getline nextLine) <= 0) exit 2
@@ -370,12 +413,19 @@ migrate_intervals() {
         command = command nextLine
       }
       updated = migrate(command)
+      if (rename_service) {
+        gsub(/\$XUGOU_/, "$LUNA_", updated)
+        gsub(/\$\{XUGOU_/, "${LUNA_", updated)
+      }
       print (updated == command ? original : updated) > output
       next
     }
     { print > output }
-    END { print (changed ? "yes" : "no") }
-  ' "$SERVICE_FILE_PATH"
+    END {
+      if (rename_service && starts != 1) exit 2
+      print (changed ? "yes" : "no")
+    }
+  ' "$3"
 }
 
 # 在同一文件系统中暂存和替换。旧程序、原服务文件一直保留到重启成功。
@@ -385,7 +435,7 @@ update_systemd_agent() (
   trap '${SUDO_CMD} rm -rf -- "$unit_dir" "$bin_dir"' EXIT
   bin_dir=$(${SUDO_CMD} mktemp -d "${AGENT_INSTALL_PATH}.update.XXXXXXXX")
 
-  if ! changed=$(migrate_intervals "$unit_dir/new"); then
+  if ! changed=$(prepare_service "$unit_dir/new" "$AGENT_INSTALL_PATH" "$SERVICE_FILE_PATH"); then
     echo "无法安全迁移 ${SERVICE_NAME} 的启动参数，请检查 ExecStart 并手动设置 --interval。原程序未替换。" >&2
     exit 1
   fi
@@ -415,6 +465,7 @@ update_systemd_agent() (
       echo "已将旧间隔参数迁移为 --interval。"
     fi
     echo "已更新并重启 ${SERVICE_NAME}。"
+    echo "更新完成。"
     exit 0
   fi
 
@@ -428,29 +479,180 @@ update_systemd_agent() (
   exit 1
 )
 
+# 由 migrate_legacy_service 的 EXIT trap 调用。恢复失败时保留暂存目录供人工检查。
+finish_migration() {
+  if [[ -n "$profile_tmp" ]]; then rm -f -- "$profile_tmp"; fi
+  if [[ "$committed" != yes ]]; then
+    if [[ "$switched" == yes ]]; then
+      echo "迁移失败，正在恢复原服务。" >&2
+      ${SUDO_CMD} systemctl stop "$SERVICE_NAME" || return 1
+      if [[ "$new_enabled" == yes ]]; then
+        ${SUDO_CMD} systemctl disable --quiet $runtime "$SERVICE_NAME" || return 1
+      fi
+      if ${SUDO_CMD} test -f "$bin_dir/old"; then
+        ${SUDO_CMD} mv "$bin_dir/old" "$LEGACY_BINARY" || return 1
+      fi
+      if ${SUDO_CMD} test -f "$unit_dir/old"; then
+        ${SUDO_CMD} mv "$unit_dir/old" "$LEGACY_UNIT" || return 1
+      fi
+    fi
+    if [[ "$installed_bin" == yes ]]; then ${SUDO_CMD} rm -f "$AGENT_INSTALL_PATH"; fi
+    if [[ "$installed_unit" == yes ]]; then
+      ${SUDO_CMD} rm -f "$SERVICE_FILE_PATH"
+      ${SUDO_CMD} systemctl daemon-reload || return 1
+    fi
+    if [[ "$switched" == yes ]]; then
+      if [[ "$old_disabled" == yes ]]; then
+        ${SUDO_CMD} systemctl enable --quiet $runtime "$LEGACY_SERVICE" || return 1
+      fi
+      if [[ "$state" == active ]]; then
+        ${SUDO_CMD} systemctl start "$LEGACY_SERVICE" || return 1
+      fi
+    fi
+  fi
+  ${SUDO_CMD} rm -rf -- "$unit_dir" "$bin_dir"
+}
+
+# 只迁移安装用户当前配置文件里的 Agent 变量，绝不执行或打印文件内容。
+prepare_profile() {
+  awk '
+    /^[[:space:]]*(export[[:space:]]+)?(XUGOU|LUNA)_[A-Z0-9_]+=/ {
+      name = $0
+      sub(/=.*/, "", name)
+      sub(/^[[:space:]]*(export[[:space:]]+)?/, "", name)
+      prefix = name ~ /^XUGOU_/ ? "old" : "new"
+      sub(/^[A-Z]+_/, "", name)
+      if (name in seen && seen[name] != prefix) exit 2
+      seen[name] = prefix
+      if (prefix == "old") sub(/XUGOU_/, "LUNA_")
+    }
+    { print }
+  ' "$1" > "$2"
+}
+
+# 旧服务、旧程序一直保留到新服务通过启动检查，出错时按原状态恢复。
+migrate_legacy_service() (
+  local enabled state dropins unit_dir bin_dir="" profile profile_tmp=""
+  local switched=no installed_unit=no installed_bin=no committed=no
+  local runtime="" new_enabled=no old_disabled=no
+  if [[ -e "$SERVICE_FILE_PATH" || -L "$SERVICE_FILE_PATH" ||
+        -e "$AGENT_INSTALL_PATH" || -L "$AGENT_INSTALL_PATH" ]] ||
+     ${SUDO_CMD} systemctl cat "$SERVICE_NAME" >/dev/null 2>&1; then
+    echo "已存在 LunaProbe 服务或程序。请先确认两套安装，未覆盖任何文件。" >&2
+    exit 1
+  fi
+  if [[ -L "$LEGACY_UNIT" || -L "$LEGACY_BINARY" || ! -f "$LEGACY_BINARY" ]]; then
+    echo "无法确认旧版服务或程序路径，已取消迁移。" >&2
+    exit 1
+  fi
+  dropins=$(${SUDO_CMD} systemctl show "$LEGACY_SERVICE" --property=DropInPaths --value) || exit 1
+  if [[ -n "$dropins" || -d "$SERVICE_FILE_PATH.d" ]]; then
+    echo "检测到 systemd 覆盖配置，请先手动合并，已取消迁移。" >&2
+    exit 1
+  fi
+  enabled=$(${SUDO_CMD} systemctl is-enabled "$LEGACY_SERVICE") || true
+  case "$enabled" in
+    enabled|disabled) ;;
+    enabled-runtime) runtime=--runtime ;;
+    *) echo "旧服务的自启状态无法安全迁移，已取消更新。" >&2; exit 1 ;;
+  esac
+  state=$(${SUDO_CMD} systemctl is-active "$LEGACY_SERVICE") || true
+  case "$state" in
+    active|inactive|failed) ;;
+    *) echo "旧服务状态不稳定，请稍后重试。" >&2; exit 1 ;;
+  esac
+
+  unit_dir=$(${SUDO_CMD} mktemp -d "$SERVICE_FILE_PATH.update.XXXXXXXX") || exit 1
+  trap 'finish_migration || echo "恢复未完成，请检查服务状态及暂存目录：$unit_dir $bin_dir" >&2' EXIT
+  bin_dir=$(${SUDO_CMD} mktemp -d "$AGENT_INSTALL_PATH.update.XXXXXXXX") || exit 1
+  if ! prepare_service "$unit_dir/new" "$LEGACY_BINARY" "$LEGACY_UNIT" >/dev/null; then
+    echo "旧服务的启动命令或环境配置无法安全迁移，原服务未改动。" >&2
+    exit 1
+  fi
+  ${SUDO_CMD} chmod 600 "$unit_dir/new" || exit 1
+  ${SUDO_CMD} install -m 0755 "$DOWNLOADED_AGENT" "$bin_dir/new" || exit 1
+
+  profile=$(detect_shell_rc)
+  if [[ -f "$profile" ]] && grep -Eq '^[[:space:]]*(export[[:space:]]+)?XUGOU_[A-Z0-9_]+=' "$profile"; then
+    if [[ -L "$profile" ]]; then
+      echo "Shell 配置文件是符号链接，请先手动迁移旧环境变量。" >&2
+      exit 1
+    fi
+    profile_tmp=$(mktemp "$profile.XXXXXXXX") || exit 1
+    if ! prepare_profile "$profile" "$profile_tmp"; then
+      echo "Shell 配置中存在变量冲突或读取错误，原服务未改动。" >&2
+      exit 1
+    fi
+  fi
+
+  # 创建新文件时不覆盖并发出现的同名文件。
+  ${SUDO_CMD} ln "$bin_dir/new" "$AGENT_INSTALL_PATH" || exit 1
+  installed_bin=yes
+  ${SUDO_CMD} ln "$unit_dir/new" "$SERVICE_FILE_PATH" || exit 1
+  installed_unit=yes
+  ${SUDO_CMD} systemctl daemon-reload || exit 1
+  ${SUDO_CMD} systemctl stop "$LEGACY_SERVICE" || exit 1
+  switched=yes
+  ${SUDO_CMD} systemctl start "$SERVICE_NAME" || exit 1
+  ${SUDO_CMD} systemctl is-active --quiet "$SERVICE_NAME" || exit 1
+  if [[ "$enabled" != disabled ]]; then
+    ${SUDO_CMD} systemctl enable --quiet $runtime "$SERVICE_NAME" || exit 1
+    new_enabled=yes
+    ${SUDO_CMD} systemctl disable --quiet $runtime "$LEGACY_SERVICE" || exit 1
+    old_disabled=yes
+  fi
+
+  ${SUDO_CMD} mv "$LEGACY_UNIT" "$unit_dir/old" || exit 1
+  ${SUDO_CMD} mv "$LEGACY_BINARY" "$bin_dir/old" || exit 1
+  ${SUDO_CMD} systemctl daemon-reload || exit 1
+  ${SUDO_CMD} systemctl is-active --quiet "$SERVICE_NAME" || exit 1
+  if [[ -n "$profile_tmp" ]]; then
+    mv "$profile_tmp" "$profile" || exit 1
+  fi
+  committed=yes
+  echo "已迁移配置并启动 ${SERVICE_NAME}。"
+)
+
 # --- 更新 Agent ---
 do_update() {
   detect_os_arch
-  echo "开始更新 ${AGENT_NAME}..."
+  echo "开始更新 LunaProbe Agent..."
+  if [[ "$PLATFORM" == linux && -f "$LEGACY_UNIT" ]]; then
+    echo "检测到旧版服务，准备迁移配置..."
+  fi
   download_agent
 
-  if [[ "$PLATFORM" == linux && -f "$SERVICE_FILE_PATH" ]]; then
+  if [[ "$PLATFORM" == linux && -f "$LEGACY_UNIT" ]]; then
+    if [[ "${DOWNLOADED_AGENT##*/}" != luna-agent-* ]]; then
+      echo "当前发布包不是 LunaProbe Agent，已取消迁移。" >&2
+      exit 1
+    fi
+    migrate_legacy_service || return 1
+  elif [[ "$PLATFORM" == linux && -f "$SERVICE_FILE_PATH" ]]; then
     if ! command -v systemctl &> /dev/null || [[ ! -f "$AGENT_INSTALL_PATH" ]]; then
       echo "找不到 systemctl 或已安装的 Agent，请检查原服务的安装路径。" >&2
       exit 1
     fi
 
     update_systemd_agent
+    return
   else
     local target="./${AGENT_NAME}${EXTENSION}"
     mv -f "$DOWNLOADED_AGENT" "$target"
     echo "程序已更新至 ${target}，请使用原启动参数或配置文件手动重启。"
   fi
+  echo "更新完成。"
 }
 
 # --- 卸载 Agent ---
 do_uninstall() {
   detect_os_arch # Needed to know if we are on Linux for service removal
+  if [[ "$PLATFORM" == linux && ! -f "$SERVICE_FILE_PATH" && -f "$LEGACY_UNIT" ]]; then
+    AGENT_NAME="$LEGACY_NAME"
+    SERVICE_NAME="$LEGACY_SERVICE"
+    SERVICE_FILE_PATH="$LEGACY_UNIT"
+    AGENT_INSTALL_PATH="$LEGACY_BINARY"
+  fi
 
   echo "开始卸载 ${AGENT_NAME}..."
 

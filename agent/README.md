@@ -38,17 +38,23 @@ sudo systemctl status luna-agent
 sudo journalctl -u luna-agent -n 50
 ```
 
-使用安装时的用户运行更新命令。校验通过后才会替换程序。从 v0.2.0 开始，脚本安装的 systemd 服务沿用原服务文件和启动参数（包括令牌和上报间隔），无需重新导出环境变量。手动安装时请在程序所在目录执行，更新后用原配置手动重启。
-
-使用 `main` 分支的脚本更新时，`update` 会把 systemd 服务文件中 `ExecStart` 的旧间隔参数合并为 `--interval`（秒）。优先保留已有的 `--interval` 或 `-i`，其次取 `--report-interval`，最后取 `--collect-interval`。例如 `--collect-interval 10 --report-interval 300` 会改为 `--interval 300`，采集与上报均每 300 秒执行一次。无法安全解析时会在替换程序前停止。手写的启动脚本或 systemd 覆盖文件需自行检查。
+使用安装时的用户运行以下更新命令。校验通过后才会替换程序。手动安装时请在程序所在目录执行，更新后用原配置手动重启。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MarSeventh/LunaProbe/main/install-agent.sh | bash -s -- update
 ```
 
-卸载时将末尾的 `update` 换为 `uninstall`。手动运行的客户端请先停止进程。另请清理 Shell 配置文件中保存的变量，按需从面板移除主机。
+### 旧版 systemd 服务迁移
 
-**旧版兼容**：现有服务沿用 `xugou-agent.service`，无需重复安装。新程序兼容旧的 `.xugou-agent.yaml` 和 `XUGOU_*` 环境变量。新版安装脚本也可以从本仓库改名前的 Release 下载并校验旧文件名的安装包。
+如果由旧脚本安装，`update` 会把 `/usr/local/bin/xugou-agent` 和 `xugou-agent.service` 迁移为 `/usr/local/bin/luna-agent` 和 `luna-agent.service`，保留面板地址、令牌、其他启动参数及开机自启设置。切换时上报会短暂中断。脚本检查新服务启动状态后才清理旧文件，切换失败时尝试恢复原服务。
+
+服务内和当前安装用户 Shell 配置文件中的 `XUGOU_*` 变量将改为 `LUNA_*`。重新打开终端即可使用新变量。新旧服务或变量冲突、存在 systemd 覆盖配置或外部环境文件时，脚本会停止自动迁移，请先检查自定义配置。手动安装仍可读取旧版 `.xugou-agent.yaml` 和 `XUGOU_*` 环境变量。
+
+使用 `main` 分支的脚本更新时，`update` 会把 systemd 服务文件中 `ExecStart` 的旧间隔参数合并为 `--interval`（秒）。优先保留已有的 `--interval` 或 `-i`，其次取 `--report-interval`，最后取 `--collect-interval`。例如 `--collect-interval 10 --report-interval 300` 会改为 `--interval 300`，采集与上报均每 300 秒执行一次。无法安全解析时会在替换程序前停止。手写的启动脚本或 systemd 覆盖文件需自行检查。
+
+### 卸载
+
+卸载时将末尾的 `update` 换为 `uninstall`。手动运行的客户端请先停止进程。另请清理 Shell 配置文件中保存的变量，按需从面板移除主机。
 
 ## 从源码构建
 
