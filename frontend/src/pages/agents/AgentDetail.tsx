@@ -1,3 +1,4 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useAuth } from "@/providers/AuthProvider";
 import { SquareTerminal } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -10,7 +11,7 @@ import LoadingSpinner from "../../components/LoadingSpinner";
 import {
   ArrowLeftIcon,
   Pencil1Icon,
-  Cross2Icon,
+  TrashIcon,
   ReloadIcon,
 } from "@radix-ui/react-icons";
 import { getAgent, deleteAgent, getAgentMetrics } from "../../api/agents";
@@ -112,21 +113,14 @@ const AgentDetail = () => {
   };
 
   const handleDelete = async () => {
-    if (!confirm(t("agent.deleteConfirm"))) {
-      return;
-    }
-
     try {
       setDeleteLoading(true);
-      toast.loading(t("agent.deleting")); // Added
 
       const response = await deleteAgent(Number(id));
 
       if (response.success) {
         toast.success(t("agent.deleteSuccess"));
-        setTimeout(() => {
-          navigate("/agents");
-        }, 3000);
+        navigate("/agents");
       } else {
         toast.error(response.message || t("agent.deleteError"));
       }
@@ -238,14 +232,12 @@ const AgentDetail = () => {
             <Pencil1Icon />
             {t("agent.edit")}
           </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={deleteLoading}
-          >
-            <Cross2Icon />
-            {deleteLoading ? t("common.deleting") : t("agent.delete")}
-          </Button>
+          <DeleteDialog name={agent.name} description={t("agent.deleteConfirm")} onConfirm={handleDelete}>
+            <Button variant="destructive" disabled={deleteLoading}>
+              <TrashIcon />
+              {deleteLoading ? t("common.deleting") : t("agent.delete")}
+            </Button>
+          </DeleteDialog>
         </Flex>
       </Flex>
       <Box py="3">

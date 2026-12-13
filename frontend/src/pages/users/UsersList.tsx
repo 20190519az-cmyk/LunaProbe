@@ -1,14 +1,8 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useState, useEffect } from "react";
 import { Table, Text, Flex, Heading, Box } from "@radix-ui/themes";
 import {
   Button,
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
   Card, // 导入 Card
   Switch, // 导入 Switch
 } from "@/components/ui";
@@ -195,34 +189,12 @@ const UsersList = () => {
                         {t("common.edit")}
                       </Button>
                       {user.role !== "admin" && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="secondary">
-                              {t("common.delete")}
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogTitle>
-                              {t("common.deleteConfirmation")}
-                            </AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {t("users.deleteConfirm", {
-                                username: user.username,
-                              })}
-                            </AlertDialogDescription>
-                            <Flex gap="3" mt="4" justify="end">
-                              <AlertDialogCancel>
-                                {t("common.cancel")}
-                              </AlertDialogCancel>
-                              {/* 修复：直接在 onClick 中调用 handleDelete 并传入 user.id */}
-                              <AlertDialogAction
-                                onClick={() => handleDelete(user.id)}
-                              >
-                                {t("common.delete")}
-                              </AlertDialogAction>
-                            </Flex>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        <DeleteDialog
+                          description={t("users.deleteConfirm", { username: user.username })}
+                          onConfirm={() => handleDelete(user.id)}
+                        >
+                          <Button variant="secondary">{t("common.delete")}</Button>
+                        </DeleteDialog>
                       )}
                     </Flex>
                   </Table.Cell>

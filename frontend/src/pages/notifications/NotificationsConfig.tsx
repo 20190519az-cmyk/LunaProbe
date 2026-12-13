@@ -1,3 +1,4 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useState, useEffect, useRef } from "react";
 import {
   Box,
@@ -21,6 +22,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
   Select,
   SelectItem,
@@ -1358,12 +1360,12 @@ const NotificationsConfig = () => {
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className="dialog-form">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {t("notifications.channels.dialogDescription")}
-          </DialogDescription>
-          <div className="grid min-w-0 gap-3">
+          <div className="dialog-fields">
+            <DialogDescription>
+              {t("notifications.channels.dialogDescription")}
+            </DialogDescription>
             <TextField.Input
               placeholder={t("notifications.channels.name")}
               value={channelForm.name}
@@ -1372,7 +1374,7 @@ const NotificationsConfig = () => {
               }
             />
             {channelFormErrors.name && (
-              <Text size="1" color="red">
+              <Text role="alert" className="text-xs text-destructive">
                 {channelFormErrors.name}
               </Text>
             )}
@@ -1382,7 +1384,7 @@ const NotificationsConfig = () => {
                 setChannelForm({ ...channelForm, type: value })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("notifications.channels.type")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1425,7 +1427,7 @@ const NotificationsConfig = () => {
                   }
                 />
                 {channelFormErrors.botToken && (
-                  <Text size="1" color="red">
+                  <Text role="alert" className="text-xs text-destructive">
                     {channelFormErrors.botToken}
                   </Text>
                 )}
@@ -1440,7 +1442,7 @@ const NotificationsConfig = () => {
                   }
                 />
                 {channelFormErrors.chatId && (
-                  <Text size="1" color="red">
+                  <Text role="alert" className="text-xs text-destructive">
                     {channelFormErrors.chatId}
                   </Text>
                 )}
@@ -1459,7 +1461,7 @@ const NotificationsConfig = () => {
                   }
                 />
                 {channelFormErrors.apiKey && (
-                  <Text size="1" color="red">
+                  <Text role="alert" className="text-xs text-destructive">
                     {channelFormErrors.apiKey}
                   </Text>
                 )}
@@ -1474,7 +1476,7 @@ const NotificationsConfig = () => {
                   }
                 />
                 {channelFormErrors.from && (
-                  <Text size="1" color="red">
+                  <Text role="alert" className="text-xs text-destructive">
                     {channelFormErrors.from}
                   </Text>
                 )}
@@ -1489,7 +1491,7 @@ const NotificationsConfig = () => {
                   }
                 />
                 {channelFormErrors.to && (
-                  <Text size="1" color="red">
+                  <Text role="alert" className="text-xs text-destructive">
                     {channelFormErrors.to}
                   </Text>
                 )}
@@ -1512,51 +1514,25 @@ const NotificationsConfig = () => {
                     }
                   />
                   {channelFormErrors.webhookUrl && (
-                    <Text size="1" color="red">
+                    <Text role="alert" className="text-xs text-destructive">
                       {channelFormErrors.webhookUrl}
                     </Text>
                   )}
                 </>
               )}
           </div>
-          <div className="flex flex-wrap justify-end gap-3">
+          <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost">{t("common.cancel")}</Button>
             </DialogClose>
             <Button onClick={handleSaveChannel} disabled={saving}>
               {saving ? t("common.savingChanges") : t("common.save")}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     );
   };
-
-  // 渲染删除渠道对话框
-  const renderDeleteChannelDialog = () => (
-    <Dialog open={isDeleteChannelOpen} onOpenChange={setIsDeleteChannelOpen}>
-      <DialogContent>
-        <DialogTitle>
-          {t("notifications.channels.deleteConfirmTitle")}
-        </DialogTitle>
-        <DialogDescription>
-          {t("notifications.channels.deleteConfirmMessage")}
-        </DialogDescription>
-        <Flex gap="3" mt="4" justify="end">
-          <DialogClose asChild>
-            <Button variant="ghost">{t("common.cancel")}</Button>
-          </DialogClose>
-          <Button
-            variant="destructive"
-            onClick={handleConfirmDeleteChannel}
-            disabled={saving}
-          >
-            {saving ? t("common.deleting") : t("common.delete")}
-          </Button>
-        </Flex>
-      </DialogContent>
-    </Dialog>
-  );
 
   // 渲染模板对话框
   const renderTemplateDialog = () => {
@@ -1565,13 +1541,13 @@ const NotificationsConfig = () => {
         open={isTemplateDialogOpen}
         onOpenChange={setIsTemplateDialogOpen}
       >
-        <DialogContent>
+        <DialogContent className="dialog-form" aria-describedby={undefined}>
           <DialogTitle>
             {selectedTemplate
               ? t("notifications.templates.edit")
               : t("notifications.templates.add")}
           </DialogTitle>
-          <div className="grid min-w-0 gap-3">
+          <div className="dialog-fields">
             <TextField.Input
               placeholder={t("notifications.templates.name")}
               value={templateForm.name}
@@ -1585,7 +1561,7 @@ const NotificationsConfig = () => {
                 setTemplateForm({ ...templateForm, type: value })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("notifications.templates.title")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1611,7 +1587,7 @@ const NotificationsConfig = () => {
               onChange={(e) =>
                 setTemplateForm({ ...templateForm, content: e.target.value })
               }
-              rows={8}
+              rows={5}
             />
             <Box>
               <Text size="2" weight="medium" mb="2">
@@ -1622,6 +1598,7 @@ const NotificationsConfig = () => {
                   <Button
                     key={variable.value}
                     size="sm"
+                    className="h-8 px-2.5 text-xs sm:h-7"
                     variant="secondary"
                     onClick={() => insertVariable(variable.value)}
                   >
@@ -1631,50 +1608,20 @@ const NotificationsConfig = () => {
               </div>
             </Box>
           </div>
-          <div className="flex flex-wrap justify-end gap-3">
+          <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost">{t("common.cancel")}</Button>
             </DialogClose>
             <Button onClick={handleSaveTemplate} disabled={saving}>
               {saving ? t("common.savingChanges") : t("common.save")}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     );
   };
 
   // 渲染删除模板对话框
-  const renderDeleteTemplateDialog = () => {
-    return (
-      <Dialog
-        open={isDeleteTemplateOpen}
-        onOpenChange={setIsDeleteTemplateOpen}
-      >
-        <DialogContent>
-          <DialogTitle>
-            {t("notifications.templates.deleteConfirmTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("notifications.templates.deleteConfirmMessage")}
-          </DialogDescription>
-          <Flex gap="3" mt="4" justify="end">
-            <DialogClose asChild>
-              <Button variant="ghost">{t("common.cancel")}</Button>
-            </DialogClose>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmDeleteTemplate}
-              disabled={saving}
-            >
-              {saving ? t("common.deleting") : t("common.delete")}
-            </Button>
-          </Flex>
-        </DialogContent>
-      </Dialog>
-    );
-  };
-
   return (
     <Box>
       <Container>
@@ -1744,9 +1691,25 @@ const NotificationsConfig = () => {
       </Container>
 
       {renderChannelDialog()}
-      {renderDeleteChannelDialog()}
+      <DeleteDialog
+        open={isDeleteChannelOpen}
+        onOpenChange={setIsDeleteChannelOpen}
+        title={t("notifications.channels.deleteConfirmTitle")}
+        name={channels.find(channel => channel.id === selectedChannelId)?.name}
+        description={t("notifications.channels.deleteConfirmMessage")}
+        busy={saving}
+        onConfirm={handleConfirmDeleteChannel}
+      />
       {renderTemplateDialog()}
-      {renderDeleteTemplateDialog()}
+      <DeleteDialog
+        open={isDeleteTemplateOpen}
+        onOpenChange={setIsDeleteTemplateOpen}
+        title={t("notifications.templates.deleteConfirmTitle")}
+        name={selectedTemplate?.name}
+        description={t("notifications.templates.deleteConfirmMessage")}
+        busy={saving}
+        onConfirm={handleConfirmDeleteTemplate}
+      />
     </Box>
   );
 };

@@ -3,6 +3,7 @@ import { lazy, Suspense, ReactNode } from "react";
 
 // 布局
 import Settings from "../pages/settings/Settings";
+import LoadingSpinner from "../components/LoadingSpinner";
 import Layout from "../components/Layout";
 import UsersList from "../pages/users/UsersList";
 import UserProfile from "../pages/users/UserProfile";
@@ -61,11 +62,7 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
 const protectedRoutes: RouteObject[] = [
   {
     path: "/dashboard",
-    element: (
-      <Suspense>
-        <Dashboard />
-      </Suspense>
-    ),
+    element: <Dashboard />,
   },
   // 代理页面
   {
@@ -73,39 +70,23 @@ const protectedRoutes: RouteObject[] = [
     children: [
       {
         path: "",
-        element: (
-          <Suspense>
-            <AgentsList />
-          </Suspense>
-        ),
+        element: <AgentsList />,
       },
       {
         path: ":id/ssh",
-        element: <Suspense><AgentTerminal /></Suspense>,
+        element: <AgentTerminal />,
       },
       {
         path: ":id",
-        element: (
-          <Suspense>
-            <AgentDetail />
-          </Suspense>
-        ),
+        element: <AgentDetail />,
       },
       {
         path: "create",
-        element: (
-          <Suspense>
-            <CreateAgent />
-          </Suspense>
-        ),
+        element: <CreateAgent />,
       },
       {
         path: "edit/:id",
-        element: (
-          <Suspense>
-            <EditAgent />
-          </Suspense>
-        ),
+        element: <EditAgent />,
       },
     ],
   },
@@ -115,11 +96,7 @@ const protectedRoutes: RouteObject[] = [
     children: [
       {
         path: "public/:userId",
-        element: (
-          <Suspense>
-            <StatusPage />
-          </Suspense>
-        ),
+        element: <StatusPage />,
       },
       { path: "config", element: <Navigate to="/settings/status" replace /> },
     ],
@@ -130,35 +107,19 @@ const protectedRoutes: RouteObject[] = [
     children: [
       {
         path: "",
-        element: (
-          <Suspense>
-            <MonitorsList />
-          </Suspense>
-        ),
+        element: <MonitorsList />,
       },
       {
         path: ":id",
-        element: (
-          <Suspense>
-            <MonitorDetail />
-          </Suspense>
-        ),
+        element: <MonitorDetail />,
       },
       {
         path: "create",
-        element: (
-          <Suspense>
-            <CreateMonitor />
-          </Suspense>
-        ),
+        element: <CreateMonitor />,
       },
       {
         path: "edit/:id",
-        element: (
-          <Suspense>
-            <EditMonitor />
-          </Suspense>
-        ),
+        element: <EditMonitor />,
       },
     ],
   },
@@ -185,35 +146,19 @@ const protectedRoutes: RouteObject[] = [
 const publicRoutes: RouteObject[] = [
   {
     path: "/",
-    element: (
-      <Suspense>
-        <Dashboard />
-      </Suspense>
-    ),
+    element: <Dashboard />,
   },
   {
     path: "/login",
-    element: (
-      <Suspense>
-        <Login />
-      </Suspense>
-    ),
+    element: <Login />,
   },
   {
     path: "/register",
-    element: (
-      <Suspense>
-        <Register />
-      </Suspense>
-    ),
+    element: <Register />,
   },
   {
     path: "*",
-    element: (
-      <Suspense>
-        <NotFound />
-      </Suspense>
-    ),
+    element: <NotFound />,
   },
 ];
 
@@ -223,7 +168,9 @@ const router = createBrowserRouter(
     {
       element: (
         <LayoutWrapper>
-          <Outlet />
+          <Suspense fallback={<div className="grid min-h-[45dvh] place-items-center"><LoadingSpinner /></div>}>
+            <Outlet />
+          </Suspense>
         </LayoutWrapper>
       ),
       children: [...protectedRoutes, ...publicRoutes],

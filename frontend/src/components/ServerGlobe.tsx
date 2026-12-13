@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Maximize, Minimize, Minus, Pause, Play, Plus } from "lucide-react";
+import { ChevronDown, LocateFixed, Maximize, Minimize, Minus, Pause, Play, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { centralNode, globeScene, type GlobeNode } from "../lib/globe";
 import { locationOf, locationText, flag } from "../lib/location";
@@ -19,6 +19,8 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
   const draw = useMemo(() => globeScene(nodes, hub), [nodes, hub]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const camera = useRef({ lat: hub?.latitude ?? 26, lng: hub?.longitude ?? 90 });
+  const elapsed = useRef(0);
+  const redraw = useRef<() => void>();
   const [zoom, setZoom] = useState(1);
   const [expanded, setExpanded] = useState(false);
   const [rotating, setRotating] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -48,11 +50,17 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
     if (!element || !ctx) return;
     let frame = 0;
     let last = 0;
-    let visible = true;
-    let previousView = "";
+    let visible = false;
+    const schedule = () => {
+      if (visible && !frame) frame = requestAnimationFrame(animate);
+    };
     const animate = (time: number) => {
-      frame = requestAnimationFrame(animate);
-      if (!visible || time - last < 32) return;
+      frame = 0;
+      if (!visible) return;
+      if (rotating) {
+        schedule();
+        if (time - last < 32) return;
+      }
       const { clientWidth: w, clientHeight: h } = element;
       if (!w || !h) return;
       const scale = Math.min(devicePixelRatio, 2);
@@ -60,22 +68,31 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
         element.width = Math.round(w*scale);
         element.height = Math.round(h*scale);
       }
-      if (rotating && !drag.current && !hover) {
-        camera.current.lng += Math.min(time - last, 60) * .004;
+      if (rotating) {
+        const delta = Math.min(time - last, 60);
+        elapsed.current += delta;
+        if (!drag.current && !hover) camera.current.lng += delta * .004;
       }
       last = time;
-      const view = [w, h, scale, camera.current.lat, camera.current.lng].join(":");
-      if (!rotating && previousView === view) return;
-      previousView = view;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.translate(w / 2, h / 2);
-      hits.current = draw(ctx, Math.min(w, h) * (w < 460 ? .37 : .414) * zoom, camera.current.lat, camera.current.lng, rotating ? time : 0);
+      hits.current = draw(ctx, Math.min(w, h) * (w < 460 ? .37 : .414) * zoom, camera.current.lat, camera.current.lng, elapsed.current);
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    redraw.current = schedule;
+    const resize = new ResizeObserver(schedule);
+    resize.observe(element);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    });
     observer.observe(element);
-    frame = requestAnimationFrame(animate);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      redraw.current = undefined;
+    };
   }, [draw, zoom, rotating, hover]);
 
   function nearest(event: React.PointerEvent<HTMLCanvasElement>) {
@@ -102,6 +119,7 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
           setHover(undefined);
           camera.current.lng -= dx * .38 / zoom;
           camera.current.lat = Math.max(-89, Math.min(89, camera.current.lat + dy * .38 / zoom));
+          redraw.current?.();
           drag.current = { x: event.clientX, y: event.clientY, moved: true };
         }}
         onPointerLeave={() => setHover(undefined)}
@@ -131,14 +149,18 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
         <button type="button" title={t("geo.zoomIn")} disabled={zoom >= 3} onClick={() => setZoom(Math.min(3, zoom + .2))}><Plus /></button>
       </div>
       {!!nodes.length && (
-        <select className="absolute bottom-4 left-4 h-9 max-w-[55%] truncate rounded-lg border border-white/15 bg-slate-900/80 px-2 text-xs text-white"
-          aria-label={t("geo.focus")} value="" onChange={event => {
-            const node = nodes.find(n => n.id === Number(event.target.value));
-            if (node) select(node);
-          }}>
-          <option value="" disabled>{t("geo.focus")}</option>
-          {nodes.map(node => <option key={node.id} value={node.id}>{flag(node.country)} {node.name}</option>)}
-        </select>
+        <div className="absolute bottom-4 left-4 max-w-[55%]">
+          <LocateFixed className="pointer-events-none absolute left-3 top-2.5 size-4 text-teal-200" />
+          <select className="h-9 w-full max-w-48 cursor-pointer appearance-none truncate rounded-xl border border-white/10 bg-slate-900/60 pr-8 pl-9 text-xs text-slate-100 hover:border-teal-300/40"
+            aria-label={t("geo.focus")} value="" onChange={event => {
+              const node = nodes.find(n => n.id === Number(event.target.value));
+              if (node) select(node);
+            }}>
+            <option value="" disabled>{t("geo.focus")}</option>
+            {nodes.map(node => <option key={node.id} value={node.id}>{flag(node.country)} {node.name}</option>)}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 size-4 text-slate-400" />
+        </div>
       )}
       {hover && (
         <div className="pointer-events-none absolute bottom-16 left-1/2 max-w-[85%] -translate-x-1/2 rounded-xl border border-white/20 bg-slate-950/90 px-4 py-2 text-center text-sm">

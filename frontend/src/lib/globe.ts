@@ -43,10 +43,10 @@ function route(from: GlobeNode, to: GlobeNode) {
 }
 
 const grid: Vector[][] = [];
-for (let lat = -75; lat <= 75; lat += 15) {
+for (let lat = -60; lat <= 60; lat += 20) {
   grid.push(Array.from({ length: 121 }, (_, i) => vector(lat, i * 3)));
 }
-for (let lng = 0; lng < 360; lng += 15) {
+for (let lng = 0; lng < 360; lng += 20) {
   grid.push(Array.from({ length: 61 }, (_, i) => vector(i * 3 - 90, lng)));
 }
 
@@ -86,75 +86,105 @@ export function globeScene(nodes: GlobeNode[], hub?: GlobeNode) {
       return [(x*c - z*s) * radius, (depth*u - y*v) * radius, y*u + depth*v];
     };
 
-    const ocean = ctx.createRadialGradient(-radius*.35, -radius*.55, 0, 0, 0, radius);
-    ocean.addColorStop(0, "#124970");
-    ocean.addColorStop(.6, "#09294c");
-    ocean.addColorStop(.94, "#061c39");
-    ocean.addColorStop(1, "#14648a");
+    // A translucent limb keeps the silhouette visible without filling the ocean.
+    const atmosphere = ctx.createRadialGradient(0, 0, radius * .72, 0, 0, radius * 1.1);
+    atmosphere.addColorStop(0, "#178ade00");
+    atmosphere.addColorStop(.62, "#199feb10");
+    atmosphere.addColorStop(.73, "#60dbff32");
+    atmosphere.addColorStop(.77, "#209deb18");
+    atmosphere.addColorStop(1, "#209deb00");
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = atmosphere;
+    ctx.fill();
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.setLineDash([.5, 3.5]);
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.fillStyle = ocean;
-    ctx.shadowColor = "#34c9ff70";
-    ctx.shadowBlur = 32;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#69e2ffb3";
+    ctx.strokeStyle = "#8aeaffaa";
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.strokeStyle = "#72cef529";
-    ctx.lineWidth = 0.65;
+    ctx.setLineDash([1, 5]);
+    ctx.strokeStyle = "#72cef538";
+    ctx.lineWidth = .8;
     ctx.beginPath();
     for (const line of grid) {
       let start = true;
       for (const point of line) {
         const [x, y, z] = project(point);
-        if (z <= 0) { start = true; continue; }
+        if (z <= .06) { start = true; continue; }
         if (start) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
         start = false;
       }
     }
     ctx.stroke();
-    const tint = ctx.createLinearGradient(0, -radius, radius * .6, radius);
-    tint.addColorStop(0, "#64eff3");
-    tint.addColorStop(.5, "#35a2da");
-    tint.addColorStop(1, "#4367b1");
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    for (const point of land) {
-      const [x, y, depth] = project(point);
-      if (depth <= 0) continue;
-      const r = Math.max(.72, radius * .0079) * (.38 + .62 * Math.sqrt(depth));
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-    }
-    ctx.fill();
 
-    ctx.lineWidth = 1.35;
-    ctx.strokeStyle = "#69ffe6c2";
-    ctx.shadowColor = "#33f9ec";
-    ctx.shadowBlur = 6;
+    const tint = ctx.createLinearGradient(-radius * .4, -radius, radius * .4, radius);
+    tint.addColorStop(0, "#a1ffed");
+    tint.addColorStop(.48, "#4ac9ff");
+    tint.addColorStop(1, "#7991ff");
+    const size = Math.min(2.6, Math.max(.67, radius * .0055));
+    // Batch dots by brightness. Only a sparse, dim layer shows through from behind.
+    const distant = new Path2D();
+    const surface = new Path2D();
+    const highlights = new Path2D();
+    for (let i = 0; i < land.length; i++) {
+      const [x, y, depth] = project(land[i]);
+      if (depth < 0 && i % 3 !== 0) continue;
+      const bright = i % 7 === 0;
+      const path = depth < 0 ? distant : bright ? highlights : surface;
+      const r = size * (.38 + .62 * Math.sqrt(Math.abs(depth))) * (bright ? 1.2 : 1);
+      path.moveTo(x + r, y);
+      path.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = "#78b6ff3b";
+    ctx.fill(distant);
+    ctx.fillStyle = tint;
+    ctx.globalAlpha = .73;
+    ctx.fill(surface);
+    ctx.globalAlpha = 1;
+    ctx.fill(highlights);
+
+    ctx.setLineDash([3, 5]);
     for (const [index, path] of paths.entries()) {
-      const progress = (time / 3200 + index * .39) % 1;
-      const head = Math.floor(progress * (path.length - 1));
+      const progress = (time / 3600 + index * .39 + .2) % 1;
       let start = true;
       ctx.beginPath();
-      for (const [i, point] of path.entries()) {
+      for (const point of path) {
         const [x, y, z] = project(point);
         if (z < 0 && x*x + y*y < radius*radius) { start = true; continue; }
         if (start) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
-        if (i === head) {
-          ctx.moveTo(x + 1.7, y);
-          ctx.arc(x, y, 1.7, 0, Math.PI * 2);
-          ctx.moveTo(x, y);
-        }
         start = false;
       }
+      // Separate the dashed route from the brighter land particles.
+      ctx.strokeStyle = "#061422aa";
+      ctx.lineWidth = 3;
       ctx.stroke();
+      ctx.strokeStyle = "#81ffe9de";
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+
+      // Interpolate along the arc so lights move smoothly even when zoomed in.
+      const position = progress * (path.length - 1);
+      const i = Math.floor(position);
+      const a = project(path[i]);
+      const b = project(path[i + 1]);
+      const [x, y, z] = a.map((value, axis) => value + (b[axis] - value) * (position - i));
+      if (z < 0 && x*x + y*y < radius*radius) continue;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, 5);
+      glow.addColorStop(0, "#f4fffe");
+      glow.addColorStop(.24, "#83ffed");
+      glow.addColorStop(.45, "#5dffeb55");
+      glow.addColorStop(1, "#20ffef00");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 5, y - 5, 10, 10);
     }
-    ctx.shadowBlur = 0;
+    ctx.restore();
     const visible = [];
     for (const { node, point } of markers) {
       const [x, y, z] = project(point);
@@ -163,13 +193,13 @@ export function globeScene(nodes: GlobeNode[], hub?: GlobeNode) {
       const pulse = (time / 1900 + node.id * .27) % 1;
       const color = node.online ? "#67ffe4" : "#ff7386";
       ctx.beginPath();
-      ctx.arc(x, y, 5 + pulse * 11, 0, Math.PI * 2);
+      ctx.arc(x, y, 5 + pulse * 9, 0, Math.PI * 2);
       ctx.strokeStyle = color;
-      ctx.globalAlpha = 1 - pulse;
+      ctx.globalAlpha = .78 * (1 - pulse);
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.beginPath();
-      ctx.arc(x, y, node === hub ? 5 : 3.7, 0, Math.PI * 2);
+      ctx.arc(x, y, node === hub ? 4.2 : 3, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.shadowColor = color;
       ctx.shadowBlur = 12;

@@ -80,8 +80,12 @@
   :root.dark { color-scheme: dark; }
 }
 
+:root {
+  --luna-font: "JetBrains Mono Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
 .radix-themes.app-theme {
-  --default-font-family: "JetBrains Mono Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --default-font-family: var(--luna-font);
   --code-font-family: var(--default-font-family);
   --color-background: var(--background);
   --color-panel-solid: var(--card);
@@ -115,6 +119,78 @@
 }
 
 .app-main { width: 100%; max-width: 1480px; margin-inline: auto; }
+.app-main > .luna-loader, .app-main > div > .luna-loader, .settings-panel > .luna-loader {
+  display: grid;
+  min-height: 40dvh;
+}
+.luna-orbit { transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .luna-orbit { animation: luna-orbit 1.4s linear infinite; }
+  .luna-loader { animation: luna-appear .18s .1s both; }
+}
+@keyframes luna-orbit { to { transform: rotate(360deg); } }
+@keyframes luna-appear { from { opacity: 0; } }
+
+/* Radix portals are mounted outside .app-theme. */
+.luna-overlay {
+  @apply fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm dark:bg-black/55;
+}
+.luna-dialog {
+  @apply fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 text-sm text-foreground sm:p-6;
+  font-family: var(--luna-font);
+  overflow-wrap: anywhere;
+  border-color: color-mix(in srgb, var(--primary) 15%, var(--border));
+  background-image: radial-gradient(ellipse 80% 8rem at 15% 0, color-mix(in srgb, var(--primary) 7%, transparent), transparent);
+  box-shadow: 0 24px 80px #020b2438, 0 4px 16px #020b2414, inset 0 1px #ffffff0a;
+}
+.luna-dialog-title {
+  @apply flex items-center gap-3 text-lg leading-snug font-semibold;
+}
+[role="dialog"] .luna-dialog-title::before {
+  content: "";
+  @apply h-4 w-1 shrink-0 rounded-full bg-primary;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 40%, transparent);
+}
+.luna-dialog :is(.rt-TextFieldInput, .rt-TextAreaInput, [data-slot="select-trigger"]) {
+  @apply min-h-10 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground outline-none md:text-sm;
+}
+.luna-dialog :is(.rt-TextFieldInput, .rt-TextAreaInput):focus {
+  @apply border-ring ring-2 ring-ring/20;
+}
+.luna-dialog :is(.rt-TextFieldRoot, .rt-TextAreaRoot) { min-width: 0; }
+.luna-dialog [data-slot="select-value"] { @apply block truncate; }
+.luna-dialog :is(.rt-TextFieldChrome, .rt-TextAreaChrome) { display: none; }
+.luna-dialog .rt-TextAreaInput { resize: vertical; }
+.luna-dialog.dialog-form {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.dialog-fields {
+  @apply -mx-1 grid min-w-0 grid-cols-1 content-start gap-3 overflow-y-auto overscroll-contain p-1;
+  scrollbar-width: thin;
+}
+[data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-sonner-toast].luna-toast {
+  font-family: var(--luna-font);
+  border-radius: .8rem;
+  box-shadow: 0 12px 38px #020b2426, 0 2px 8px #020b2414;
+}
+[data-slot="dropdown-menu-item"], [data-slot="select-item"] {
+  @apply min-h-9 cursor-pointer rounded-lg;
+}
+[data-sonner-toast].luna-toast {
+  @apply border-border bg-card text-foreground;
+}
+.luna-toast[data-type="success"] [data-icon] { color: var(--primary); }
+.luna-toast[data-type="error"] [data-icon] { color: var(--destructive); }
+@media (prefers-reduced-motion: no-preference) {
+  .luna-overlay[data-state="open"] { animation: luna-appear .18s ease-out; }
+  .luna-overlay[data-state="closed"] { animation: luna-exit .12s ease-in; }
+  .luna-dialog[data-state="open"] { animation: luna-enter .2s cubic-bezier(.2,.8,.2,1); }
+  .luna-dialog[data-state="closed"] { animation: luna-exit .12s ease-in; }
+}
+@keyframes luna-exit { to { opacity: 0; } }
+@keyframes luna-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+}
 .app-main .rt-ContainerInner { max-width: none; }
 .app-main:has(> .ssh-session) { padding-block: .75rem; }
 .ssh-session {
@@ -161,7 +237,11 @@ body:has(.ssh-session.fixed) { overflow: hidden; }
 .settings-panel [data-slot="tabs-content"] { @apply px-1 sm:px-3; }
 .settings-panel [data-slot="card"] [data-slot="card"] { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; animation-duration: .01ms !important; }
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 .app-theme {
@@ -192,16 +272,19 @@ body:has(.ssh-session.fixed) { overflow: hidden; }
 .auth-shell button[type=submit] { margin-top: 6px; height: 44px; }
 
 .planet {
-  background-color: #051428;
+  background-color: #050e1b;
   background-image:
-    radial-gradient(circle at 50% 50%, #09375b88, transparent 66%),
-    radial-gradient(#a2d6ff29 .65px, transparent 1px);
-  background-size: 100% 100%, 15px 15px;
+    radial-gradient(ellipse at 48% 45%, #0b355682, transparent 69%),
+    radial-gradient(circle at 15% 34%, #89daff61 .7px, transparent 1px),
+    radial-gradient(circle at 64% 78%, #9fbaff45 .65px, transparent 1px),
+    radial-gradient(circle at 35% 60%, #6ed6ff30 .6px, transparent 1px);
+  background-size: 100% 100%, 157px 121px, 107px 83px, 53px 61px;
+  color-scheme: dark;
   color: #f3faff;
   isolation: isolate;
 }
 .planet button {
-  @apply grid size-9 place-items-center rounded-lg border border-white/10 bg-slate-900/50 hover:bg-white/15 disabled:opacity-40;
+  @apply grid size-9 place-items-center rounded-xl border border-white/10 bg-slate-900/50 text-slate-200 backdrop-blur-md transition-colors hover:border-teal-300/40 hover:bg-teal-300/10 hover:text-teal-200 disabled:opacity-40;
 }
 .planet button svg { width: 16px; height: 16px; }
 body:has(.planet.fixed) { overflow: hidden; }
@@ -257,8 +340,8 @@ body:has(.planet.fixed) { overflow: hidden; }
   vertical-align: -.04em;
 }
 .app-theme .planet {
-  border: 1px solid #2c6275;
-  box-shadow: inset 0 0 36px #0bc6ed0b;
+  border: 1px solid #234354;
+  box-shadow: inset 0 1px #abf7ff0a;
 }
 .app-theme .rt-Heading { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {

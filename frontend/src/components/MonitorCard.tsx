@@ -8,6 +8,7 @@ import {
 import { Card, Badge } from "./ui";
 import { MonitorWithDailyStatsAndStatusHistory } from "../types/monitors";
 import { useTranslation } from "react-i18next";
+import LoadingSpinner from "./LoadingSpinner";
 import StatusBar from "./MonitorStatusBar";
 import ResponseTimeChart from "./ResponseTimeChart";
 
@@ -39,14 +40,7 @@ const MonitorCard = ({ monitor }: MonitorCardProps) => {
         );
       case "checking":
       case "retrying":
-        return (
-          <QuestionMarkCircledIcon
-            width="16"
-            height="16"
-            color="var(--blue-9)"
-            style={{ animation: "spin 2s linear infinite" }}
-          />
-        );
+        return <LoadingSpinner size={18} />;
       case "down":
       default:
         return <CrossCircledIcon width="16" height="16" color="var(--red-9)" />;

@@ -1,3 +1,4 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useAuth } from "@/providers/AuthProvider";
 import { SquareTerminal } from "lucide-react";
 import { Ellipsis } from "lucide-react";
@@ -508,20 +509,13 @@ export default function AgentsList() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DialogTitle>{t("common.deleteConfirmation")}</DialogTitle>
-          <DialogDescription>{t("common.deleteConfirmMessage")}</DialogDescription>
-          <Flex gap="3" mt="4" justify="end">
-            <DialogClose asChild>
-              <Button variant="secondary">{t("common.cancel")}</Button>
-            </DialogClose>
-            <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
-              {t("common.delete")}
-            </Button>
-          </Flex>
-        </DialogContent>
-      </Dialog>
+      <DeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        name={agents.find(agent => agent.id === selectedAgentId)?.name}
+        description={t("agent.deleteConfirm")}
+        onConfirm={handleDeleteConfirm}
+      />
     </Container>
   );
 }

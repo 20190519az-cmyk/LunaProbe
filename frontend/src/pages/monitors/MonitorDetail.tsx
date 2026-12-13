@@ -1,3 +1,4 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Box, Flex, Heading, Text, Grid, Container } from "@radix-ui/themes";
@@ -39,6 +40,7 @@ const MonitorDetail = () => {
   const navigate = useNavigate();
   const [monitor, setMonitor] =
     useState<MonitorWithDailyStatsAndStatusHistory | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { t } = useTranslation();
@@ -106,18 +108,20 @@ const MonitorDetail = () => {
 
   // 删除监控
   const handleDelete = async () => {
-    if (!id || !window.confirm(t("monitors.delete.confirm"))) return;
-
-    const response = await deleteMonitor(parseInt(id));
-    if (response.success) {
-      toast.success(t("monitor.deleteSuccess")); // Added
-
-      // 短暂延迟后导航，让用户有时间看到提示
-      setTimeout(() => {
+    if (!id || deleting) return;
+    setDeleting(true);
+    try {
+      const response = await deleteMonitor(parseInt(id));
+      if (response.success) {
+        toast.success(t("monitor.deleteSuccess"));
         navigate("/monitors");
-      }, 1500);
-    } else {
-      toast.error(t("monitor.deleteFailed")); // Added
+      } else {
+        toast.error(t("monitor.deleteFailed"));
+      }
+    } catch {
+      toast.error(t("monitor.deleteFailed"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -190,10 +194,12 @@ const MonitorDetail = () => {
             <Pencil1Icon />
             {t("monitor.edit")}
           </Button>
-          <Button variant="destructive" onClick={handleDelete}>
-            <TrashIcon />
-            {t("monitor.delete")}
-          </Button>
+          <DeleteDialog name={monitor.name} description={t("monitors.delete.confirm")} onConfirm={handleDelete}>
+            <Button variant="destructive" disabled={deleting}>
+              <TrashIcon />
+              {deleting ? t("common.deleting") : t("monitor.delete")}
+            </Button>
+          </DeleteDialog>
         </Flex>
       </Flex>
       <Flex py="4" gap="4" direction="column" >

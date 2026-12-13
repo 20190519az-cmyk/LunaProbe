@@ -1,10 +1,9 @@
+import DeleteDialog from "@/components/DeleteDialog";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ListTree, Pause, Pencil, Play, Plus, RotateCw, Trash2 } from "lucide-react";
-import {
-  Button, Card, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle,
-} from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   getAllMonitors, deleteMonitor, updateMonitor, getAllDailyStats, getAllMonitorHistory,
@@ -233,16 +232,14 @@ export default function MonitorsList() {
           )}
         </div>
       )}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent>
-          <DialogTitle>{t("common.deleteConfirmation")}</DialogTitle>
-          <DialogDescription>{selected?.name} · {t("monitors.delete.confirm")}</DialogDescription>
-          <div className="flex justify-end gap-2">
-            <DialogClose asChild><Button variant="outline">{t("common.cancel")}</Button></DialogClose>
-            <Button variant="destructive" disabled={saving} onClick={() => changeSite("delete")}>{t("common.delete")}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        name={selected?.name}
+        description={t("monitors.delete.confirm")}
+        busy={saving}
+        onConfirm={() => changeSite("delete")}
+      />
     </div>
   );
 }
