@@ -3,6 +3,7 @@ import {
   Agent,
   AgentResponse,
   AgentsResponse,
+  AgentWithLatestMetrics,
   MetricHistory,
   AgentLayoutItem,
 } from "../types/agents";
@@ -26,6 +27,15 @@ export const generateToken = async (): Promise<{
 
 export const getAllAgents = async (): Promise<AgentsResponse> => {
   const response = await api.get("/api/agents");
+  return response.data;
+};
+
+export const getAgentsWithMetrics = async () => {
+  const response = await api.get<{
+    success: boolean;
+    agents?: AgentWithLatestMetrics[];
+    message?: string;
+  }>("/api/agents?metrics=latest");
   return response.data;
 };
 

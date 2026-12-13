@@ -1,5 +1,4 @@
 import * as repositories from "../repositories";
-import { Agent } from "../models";
 
 /**
  * 获取状态页配置
@@ -178,58 +177,10 @@ export async function getStatusPagePublicData(userId: number) {
     };
   }
 
-  // 获取选中的监控项ID
-  const selectedMonitors = await repositories.getSelectedMonitors(
-    config.id as number
-  );
-
-  // 获取选中的客户端ID
-  const selectedAgents = await repositories.getSelectedAgents(
-    config.id as number
-  );
-
-  // 获取监控项的详细信息
-  let monitors: any[] = [];
-  if (selectedMonitors && selectedMonitors.length > 0) {
-    const monitorIds = selectedMonitors.map((m: any) => m.monitor_id);
-    if (monitorIds.length > 0) {
-      for (const monitorId of monitorIds) {
-        // 此处权限检查逻辑需要确认，如果是公开页面，可能不需要检查所有者
-        // 暂时假设公开页面可以获取其创建者的任何监控项
-        const monitor = await repositories.getMonitorById(
-          monitorId,
-          userId,
-          "user"
-        );
-        if (monitor) {
-          // 确保监控项存在
-          const monitorDailyStats =
-            await repositories.getMonitorDailyStatsById(monitorId);
-          const monitorHistory =
-            await repositories.getMonitorStatusHistoryIn24h(monitorId);
-          monitors.push({
-            ...monitor,
-            dailyStats: monitorDailyStats,
-            history: monitorHistory,
-          });
-        }
-      }
-    }
-  }
-
-  // 获取客户端的详细信息
-  const agents: Pick<Agent, "id" | "name" | "status" | "updated_at" | "os">[] = [];
-  if (selectedAgents && selectedAgents.length > 0) {
-    const agentIds = selectedAgents.map((a: any) => a.agent_id);
-    if (agentIds.length > 0) {
-      const agentsResult = await repositories.getAgentsByIds(agentIds);
-      for (const agent of agentsResult as Agent[]) {
-        if (agent.created_by !== userId) continue;
-        const { id, name, status, updated_at, os } = agent;
-        agents.push({ id, name, status, updated_at, os });
-      }
-    }
-  }
+  const [monitors, agents] = await Promise.all([
+    repositories.getPublicMonitors(config.id, userId),
+    repositories.getPublicAgents(config.id, userId),
+  ]);
 
   return {
     title: config.title,

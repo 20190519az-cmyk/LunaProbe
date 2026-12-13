@@ -32,8 +32,9 @@ export const jwtMiddleware = async (c: Context<AppEnv>, next: Next) => {
   if (c.req.path.endsWith("/data") && c.req.method === "GET") {
     return next();
   }
-  // 获取 metrics 时暂时先不验证。
+  // 无登录态的状态页仅允许读取已公开主机的指标，由查询校验公开范围。
   if (
+    !c.req.header("Authorization") &&
     (c.req.path.endsWith("/metrics") ||
       c.req.path.endsWith("/metrics/latest")) &&
     c.req.method === "GET"

@@ -1,4 +1,5 @@
 import api from "./client";
+import type { MonitorStatusHistory } from "../types/monitors";
 import {
   MonitorResponse,
   MonitorsResponse,
@@ -13,6 +14,23 @@ export const getAllMonitors = async (): Promise<MonitorsResponse> => {
   const response = await api.get<MonitorsResponse>("/api/monitors");
   return response.data;
 };
+
+export interface MonitorChange {
+  monitor_id: number;
+  previous: MonitorStatusHistory["status"];
+  status: MonitorStatusHistory["status"];
+  timestamp: string;
+}
+
+export async function getMonitorChanges() {
+  const response = await api.get<{ changes: MonitorChange[] }>("/api/monitors/changes");
+  return response.data.changes;
+}
+
+export async function saveMonitorOrder(ids: number[]) {
+  const response = await api.put<{ success: boolean }>("/api/monitors/order", { ids });
+  return response.data.success;
+}
 
 // 获取所有每日统计
 export const getAllDailyStats = async (): Promise<DailyStatsResponse> => {

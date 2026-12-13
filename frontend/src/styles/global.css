@@ -213,6 +213,7 @@ body:has(.ssh-session.fixed) { overflow: hidden; }
 .form-page [data-slot="card"] { padding: clamp(16px, 3vw, 28px); }
 .form-page form { min-width: 0; }
 .form-page .rt-TextFieldRoot { min-width: 0; }
+.form-page .rt-TextFieldChrome { display: none; }
 .form-page form label { font-weight: 550; }
 .settings-link {
   @apply flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors text-muted-foreground;

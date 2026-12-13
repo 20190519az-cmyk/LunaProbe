@@ -1,5 +1,5 @@
 import DeleteDialog from "@/components/DeleteDialog";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Box, Flex, Heading, Text, Grid, Container } from "@radix-ui/themes";
 import { Button, Card, Badge } from "@/components/ui";
@@ -15,7 +15,6 @@ import {
   getMonitor,
   deleteMonitor,
   checkMonitor,
-  getMonitorStatusHistoryById,
   getMonitorDailyStats,
 } from "../../api/monitors";
 import { MonitorWithDailyStatsAndStatusHistory } from "../../types/monitors";
@@ -45,65 +44,53 @@ const MonitorDetail = () => {
   const [error, setError] = useState<string | null>(null);
   const { t } = useTranslation();
 
-  // 组件加载时获取数据
+  const [checking, setChecking] = useState(false);
+  const request = useRef<symbol | null>(null);
+  const fetchMonitorData = useCallback(async () => {
+    if (!id) return;
+    const current = Symbol();
+    request.current = current;
+    try {
+      const [result, stats] = await Promise.all([getMonitor(Number(id)), getMonitorDailyStats(Number(id))]);
+      if (current !== request.current) return;
+      if (!result.success || !result.monitor || !stats.success) throw new Error();
+      setMonitor({
+        ...result.monitor,
+        history: result.monitor.history || [],
+        dailyStats: stats.dailyStats || [],
+      });
+      setError(null);
+    } catch {
+      if (current === request.current) setError(t("common.error.fetch"));
+    } finally {
+      if (current === request.current) setLoading(false);
+    }
+  }, [id, t]);
+
   useEffect(() => {
-    fetchMonitorData();
+    void fetchMonitorData();
+    const interval = setInterval(() => {
+      if (!document.hidden) void fetchMonitorData();
+    }, 60000);
+    return () => {
+      request.current = null;
+      clearInterval(interval);
+    };
+  }, [fetchMonitorData]);
 
-    // 设置定时器，每分钟刷新一次数据
-    const intervalId = setInterval(() => {
-      console.log("MonitorDetail: 自动刷新数据...");
-      fetchMonitorData(false);
-    }, 60000); // 60000ms = 1分钟
-
-    // 组件卸载时清除定时器
-    return () => clearInterval(intervalId);
-  }, [id]);
-
-  // 获取监控详情数据
-  const fetchMonitorData = async (showLoading = true) => {
-    if (!id) return;
-    if (showLoading) {
-      setLoading(true);
-    }
-    let monitorData: MonitorWithDailyStatsAndStatusHistory | null = null;
-    const monitor = await getMonitor(parseInt(id));
-    const history = await getMonitorStatusHistoryById(parseInt(id));
-    const dailyStats = await getMonitorDailyStats(parseInt(id));
-
-    console.log("dailyStats: ", dailyStats);
-    console.log("history: ", history);
-    console.log("monitor: ", monitor);
-
-    if (monitor.success && monitor.monitor) {
-      monitorData = {
-        ...monitor.monitor,
-        history: history.history || [],
-        dailyStats: dailyStats.dailyStats || [],
-      };
-    }
-    if (monitorData) {
-      setMonitor(monitorData);
-    } else {
-      setError(t("common.error.fetch"));
-    }
-    if (showLoading) {
-      setLoading(false);
-    }
-  };
-
-  // 手动检查监控状态
   const handleCheck = async () => {
-    if (!id) return;
-    setLoading(true);
-    const response = await checkMonitor(parseInt(id));
-    if (response.success) {
+    if (!id || checking) return;
+    setChecking(true);
+    try {
+      const response = await checkMonitor(Number(id));
+      if (!response.success) throw new Error();
       toast.success(t("monitor.checkCompleted"));
-      // 检查完成后刷新数据
       await fetchMonitorData();
-    } else {
+    } catch {
       toast.error(t("monitor.checkFailed"));
+    } finally {
+      setChecking(false);
     }
-    setLoading(false);
   };
 
   // 删除监控
@@ -184,8 +171,8 @@ const MonitorDetail = () => {
           </Badge>
         </Flex>
         <Flex gap="2" wrap="wrap">
-          <Button variant="secondary" onClick={handleCheck}>
-            <ReloadIcon />
+          <Button variant="secondary" onClick={handleCheck} disabled={checking || !!monitor.is_checking || !!monitor.is_retrying}>
+            <ReloadIcon className={checking ? "animate-spin" : ""} />
             {t("monitor.manualCheck")}
           </Button>
           <Button

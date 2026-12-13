@@ -8,14 +8,9 @@ import { lt } from "drizzle-orm";
 // 统一的定时任务处理函数
 export const runScheduledTasks = async (event: any, env: any, ctx: any) => {
   try {
-    // 执行监控检查任务
-    await monitorTask.scheduled(event, env, ctx);
-
-    // 执行客户端状态检查任务
-    await agentTask.scheduled(event, env, ctx);
-
-    // 执行清理任务 - 每30天执行一次
-    const now = new Date();
+    // 避免慢站点的超时与重试推迟主机离线检测。
+    await Promise.all([monitorTask.scheduled(event), agentTask.scheduled(event, env, ctx)]);
+    const now = new Date(event.scheduledTime ?? Date.now());
     const dayOfMonth = now.getDate();
     const hour = now.getHours();
     const minute = now.getMinutes();

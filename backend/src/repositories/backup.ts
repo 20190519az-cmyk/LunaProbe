@@ -112,6 +112,16 @@ export async function validateSnapshot(db: D1Database, snapshot: Snapshot) {
     }
     agentFields.sort();
   }
+  // 0011 补齐部分旧库缺少的监控列，并为原有站点保留默认排序。
+  const monitorFields = snapshot.columns.monitors;
+  if (monitorFields && snapshot.data.monitors) {
+    for (const field of ["remark", "last_status_code", "last_error", "sort_order"]) {
+      if (monitorFields.includes(field)) continue;
+      monitorFields.push(field);
+      for (const row of snapshot.data.monitors) row[field] = field === "sort_order" ? 0 : null;
+    }
+    monitorFields.sort();
+  }
   for (const name of tables) {
     if (JSON.stringify(columns[name]) !== JSON.stringify(snapshot.columns[name])) {
       throw new InvalidBackup("备份与当前数据库结构不同，请使用相同版本恢复");

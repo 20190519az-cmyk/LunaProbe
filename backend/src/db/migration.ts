@@ -22,23 +22,16 @@ export async function runMigrations(d1: Bindings["DB"]): Promise<void> {
       // 创建迁移记录表
       await d1
         .prepare(
-          "CREATE TABLE migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, timestamp TEXT)"
+          "CREATE TABLE IF NOT EXISTS migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, timestamp TEXT)"
         )
         .run();
       console.log("迁移记录表创建成功");
     }
 
-    // 执行迁移
+    const records = await d1.prepare("SELECT name FROM migrations").all<{ name: string }>();
+    const applied = new Set(records.results?.map(record => record.name));
     for (const migration of MIGRATIONS) {
-      // 检查是否已执行过该迁移
-      const migrationResult = await d1
-        .prepare("SELECT * FROM migrations WHERE name = ?")
-        .bind(migration.name)
-        .run();
-      if (migrationResult.results && migrationResult.results.length > 0) {
-        console.log(`迁移 ${migration.name} 已执行过，跳过`);
-        continue;
-      }
+      if (applied.has(migration.name)) continue;
 
       const statements = migration.sql
         .split("--> statement-breakpoint")

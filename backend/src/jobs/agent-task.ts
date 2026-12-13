@@ -16,7 +16,6 @@ const agentTask = new Hono<{}>();
 interface AgentResult {
   id: number;
   name: string;
-  status: string;
   updated_at: string;
   keepalive: string;
   created_by: number; // 添加 created_by 以便获取 userId
@@ -24,21 +23,8 @@ interface AgentResult {
 
 export const checkAgentsStatus = async (c: any) => {
   try {
-    console.log("定时任务: 检查客户端状态...");
-
-    // 检查所有客户端的最后更新时间，如果超过60分钟没有更新，将状态设置为inactive
     const now = new Date();
-
-    // 查询所有状态为active的客户端
     const activeAgents = await getActiveAgents();
-
-    console.log("定时任务: 活跃状态的客户端数量:", activeAgents); // 调试用，输出活跃客户端数量，确保正确获取到数据
-
-    if (!activeAgents || activeAgents.length === 0) {
-      console.log("定时任务: 没有活跃状态的客户端");
-      return;
-    }
-
     // 检查每个活跃客户端的最后更新时间
     for (const agent of activeAgents as AgentResult[]) {
       const lastUpdateTime = new Date(agent.updated_at);
@@ -46,12 +32,8 @@ export const checkAgentsStatus = async (c: any) => {
 
       // 如果超过5个监控周期没有更新状态，将客户端状态设置为inactive
       if (timeDiff > parseInt(agent.keepalive || "60") * 5 * 1000) {
-        console.log(
-          `定时任务: 客户端 ${agent.name} (ID: ${agent.id}) 超过5个监控周期未更新状态，设置为离线`
-        );
-
-        // 更新客户端状态为inactive
-        await setAgentInactive(agent.id);
+        // 读取后若收到新心跳，或已有另一任务发送离线通知，跳过。
+        if (!await setAgentInactive(agent.id, agent.updated_at)) continue;
 
         // 处理通知
         await handleAgentOfflineNotification(c.env, agent.id, agent.name, agent.created_by);

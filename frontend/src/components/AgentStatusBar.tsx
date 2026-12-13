@@ -45,6 +45,7 @@ interface MetricBlockProps {
   label: string;
   value: string;
   detail: string;
+  description?: string;
   percent?: number;
   ringClassName: string;
   iconClassName: string;
@@ -63,6 +64,15 @@ const formatBytes = (bytes?: number): string => {
   const value = bytes / Math.pow(unitSize, unitIndex);
   return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[unitIndex]}`;
 };
+
+function formatCapacity(used?: number, total?: number) {
+  if (used == null || !total) return "—";
+  const [amount, unit] = formatBytes(used).split(" ");
+  const [capacity, totalUnit] = formatBytes(total).split(" ");
+  if (!unit || !totalUnit) return "—";
+  const usedLabel = unit === totalUnit ? amount : amount + unit;
+  return `${usedLabel}/${capacity}${totalUnit}`;
+}
 
 const formatPercent = (value?: number) =>
   value == null || !Number.isFinite(value) ? "--" : `${value.toFixed(1)}%`;
@@ -106,11 +116,13 @@ function MetricBlock({
   label,
   value,
   detail,
+  description,
   percent,
   ringClassName,
   iconClassName,
 }: MetricBlockProps) {
   const progress = clampPercent(percent);
+  const warning = progress >= 95 ? "text-destructive" : progress >= 85 ? "text-amber-600 dark:text-amber-400" : "";
 
   return (
     <div className="flex min-w-0 flex-col items-center px-0.5 py-2 text-center">
@@ -143,11 +155,11 @@ function MetricBlock({
             strokeDashoffset={100 - progress}
             className={cn(
               "transition-[stroke-dashoffset] duration-500",
-              ringClassName
+              warning || ringClassName
             )}
           />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold tabular-nums">
+        <span className={cn("absolute inset-0 flex items-center justify-center text-[11px] font-semibold tabular-nums", warning)}>
           {value}
         </span>
       </div>
@@ -155,7 +167,7 @@ function MetricBlock({
         <span className={iconClassName}>{icon}</span>
         <span className="truncate">{label}</span>
       </div>
-      <div className="mt-1 max-w-full truncate text-[11px] text-muted-foreground" title={detail}>
+      <div className="mt-1 max-w-full truncate text-[11px] text-muted-foreground" title={description || detail}>
         {detail}
       </div>
     </div>
@@ -205,85 +217,75 @@ export default function AgentStatusBar({
     }
   }
 
-  const memoryDetail = latestMetric
-    ? `${formatBytes(latestMetric.memory_used)} / ${formatBytes(latestMetric.memory_total)}`
-    : "--";
-  const storageDetail = latestMetric
-    ? `${formatBytes(usedStorage)} / ${formatBytes(totalStorage)}`
-    : "--";
-  const cpuDetail = [
-    latestMetric?.cpu_cores
-      ? `${latestMetric.cpu_cores} ${t("agent.metrics.cpu.cores")}`
-      : null,
-    latestMetric?.cpu_model,
-  ]
-    .filter(Boolean)
-    .join(" · ") || "--";
+  const memoryDetail = formatCapacity(latestMetric?.memory_used, latestMetric?.memory_total);
+  const storageDetail = formatCapacity(usedStorage, totalStorage);
+  const cpuDetail = latestMetric?.cpu_cores
+    ? t("agents.cores", { count: latestMetric.cpu_cores })
+    : latestMetric?.cpu_model || "—";
   const systemText = [agent.os, agent.version].filter(Boolean).join(" · ") || "--";
   const updatedAt = agent.updated_at
     ? new Date(agent.updated_at).toLocaleString()
     : "--";
 
   return (
-    <article className="surface min-w-0 transition-colors hover:border-primary/40">
+    <article className={cn("surface min-w-0 transition-colors hover:border-primary/40", !isOnline && !isConnecting && "border-destructive/35")}>
       <div className="p-4">
         <div className="flex min-w-0 items-center justify-between gap-1">
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                <FontAwesomeIcon icon={getOsIcon(agent.os)} className="size-4" />
-              </span>
-              <h3 className="truncate text-base font-semibold" title={agent.name}>
-                {actions ? <Link to={`/agents/${agent.id}`} className="hover:text-primary">{agent.name}</Link> : agent.name}
-              </h3>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "h-5 shrink-0 gap-1 border-0 px-2 text-[11px]",
-                  isOnline
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-primary"
-                    : isConnecting
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                      : "bg-destructive/10 text-destructive"
-                )}
-              >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    isOnline
-                      ? "bg-emerald-500"
-                      : isConnecting
-                        ? "bg-amber-500"
-                        : "bg-destructive"
-                  )}
-                />
-                {isOnline
-                  ? t("agent.status.online")
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+              <FontAwesomeIcon icon={getOsIcon(agent.os)} className="size-4" />
+            </span>
+            <h3 className="truncate text-base font-semibold" title={agent.name}>
+              {actions ? <Link to={`/agents/${agent.id}`} className="hover:text-primary">{agent.name}</Link> : agent.name}
+            </h3>
+            <Badge
+              variant="outline"
+              className={cn(
+                "h-5 shrink-0 gap-1 border-0 px-2 text-[11px]",
+                isOnline
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-primary"
                   : isConnecting
-                    ? t("agent.status.connecting")
-                    : t("agent.status.offline")}
-              </Badge>
-            </div>
-            {(geo || agent.hostname || agent.ip_addresses) && <div className="mt-1.5 flex min-w-0 items-center gap-2 pl-9 text-xs text-muted-foreground">
-              {geo && <span className="truncate" title={locationText(geo, i18n.language)}>{flag(geo.country)} {locationText(geo, i18n.language)}</span>}
-              {!geo && <span className="max-w-[48%] truncate" title={agent.hostname || "--"}>
-                {agent.hostname || "--"}
-              </span>}
-              <span className="text-border">/</span>
-              <span className="truncate font-mono" title={agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}>
-                {agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}
-              </span>
-            </div>}
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    : "bg-destructive/10 text-destructive"
+              )}
+            >
+              <span
+                className={cn(
+                  "size-1.5 rounded-full",
+                  isOnline
+                    ? "bg-emerald-500"
+                    : isConnecting
+                      ? "bg-amber-500"
+                      : "bg-destructive"
+                )}
+              />
+              {isOnline
+                ? t("agent.status.online")
+                : isConnecting
+                  ? t("agent.status.connecting")
+                  : t("agent.status.offline")}
+            </Badge>
           </div>
           {actions}
         </div>
+        {(geo || agent.hostname || agent.ip_addresses) && <div className="mt-1.5 flex min-w-0 items-center gap-2 pl-9 text-xs text-muted-foreground">
+          {geo && <span className="truncate" title={locationText(geo, i18n.language)}>{flag(geo.country)} {locationText(geo, i18n.language)}</span>}
+          {!geo && <span className="max-w-[48%] truncate" title={agent.hostname || "--"}>
+            {agent.hostname || "--"}
+          </span>}
+          <span className="text-border">/</span>
+          <span className="truncate font-mono" title={agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}>
+            {agent.geo_auto?.ip || getIpAddress(agent.ip_addresses)}
+          </span>
+        </div>}
 
-        <div className="my-3 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 py-1">
+        <div className={cn("my-3 grid grid-cols-3 gap-1 rounded-xl bg-muted/50 py-1", !isOnline && "opacity-70 grayscale-[55%]")}>
           <MetricBlock
             icon={<Cpu className="size-3.5" />}
             label={t("agent.metrics.cpu.title")}
             value={formatPercent(latestMetric?.cpu_usage)}
             detail={cpuDetail}
+            description={latestMetric?.cpu_model}
             percent={latestMetric?.cpu_usage}
             ringClassName="text-primary"
             iconClassName="text-primary"

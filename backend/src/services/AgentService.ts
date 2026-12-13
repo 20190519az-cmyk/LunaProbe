@@ -10,9 +10,9 @@ import { handleAgentThresholdNotification } from "../jobs/agent-task";
  * @param db 数据库连接
  * @returns 客户端列表
  */
-export async function getAgents(userId: number) {
+export async function getAgents(userId: number, withMetrics = false) {
   try {
-    const result = await AgentRepository.getAllAgents(userId);
+    const result = await AgentRepository.getAllAgents(userId, withMetrics);
     return {
       success: true,
       agents: result || [],
@@ -423,14 +423,14 @@ export async function getActiveAgents() {
   return await AgentRepository.getActiveAgents();
 }
 
-export async function setAgentInactive(id: number) {
-  return await AgentRepository.setAgentInactive(id);
+export async function setAgentInactive(id: number, lastUpdate: string) {
+  return await AgentRepository.setAgentInactive(id, lastUpdate);
 }
 
-export async function getAgentMetrics(agentId: number) {
-  return await AgentRepository.getAgentMetrics(agentId);
+export async function getAgentMetrics(agentId: number, userId?: number) {
+  return await AgentRepository.getAgentMetrics(agentId, userId);
 }
 
-export async function getLatestAgentMetrics(agentId: number) {
-  return await AgentRepository.getLatestAgentMetrics(agentId);
+export async function getLatestAgentMetrics(agentId: number, userId?: number) {
+  return await AgentRepository.getLatestAgentMetrics(agentId, userId);
 }

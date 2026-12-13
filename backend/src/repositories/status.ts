@@ -1,11 +1,12 @@
 import { StatusPageConfig, Agent, Bindings } from "../models";
 import { db } from "../config";
 import {
+  monitors, monitorDailyStats, monitorStatusHistory24h,
   statusPageConfig,
   statusPageMonitors,
   statusPageAgents,
 } from "../db/schema";
-import { eq, desc, asc, and, count, sql } from "drizzle-orm";
+import { eq, desc, asc, and, count, sql, inArray, gte } from "drizzle-orm";
 
 /**
  * 状态页相关的数据库操作
@@ -146,4 +147,35 @@ export async function getSelectedAgents(configId: number) {
 // 新增：根据用户ID删除状态页配置
 export async function deleteStatusPageConfigByUserId(userId: number) {
   await db.delete(statusPageConfig).where(eq(statusPageConfig.user_id, userId));
+}
+
+// 公开接口只查询卡片所需字段，避免返回 URL、请求头、请求体、备注或异常原文。
+export async function getPublicMonitors(configId: number, userId: number) {
+  const ids = db.select({ id: monitors.id }).from(monitors)
+    .innerJoin(statusPageMonitors, eq(statusPageMonitors.monitor_id, monitors.id))
+    .where(and(eq(statusPageMonitors.config_id, configId), eq(monitors.created_by, userId)));
+  const history = monitorStatusHistory24h;
+  const cutoff = new Date(Date.now() - 86400000).toISOString();
+  const [sites, stats, samples] = await db.batch([
+    db.select({
+      id: monitors.id, name: monitors.name, active: monitors.active, status: monitors.status,
+      is_checking: monitors.is_checking, is_retrying: monitors.is_retrying,
+      last_status_code: monitors.last_status_code,
+    }).from(monitors).where(inArray(monitors.id, ids))
+      .orderBy(asc(sql`nullif(${monitors.sort_order}, 0) IS NULL`), asc(monitors.sort_order), asc(monitors.name)),
+    db.select().from(monitorDailyStats).where(inArray(monitorDailyStats.monitor_id, ids))
+      .orderBy(asc(monitorDailyStats.date)),
+    db.select({
+      monitor_id: history.monitor_id, status: history.status, timestamp: history.timestamp,
+      response_time: history.response_time,
+    }).from(history).where(and(inArray(history.monitor_id, ids), gte(history.timestamp, cutoff)))
+      .orderBy(asc(history.timestamp)),
+  ]);
+
+  type Site = { id: number; dailyStats: unknown[]; history: unknown[] };
+  const byId = new Map<number, Site>();
+  for (const site of sites) byId.set(site.id, { ...site, dailyStats: [], history: [] });
+  for (const stat of stats) byId.get(stat.monitor_id)?.dailyStats.push(stat);
+  for (const sample of samples) byId.get(sample.monitor_id)?.history.push(sample);
+  return [...byId.values()];
 }

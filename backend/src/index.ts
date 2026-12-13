@@ -4,6 +4,7 @@ import { logger } from "hono/logger";
 import { prettyJSON } from "hono/pretty-json";
 
 import * as seed from "./db";
+import { runMigrations } from "./db/migration";
 import { AppEnv, Bindings } from "./models/db";
 import * as middlewares from "./middlewares";
 import * as jobs from "./jobs";
@@ -79,6 +80,7 @@ app.get("*", async (c) => {
 });
 // 数据库状态标志，用于记录数据库初始化状态
 let dbInitialized = false;
+let schemaReady = false;
 
 // 导出 fetch 函数供 Cloudflare Workers 使用
 export default {
@@ -108,7 +110,8 @@ export default {
     if (!dbInitialized) {
       console.log("首次请求，检查数据库状态...");
       const initResult = await seed.checkAndInitializeDatabase(env.DB);
-      dbInitialized = true;
+      dbInitialized = initResult.initialized;
+      schemaReady = initResult.initialized;
       console.log("数据库检查结果:", initResult.message);
     }
 
@@ -121,6 +124,10 @@ export default {
     try {
       // 初始化 drizzle 实例
       config.initDb(env);
+      if (!schemaReady) {
+        await runMigrations(env.DB);
+        schemaReady = true;
+      }
       await jobs.runScheduledTasks(event, env, ctx);
     } catch (error) {
       console.error("定时任务执行出错:", error);

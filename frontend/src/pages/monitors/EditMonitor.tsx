@@ -1,3 +1,6 @@
+import MonitorNameFields from "@/components/MonitorNameFields";
+import { monitorName, splitMonitorName } from "@/lib/monitorGroups";
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
@@ -52,13 +55,14 @@ const EditMonitor = () => {
   // 返回上一页（列表或详情）
   const handleGoBack = () => {
     if (fromList) {
-      navigate('/monitors');
+      navigate(`/monitors?site=${id}`);
     } else {
       navigate(`/monitors/${id}`);
     }
   };
   const [formData, setFormData] = useState({
     name: "",
+    group: "",
     url: "",
     method: "GET",
     interval: 60,
@@ -84,8 +88,10 @@ const EditMonitor = () => {
 
         if (response.success && response.monitor) {
           const monitor = response.monitor;
+          const { label, group } = splitMonitorName(monitor.name);
           setFormData({
-            name: monitor.name,
+            name: label,
+            group,
             url: monitor.url,
             method: monitor.method,
             interval: Math.floor(monitor.interval / 60), // 从秒转换为分钟
@@ -204,7 +210,7 @@ const EditMonitor = () => {
 
       // 调用实际 API
       const response = await updateMonitor(parseInt(id), {
-        name: formData.name,
+        name: monitorName(formData.group, formData.name),
         url: formData.url,
         method: formData.method,
         interval: formData.interval * 60, // 转换为秒
@@ -216,16 +222,16 @@ const EditMonitor = () => {
       });
 
       if (response.success) {
-        navigate(`/monitors/${id}`);
+        handleGoBack();
       } else {
-        alert(
+        toast.error(
           `${t("monitor.form.updateFailed")}: ${response.message || t("monitor.form.unknownError")
           }`
         );
       }
     } catch (error) {
       console.error(t("monitor.form.updateFailed"), error);
-      alert(t("monitor.form.updateFailed"));
+      toast.error(t("monitor.form.updateFailed"));
     } finally {
       setLoading(false);
     }
@@ -282,18 +288,7 @@ const EditMonitor = () => {
         <form onSubmit={handleSubmit}>
           <Box pt="2">
             <Flex direction="column" gap="2">
-              <Box>
-                <Text as="label" size="2">
-                  {t("monitor.form.name")} *
-                </Text>
-                <TextField.Input
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder={t("monitor.form.namePlaceholder")}
-                  required
-                />
-              </Box>
+              <MonitorNameFields name={formData.name} group={formData.group} onChange={handleChange} />
 
               <Box>
                 <Text as="label" size="2">
@@ -418,7 +413,7 @@ const EditMonitor = () => {
                             />
                           </TableCell>
                           <TableCell>
-                            <IconButton
+                            <IconButton type="button"
                               variant="soft"
                               color="red"
                               size="1"
@@ -483,6 +478,7 @@ const EditMonitor = () => {
 
           <Flex justify="end" mt="4" gap="2">
             <Button
+              type="button"
               variant="secondary"
               onClick={handleGoBack}
             >

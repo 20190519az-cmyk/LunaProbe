@@ -26,7 +26,7 @@ agents.post("/:id/ssh", issueTerminalTicket);
 // 获取所有客户端
 agents.get("/", async (c) => {
   const payload = c.get("jwtPayload");
-  const result = await getAgents(payload.id);
+  const result = await getAgents(payload.id, c.req.query("metrics") === "latest");
 
   return c.json(
     {
@@ -162,7 +162,7 @@ agents.post("/status", async (c) => {
 // 获取单个客户端的指标
 agents.get("/:id/metrics", async (c) => {
   const agentId = Number(c.req.param("id"));
-  const result = await getAgentMetrics(agentId);
+  const result = await getAgentMetrics(agentId, c.get("jwtPayload")?.id);
   return c.json(
     {
       success: true,
@@ -176,7 +176,7 @@ agents.get("/:id/metrics", async (c) => {
 // 获取单个客户端的最新指标
 agents.get("/:id/metrics/latest", async (c) => {
   const agentId = Number(c.req.param("id"));
-  const result = await getLatestAgentMetrics(agentId);
+  const result = await getLatestAgentMetrics(agentId, c.get("jwtPayload")?.id);
   return c.json(
     {
       success: true,

@@ -1,3 +1,6 @@
+import MonitorNameFields from "@/components/MonitorNameFields";
+import { monitorName } from "@/lib/monitorGroups";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -33,6 +36,7 @@ const CreateMonitor = () => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
+    group: "",
     url: "",
     method: "GET",
     interval: 1, // 默认为1分钟
@@ -113,7 +117,7 @@ const CreateMonitor = () => {
 
       // 调用实际API，将分钟转换为秒
       const response = await createMonitor({
-        name: formData.name,
+        name: monitorName(formData.group, formData.name),
         url: formData.url,
         method: formData.method,
         interval: formData.interval * 60, // 转换为秒
@@ -125,16 +129,16 @@ const CreateMonitor = () => {
       });
 
       if (response.success) {
-        navigate("/monitors");
+        navigate(response.monitor ? `/monitors?site=${response.monitor.id}` : "/monitors");
       } else {
-        alert(
+        toast.error(
           `${t("monitor.form.createFailed")}: ${response.message || t("monitor.form.unknownError")
           }`
         );
       }
     } catch (error) {
       console.error(t("monitor.form.createFailed"), error);
-      alert(t("monitor.form.createFailed"));
+      toast.error(t("monitor.form.createFailed"));
     } finally {
       setLoading(false);
     }
@@ -147,7 +151,7 @@ const CreateMonitor = () => {
     <Box className="form-page">
       <Flex justify="between" align="center">
         <Flex align="center" gap="2">
-          <Button variant="secondary" onClick={() => navigate("/monitors")}>
+          <Button type="button" variant="secondary" onClick={() => navigate("/monitors")}>
             <ArrowLeftIcon />
           </Button>
           <Heading size="6">{t("monitor.form.title.create")}</Heading>
@@ -157,18 +161,7 @@ const CreateMonitor = () => {
         <form onSubmit={handleSubmit}>
           <Box pt="2">
             <Flex direction="column" gap="2">
-              <Box>
-                <Text as="label" size="2">
-                  {t("monitor.form.name")} *
-                </Text>
-                <TextField.Input
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder={t("monitor.form.namePlaceholder")}
-                  required
-                />
-              </Box>
+              <MonitorNameFields name={formData.name} group={formData.group} onChange={handleChange} />
 
               <Box>
                 <Text as="label" size="2">
@@ -294,7 +287,7 @@ const CreateMonitor = () => {
                             />
                           </TableCell>
                           <TableCell>
-                            <IconButton
+                            <IconButton type="button"
                               variant="soft"
                               color="red"
                               size="1"
@@ -355,10 +348,10 @@ const CreateMonitor = () => {
           </Box>
 
           <Flex justify="end" gap="2">
-            <Button variant="secondary" onClick={() => navigate("/monitors")}>
+            <Button type="button" variant="secondary" onClick={() => navigate("/monitors")}>
               {t("monitor.form.cancel")}
             </Button>
-            <Button type="submit" disabled={loading} onClick={handleSubmit}>
+            <Button type="submit" disabled={loading}>
               {loading ? t("monitor.form.creating") : t("monitor.form.create")}
             </Button>
           </Flex>

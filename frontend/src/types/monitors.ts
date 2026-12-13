@@ -4,6 +4,7 @@
 
 export interface Monitor {
   id: number;
+  sort_order?: number;
   name: string;
   url: string;
   method: string;
@@ -51,7 +52,7 @@ export interface MonitorStatusHistoryResponse {
 export interface MonitorResponse {
   success: boolean;
   message: string;
-  monitor?: Monitor;
+  monitor?: Monitor & { history?: MonitorStatusHistory[] };
 }
 
 export interface MonitorsResponse {

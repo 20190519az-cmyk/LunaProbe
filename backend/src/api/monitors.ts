@@ -66,6 +66,11 @@ monitors.get("/history", async (c) => {
   );
 });
 
+monitors.get("/changes", async (c) => {
+  const changes = await MonitorService.getRecentMonitorChanges(c.get("jwtPayload").id);
+  return c.json({ success: true, changes });
+});
+
 // 获取单个监控
 monitors.get("/:id", async (c) => {
   const id = parseInt(c.req.param("id"));
@@ -82,6 +87,13 @@ monitors.get("/:id", async (c) => {
     },
     result.status as any
   );
+});
+
+monitors.put("/order", async (c) => {
+  const { id } = c.get("jwtPayload");
+  const body = await c.req.json();
+  const result = await MonitorService.saveMonitorOrder(id, body?.ids);
+  return c.json({ success: result.success }, result.status);
 });
 
 // 更新监控

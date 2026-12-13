@@ -1,10 +1,10 @@
 import DeleteDialog from "@/components/DeleteDialog";
 import { useAuth } from "@/providers/AuthProvider";
-import { SquareTerminal } from "lucide-react";
-import { Ellipsis } from "lucide-react";
+import ResourceFilters from "@/components/ResourceFilters";
+import { ArrowDownWideNarrow, ChevronDown, Ellipsis, SquareTerminal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { locationOf, locationText, flag } from "../../lib/location";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -30,6 +30,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Badge,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
   Button,
   Card,
@@ -52,18 +53,17 @@ import LoadingSpinner from "../../components/LoadingSpinner";
 import AgentStatusBar from "../../components/AgentStatusBar";
 import {
   deleteAgent,
-  getAllAgents,
-  getLatestAgentMetrics,
+  getAgentsWithMetrics,
   updateAgentLayout,
 } from "../../api/agents";
 import { AgentWithLatestMetrics } from "../../types";
 
-const statusColors: Record<string, "red" | "green" | "yellow" | "gray"> = {
-  active: "green",
-  inactive: "red",
-  connecting: "yellow",
-  unknown: "gray",
-};
+function agentState(agent: AgentWithLatestMetrics) {
+  if (agent.status === "active" || agent.status === "online") return "online";
+  return agent.status === "connecting" ? "connecting" : "offline";
+}
+
+const statusColors = { online: "green", offline: "red", connecting: "yellow" } as const;
 
 interface AgentGroup {
   name: string | null;
@@ -126,46 +126,87 @@ export default function AgentsList() {
     [groupedAgents]
   );
 
-  const fetchAgents = async (showLoading = true) => {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [order, setOrder] = useState("default");
+  const [collapsed, setCollapsed] = useState<Set<string | null>>(new Set());
+  const [refreshing, setRefreshing] = useState(false);
+  const search = query.trim().toLowerCase();
+
+  const matches = useMemo(() => {
+    if (!search) return agents;
+    return agents.filter(agent => {
+      const geo = locationOf(agent);
+      return [
+        agent.name, agent.hostname, agent.group_name, agent.ip_addresses, agent.geo_auto?.ip,
+        geo?.country, locationText(geo, i18n.language), agent.os, agent.metrics?.cpu_model,
+      ].some(value => value?.toLowerCase().includes(search));
+    });
+  }, [agents, search, i18n.language]);
+
+  const filters = [
+    { value: "all", label: t("dashboard.all") },
+    { value: "online", label: t("agent.status.online"), dot: "bg-emerald-500" },
+    { value: "offline", label: t("agent.status.offline"), dot: "bg-destructive" },
+    { value: "connecting", label: t("agent.status.connecting"), dot: "bg-amber-500" },
+  ].map(option => ({
+    ...option,
+    count: option.value === "all" ? matches.length : matches.filter(agent => agentState(agent) === option.value).length,
+  })).filter(option => option.value !== "connecting" || option.count || status === option.value);
+
+  const visibleGroups = useMemo(() => {
+    // Manual moves always operate on the complete, saved order.
+    if (sortMode) return groupedAgents;
+    const included = new Set(matches.filter(agent => status === "all" || agentState(agent) === status));
+    return groupedAgents.map(group => {
+      const items = group.agents.filter(agent => included.has(agent));
+      if (order === "name") items.sort((a, b) => a.name.localeCompare(b.name, i18n.language, { numeric: true }));
+      if (order === "cpu" || order === "memory") {
+        const metric = order === "cpu" ? "cpu_usage" : "memory_usage_rate";
+        items.sort((a, b) => (b.metrics?.[metric] ?? -1) - (a.metrics?.[metric] ?? -1));
+      }
+      return { ...group, agents: items };
+    }).filter(group => group.agents.length > 0);
+  }, [matches, groupedAgents, status, order, sortMode, i18n.language]);
+
+  function toggleGroup(name: string | null) {
+    setCollapsed(previous => {
+      const next = new Set(previous);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
+  const fetchAgents = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
+    setRefreshing(true);
     setError(null);
 
     try {
-      const response = await getAllAgents();
+      const response = await getAgentsWithMetrics();
       if (!response.success || !response.agents) {
         setError(response.message || t("agents.loadingList"));
         return;
       }
 
-      const agentsWithMetrics = await Promise.all(
-        response.agents.map(async (agent) => {
-          try {
-            const metricsResponse = await getLatestAgentMetrics(agent.id);
-            const latestMetric = Array.isArray(metricsResponse.agent)
-              ? metricsResponse.agent[0]
-              : metricsResponse.agent;
-            return { ...agent, metrics: latestMetric } as AgentWithLatestMetrics;
-          } catch (metricsError) {
-            console.error("获取指标数据失败:", metricsError);
-            return { ...agent, metrics: undefined } as AgentWithLatestMetrics;
-          }
-        })
-      );
-
-      setAgents(agentsWithMetrics);
+      setAgents(response.agents);
     } catch (fetchError) {
       console.error("获取客户端列表失败:", fetchError);
       setError(t("agents.loadingList"));
     } finally {
       if (showLoading) setLoading(false);
+      setRefreshing(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void fetchAgents();
-    const intervalId = window.setInterval(() => void fetchAgents(false), 60000);
+    const intervalId = window.setInterval(() => {
+      if (!document.hidden) void fetchAgents(false);
+    }, 60000);
     return () => window.clearInterval(intervalId);
-  }, [t]);
+  }, [fetchAgents]);
 
   const saveLayout = async (nextAgents: AgentWithLatestMetrics[]) => {
     const previousAgents = agents;
@@ -324,80 +365,54 @@ export default function AgentsList() {
     </Flex>
   );
 
-  const renderGroupHeader = (group: AgentGroup) => (
-    <Flex align="center" gap="2" mb="3">
-      <LayersIcon />
-      <Heading size="4">{group.name || t("agents.group.ungrouped")}</Heading>
-      <Badge variant="secondary">{group.agents.length}</Badge>
-    </Flex>
+  const renderCards = (group: AgentGroup) => (
+    <div className="grid grid-cols-1 gap-4 min-[840px]:grid-cols-2 min-[1250px]:grid-cols-3">
+      {group.agents.map((agent, index) => (
+        <AgentStatusBar
+          key={agent.id}
+          latestMetric={agent.metrics}
+          agent={agent}
+          actions={renderActions(agent, index, group.agents.length)}
+        />
+      ))}
+    </div>
   );
 
-  const renderCardView = () => (
-    <Flex direction="column" gap="5">
-      {groupedAgents.map((group) => (
-        <Box key={group.name || "__ungrouped__"}>
-          {renderGroupHeader(group)}
-          <div className="grid grid-cols-1 gap-4 min-[840px]:grid-cols-2 min-[1250px]:grid-cols-3">
-            {group.agents.map((agent, index) => (
-              <AgentStatusBar
-                key={agent.id}
-                latestMetric={agent.metrics}
-                agent={agent}
-                actions={renderActions(agent, index, group.agents.length)}
-              />
-            ))}
-          </div>
-        </Box>
-      ))}
-    </Flex>
-  );
-
-  const renderTableView = () => (
-    <Flex direction="column" gap="5">
-      {groupedAgents.map((group) => (
-        <Box key={group.name || "__ungrouped__"}>
-          {renderGroupHeader(group)}
-          <div className="surface overflow-hidden"><Table>
-            <TableHeader>
-              <TableRow>
-                <TableCell>{t("agents.table.name")}</TableCell>
-                <TableCell>{t("geo.location")}</TableCell>
-                <TableCell>{t("agents.table.host")}</TableCell>
-                <TableCell>{t("agents.table.ip")}</TableCell>
-                <TableCell>{t("agents.table.status")}</TableCell>
-                <TableCell>{t("agents.table.os")}</TableCell>
-                <TableCell>{t("agents.table.version")}</TableCell>
-                <TableCell>{t("agents.table.actions")}</TableCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {group.agents.map((agent, index) => (
-                <TableRow key={agent.id}>
-                  <TableCell><Link className="font-medium hover:text-primary" to={`/agents/${agent.id}`}>{agent.name}</Link></TableCell>
-                  <TableCell>{flag(locationOf(agent)?.country || "")} {locationText(locationOf(agent), i18n.language) || "—"}</TableCell>
-                  <TableCell>{agent.hostname || t("common.notFound")}</TableCell>
-                  <TableCell>{formatIpAddresses(agent.ip_addresses, t("common.notFound"))}</TableCell>
-                  <TableCell>
-                    <Badge color={statusColors[agent.status || "unknown"]}>
-                      {agent.status === "active"
-                        ? t("agent.status.online")
-                        : agent.status === "connecting"
-                          ? t("agent.status.connecting")
-                          : t("agent.status.offline")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{agent.os || t("common.notFound")}</TableCell>
-                  <TableCell>{agent.version || t("common.notFound")}</TableCell>
-                  <TableCell>
-                    {renderActions(agent, index, group.agents.length, true)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table></div>
-        </Box>
-      ))}
-    </Flex>
+  const renderTable = (group: AgentGroup) => (
+    <div className="surface overflow-hidden"><Table>
+      <TableHeader>
+        <TableRow>
+          <TableCell>{t("agents.table.name")}</TableCell>
+          <TableCell>{t("geo.location")}</TableCell>
+          <TableCell>{t("agents.table.host")}</TableCell>
+          <TableCell>{t("agents.table.ip")}</TableCell>
+          <TableCell>{t("agents.table.status")}</TableCell>
+          <TableCell>{t("agents.table.os")}</TableCell>
+          <TableCell>{t("agents.table.version")}</TableCell>
+          <TableCell>{t("agents.table.actions")}</TableCell>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {group.agents.map((agent, index) => (
+          <TableRow key={agent.id}>
+            <TableCell><Link className="font-medium hover:text-primary" to={`/agents/${agent.id}`}>{agent.name}</Link></TableCell>
+            <TableCell>{flag(locationOf(agent)?.country || "")} {locationText(locationOf(agent), i18n.language) || "—"}</TableCell>
+            <TableCell>{agent.hostname || t("common.notFound")}</TableCell>
+            <TableCell>{formatIpAddresses(agent.ip_addresses, t("common.notFound"))}</TableCell>
+            <TableCell>
+              <Badge color={statusColors[agentState(agent)]}>
+                {t("agent.status." + agentState(agent))}
+              </Badge>
+            </TableCell>
+            <TableCell>{agent.os || t("common.notFound")}</TableCell>
+            <TableCell>{agent.version || t("common.notFound")}</TableCell>
+            <TableCell>
+              {renderActions(agent, index, group.agents.length, true)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table></div>
   );
 
   if (loading) {
@@ -422,42 +437,65 @@ export default function AgentsList() {
 
   return (
     <Container size="4">
-      <Flex justify="between" align="start" gap="3" direction={{ initial: "column", sm: "row" }}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Heading size="6">{t("agents.pageTitle")}</Heading>
-        <Flex gap="2" wrap="wrap">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Tabs value={viewMode} onValueChange={value => setViewMode(value === "card" ? "card" : "table")}>
             <TabsList>
-              <TabsTrigger value="card" title={t("agents.cardView")}>
+              <TabsTrigger value="card" title={t("agents.cardView")} aria-label={t("agents.cardView")}>
                 <ViewGridIcon />
               </TabsTrigger>
-              <TabsTrigger value="table" title={t("agents.tableView")}>
+              <TabsTrigger value="table" title={t("agents.tableView")} aria-label={t("agents.tableView")}>
                 <LayoutIcon />
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button
-            variant={sortMode ? "default" : "secondary"}
-            onClick={() => setSortMode((enabled) => !enabled)}
-            disabled={savingLayout || agents.length < 2}
-          >
-            <DragHandleDots2Icon />
-            {t(sortMode ? "agents.sort.finish" : "agents.sort.enable")}
+          <Button variant={sortMode ? "default" : "secondary"} aria-pressed={sortMode}
+            aria-label={t(sortMode ? "agents.sort.finish" : "agents.sort.enable")}
+            title={t(sortMode ? "agents.sort.finish" : "agents.sort.enable")}
+            onClick={() => setSortMode(!sortMode)} disabled={savingLayout || agents.length < 2}>
+            <DragHandleDots2Icon /><span className="hidden sm:inline">{t(sortMode ? "agents.sort.finish" : "agents.sort.enable")}</span>
           </Button>
-          <Button variant="secondary" onClick={() => void fetchAgents()} disabled={savingLayout}>
-            <ReloadIcon />
-            {t("common.refresh")}
+          <Button variant="secondary" size="icon" title={t("common.refresh")} aria-label={t("common.refresh")}
+            onClick={() => void fetchAgents(false)} disabled={savingLayout || refreshing}>
+            <ReloadIcon className={refreshing ? "animate-spin" : ""} />
           </Button>
-          <Button onClick={() => navigate("/agents/create")}>
-            <PlusIcon />
-            {t("agents.create")}
+          <Button className="ml-auto" onClick={() => navigate("/agents/create")} aria-label={t("agents.create")}>
+            <PlusIcon /><span className="hidden min-[360px]:inline">{t("agents.create")}</span>
           </Button>
-        </Flex>
-      </Flex>
+        </div>
+      </div>
+      {!sortMode && agents.length > 0 && (
+        <ResourceFilters options={filters} status={status} onStatusChange={value => {
+          setStatus(value);
+          setCollapsed(new Set());
+        }} query={query} onQueryChange={value => {
+          setQuery(value);
+          setCollapsed(new Set());
+        }} placeholder={t("filters.hosts")}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant={order === "default" ? "secondary" : "default"}
+                aria-label={t("filters.order") + ": " + t("filters." + order)} title={t("filters.order")}>
+                <ArrowDownWideNarrow />
+                <span className={order === "default" ? "hidden lg:inline" : "hidden sm:inline"}>{t("filters." + order)}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={order} onValueChange={setOrder}>
+                {["default", "name", "cpu", "memory"].map(value => (
+                  <DropdownMenuRadioItem key={value} value={value}>{t("filters." + value)}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </ResourceFilters>
+      )}
 
       {savingLayout && <Text size="2" color="gray" mt="3">{t("agents.layout.saving")}</Text>}
       {actionError && <Text size="2" color="red" mt="3">{actionError}</Text>}
 
-      <Box my="5">
+      <Box my="3">
         {agents.length === 0 ? (
           <Card>
             <Flex direction="column" align="center" justify="center" p="6" gap="3">
@@ -468,7 +506,32 @@ export default function AgentsList() {
               </Button>
             </Flex>
           </Card>
-        ) : viewMode === "table" ? renderTableView() : renderCardView()}
+        ) : visibleGroups.length === 0 ? (
+          <Card className="items-center gap-3 py-12 text-sm text-muted-foreground">
+            {t("nav.none")}
+            <Button variant="outline" size="sm" onClick={() => { setStatus("all"); setQuery(""); }}>
+              {t("filters.reset")}
+            </Button>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {visibleGroups.map(group => {
+              const expanded = !collapsed.has(group.name);
+              return (
+                <section key={JSON.stringify(group.name)}>
+                  <button type="button" aria-expanded={expanded} onClick={() => toggleGroup(group.name)}
+                    className="flex w-full items-center gap-2 py-2.5 text-left font-semibold hover:text-primary">
+                    <ChevronDown size={16} className={expanded ? "" : "-rotate-90"} />
+                    <span className="truncate">{group.name || t("agents.group.ungrouped")}</span>
+                    <Badge variant="secondary">{group.agents.length}</Badge>
+                    <span className="h-px flex-1 bg-border" />
+                  </button>
+                  {expanded && (viewMode === "table" ? renderTable(group) : renderCards(group))}
+                </section>
+              );
+            })}
+          </div>
+        )}
       </Box>
 
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>

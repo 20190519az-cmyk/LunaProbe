@@ -22,6 +22,7 @@ export const users = sqliteTable("users", {
 // 监控表
 export const monitors = sqliteTable("monitors", {
   id: int("id").primaryKey({ autoIncrement: true }),
+  sort_order: int("sort_order").notNull().default(0),
   name: text("name").notNull(),
   url: text("url").notNull(),
   method: text("method").notNull(),

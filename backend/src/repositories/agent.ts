@@ -1,14 +1,38 @@
 import { Agent, Metrics } from "../models/agent";
-import { agents, agentMetrics24h } from "../db/schema";
+import { agents, agentMetrics24h, statusPageConfig, statusPageAgents } from "../db/schema";
 import { db } from "../config";
-import { getTableColumns, asc, desc, eq, inArray } from "drizzle-orm";
+import { getTableColumns, asc, desc, eq, inArray, and, sql, or } from "drizzle-orm";
 /**
  * 客户端相关的数据库操作
  */
 
+// 按 (agent_id, timestamp) 索引取最新记录，无上报的主机也保留。
+const latestMetric = sql`${agentMetrics24h.id} = (
+  SELECT m.id FROM ${agentMetrics24h} AS m WHERE m.agent_id = ${agents.id}
+  ORDER BY m.timestamp DESC, m.id DESC LIMIT 1
+)`;
+
+export async function getPublicAgents(configId: number, userId: number) {
+  return db.select({
+    id: agents.id, name: agents.name, status: agents.status, updated_at: agents.updated_at,
+    os: agents.os, metrics: agentMetrics24h,
+  }).from(agents)
+    .innerJoin(statusPageAgents, eq(statusPageAgents.agent_id, agents.id))
+    .leftJoin(agentMetrics24h, latestMetric)
+    .where(and(eq(agents.created_by, userId), eq(statusPageAgents.config_id, configId)))
+    .orderBy(asc(agents.group_name), asc(agents.sort_order), desc(agents.created_at));
+}
+
 // 获取所有客户端
-export async function getAllAgents(userId: number) {
+export async function getAllAgents(userId: number, withMetrics = false) {
   const { token, ...fields } = getTableColumns(agents);
+  if (withMetrics) {
+    return db.select({ ...fields, metrics: agentMetrics24h })
+      .from(agents)
+      .leftJoin(agentMetrics24h, latestMetric)
+      .where(eq(agents.created_by, userId))
+      .orderBy(asc(agents.group_name), asc(agents.sort_order), desc(agents.created_at));
+  }
   return await db
     .select(fields)
     .from(agents)
@@ -174,20 +198,22 @@ export async function getAgentByToken(token: string) {
 // 获取活跃状态的客户端
 export async function getActiveAgents() {
   const activeAgents = await db
-    .select()
+    .select({
+      id: agents.id, name: agents.name, created_by: agents.created_by,
+      updated_at: agents.updated_at, keepalive: agents.keepalive,
+    })
     .from(agents)
     .where(eq(agents.status, "active"));
   return activeAgents;
 }
 
 // 设置客户端为离线状态
-export async function setAgentInactive(id: number) {
-  const now = new Date().toISOString();
-
-  return await db
-    .update(agents)
-    .set({ status: "inactive", updated_at: now })
-    .where(eq(agents.id, id));
+export async function setAgentInactive(id: number, lastUpdate: string) {
+  const [changed] = await db.update(agents)
+    .set({ status: "inactive" })
+    .where(and(eq(agents.id, id), eq(agents.status, "active"), eq(agents.updated_at, lastUpdate)))
+    .returning({ id: agents.id });
+  return Boolean(changed);
 }
 
 // 插入客户端资源指标
@@ -197,20 +223,33 @@ export async function insertAgentMetrics(metrics: Metrics[]) {
   );
 }
 
+function readableAgentMetrics(agentId: number, userId?: number) {
+  const visible = db.select({ id: agents.id }).from(agents)
+    .leftJoin(statusPageConfig, eq(statusPageConfig.user_id, agents.created_by))
+    .leftJoin(statusPageAgents, and(
+      eq(statusPageAgents.config_id, statusPageConfig.id), eq(statusPageAgents.agent_id, agents.id)
+    ))
+    .where(and(eq(agents.id, agentId), or(
+      userId === undefined ? undefined : eq(agents.created_by, userId),
+      eq(statusPageAgents.agent_id, agentId)
+    )));
+  return inArray(agentMetrics24h.agent_id, visible);
+}
+
 // 获取指定客户端资源指标
-export async function getAgentMetrics(agentId: number) {
+export async function getAgentMetrics(agentId: number, userId?: number) {
   return await db
     .select()
     .from(agentMetrics24h)
-    .where(eq(agentMetrics24h.agent_id, agentId));
+    .where(readableAgentMetrics(agentId, userId));
 }
 
 // 获取指定客户端的最新指标
-export async function getLatestAgentMetrics(agentId: number) {
+export async function getLatestAgentMetrics(agentId: number, userId?: number) {
   const metrics = await db
     .select()
     .from(agentMetrics24h)
-    .where(eq(agentMetrics24h.agent_id, agentId))
+    .where(readableAgentMetrics(agentId, userId))
     .orderBy(desc(agentMetrics24h.timestamp))
     .limit(1);
   return metrics[0];

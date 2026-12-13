@@ -8,12 +8,11 @@ import AgentStatusBar from "../../components/AgentStatusBar";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import { useTranslation } from "react-i18next";
 import {
-  Agent,
   MonitorWithDailyStatsAndStatusHistory,
   MetricHistory,
   AgentWithLatestMetrics,
 } from "../../types";
-import { getLatestAgentMetrics, getAgentMetrics } from "../../api/agents";
+import { getAgentMetrics } from "../../api/agents";
 import { useParams } from "react-router-dom";
 
 const StatusPage = () => {
@@ -40,55 +39,37 @@ const StatusPage = () => {
   >(null);
   const [cardLoading, setCardLoading] = useState(false);
 
-  // 从API获取数据
   useEffect(() => {
-    if (userId) {
-      fetchData();
-      // 设置定时刷新，每3分钟更新数据
-      const intervalId = setInterval(() => {
-        fetchData();
-      }, 180000);
-      return () => clearInterval(intervalId);
-    }
-  }, [userId]);
-
-  // 获取数据
-  const fetchData = async () => {
     if (!userId) return;
-    setLoading(true);
-    const response = await getStatusPageData(parseInt(userId, 10));
-    if (response) {
-      setPageTitle(response.title || t("statusPage.title"));
-      setPageDescription(
-        response.description || t("statusPage.allOperational")
-      );
-      // 只保留 AgentWithLatestMetrics 需要的字段，且 metrics 字段为 MetricHistory | undefined
-      let agentsWithLatestMetrics: AgentWithLatestMetrics[] = (
-        response.agents || []
-      ).map((a: Agent) => {
-        const { metrics, ...rest } = a;
-        return { ...rest };
-      });
-      // 只请求最新指标
-      await Promise.all(
-        agentsWithLatestMetrics.map(async (agent) => {
-          const metricsRes = await getLatestAgentMetrics(agent.id);
-          // 确保我们只取数组中的第一条记录（最新的）
-          const latestMetric = Array.isArray(metricsRes.agent)
-            ? metricsRes.agent[0]
-            : metricsRes.agent;
-          agent.metrics = latestMetric;
-        })
-      );
-      setData({
-        monitors: response.monitors || [],
-        agents: agentsWithLatestMetrics,
-      });
-    } else {
-      setError(t("statusPage.fetchError"));
+    let disposed = false;
+    let pending = false;
+    async function fetchData() {
+      if (pending) return;
+      pending = true;
+      try {
+        const response = await getStatusPageData(Number(userId));
+        if (disposed) return;
+        setPageTitle(response.title || t("statusPage.title"));
+        setPageDescription(response.description || t("statusPage.allOperational"));
+        setData({ monitors: response.monitors || [], agents: response.agents || [] });
+        setError(null);
+      } catch {
+        if (!disposed) setError(t("statusPage.fetchError"));
+      } finally {
+        pending = false;
+        if (!disposed) setLoading(false);
+      }
     }
-    setLoading(false);
-  };
+    setLoading(true);
+    void fetchData();
+    const interval = setInterval(() => {
+      if (!document.hidden) void fetchData();
+    }, 180000);
+    return () => {
+      disposed = true;
+      clearInterval(interval);
+    };
+  }, [userId, t]);
 
   // 点击 agent 卡片时，获取完整指标
   const handleAgentClick = async (agent: AgentWithLatestMetrics) => {
