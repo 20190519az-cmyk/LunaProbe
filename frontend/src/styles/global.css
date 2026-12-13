@@ -350,29 +350,86 @@ body:has(.planet.fixed) { overflow: hidden; }
   --grid-line: color-mix(in srgb, var(--primary) 6%, transparent);
   --beam: color-mix(in srgb, var(--primary) 11%, transparent);
 }
-.app-theme::before, .app-theme::after {
-  content: "";
+.signal-grid {
   pointer-events: none;
   position: fixed;
   z-index: -1;
   inset: 0;
-}
-.app-theme::before {
+  overflow: hidden;
   background:
+    radial-gradient(circle, color-mix(in srgb, var(--primary) 27%, transparent) 1px, transparent 2px) 0 0 / 264px 176px,
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 44px 44px,
     radial-gradient(ellipse at 20% 0, #108bd515, transparent 60%);
 }
-.app-theme::after {
+.signal-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
   background:
     radial-gradient(ellipse at 60% 45%, var(--beam), transparent 60%),
     linear-gradient(90deg, transparent 10%, var(--beam), transparent 84%) 0 0 / 100% 1px no-repeat;
-  bottom: auto;
   height: 9rem;
   mask-image: linear-gradient(90deg, transparent, black 30%, black 80%, transparent);
 }
+/* Paint each pulse and its trailing particles once, then move only the small layer. */
+.signal-grid > span {
+  --distance: 100vw;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 128px;
+  height: 15px;
+  margin-top: -7px;
+  transform-origin: left center;
+  color: color-mix(in srgb, var(--primary) 68%, transparent);
+  background:
+    radial-gradient(circle at 120px center, currentColor 1.5px, transparent 2.5px),
+    radial-gradient(circle at 19px center, currentColor 1px, transparent 1.8px),
+    radial-gradient(circle at 42px center, currentColor 1px, transparent 1.6px),
+    radial-gradient(circle at 120px center, var(--beam), transparent 8px),
+    linear-gradient(90deg, transparent, currentColor) 60px center / 60px 1px no-repeat;
+  animation: signal-flight var(--duration) linear var(--delay) infinite;
+}
+.signal-grid > span:nth-child(even) {
+  color: color-mix(in srgb, #269fe8 60%, transparent);
+}
+.signal-grid > span:nth-child(1) { top: 88px; --duration: 16s; --delay: -5s; }
+.signal-grid > span:nth-child(2) { top: 132px; left: 100%; rotate: 180deg; --duration: 22s; --delay: -12s; }
+.signal-grid > span:nth-child(3) { top: 264px; --duration: 19s; --delay: -3s; }
+.signal-grid > span:nth-child(4) { top: 440px; --duration: 14s; --delay: -8s; }
+.signal-grid > span:nth-child(5) { top: 704px; --duration: 18s; --delay: -12s; }
+.signal-grid > span:nth-child(n+6) {
+  rotate: 90deg;
+  --distance: 100vh;
+}
+.signal-grid > span:nth-child(6) { left: 132px; --duration: 18s; --delay: -7s; }
+.signal-grid > span:nth-child(7) { left: 396px; top: 100%; rotate: -90deg; --duration: 15s; --delay: -10s; }
+.signal-grid > span:nth-child(8) {
+  left: 88%;
+  left: round(down, 95%, 44px);
+  --duration: 20s;
+  --delay: -2s;
+}
+@keyframes signal-flight {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(var(--distance), 0, 0); }
+}
+body[data-scroll-locked] .signal-grid > span,
+body[data-scroll-locked] .signal-grid::after,
+.app-theme:has(.ssh-session, .planet.fixed) .signal-grid > span,
+.app-theme:has(.ssh-session, .planet.fixed) .signal-grid::after {
+  animation-play-state: paused;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .signal-grid > span:nth-child(n+4):nth-child(-n+7), .signal-grid::after { display: none; }
+  .signal-grid > span { animation-duration: calc(var(--duration) * .55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-grid > span, .signal-grid::after { display: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .app-theme::after { animation: sweep 18s linear infinite; }
+  .signal-grid::after { animation: sweep 18s linear infinite; }
   .workspace-nav a.active svg { filter: drop-shadow(0 0 6px #20dfba77); }
 }
 @keyframes sweep {
@@ -401,15 +458,6 @@ body:has(.planet.fixed) { overflow: hidden; }
   box-shadow: inset 0 1px #abf7ff0a;
 }
 .app-theme .rt-Heading { overflow-wrap: anywhere; }
-/* The grid is static. Only the small sweep layer moves on the compositor. */
-body[data-scroll-locked] .app-theme::after,
-.app-theme:has(.ssh-session, .planet.fixed)::after {
-  animation-play-state: paused;
-}
-@media (pointer: coarse), (max-width: 640px) {
-  .app-theme::after { animation: none; }
-}
-
 .luna-radio, .luna-confirm {
   @apply grid size-4 shrink-0 cursor-pointer appearance-none place-content-center rounded-full border border-input bg-card focus-visible:ring-2 focus-visible:ring-ring/50;
 }

@@ -1,6 +1,6 @@
-import { useTheme } from "../../providers/ThemeProvider";
+import AppTheme from "../../components/AppTheme";
 import { useState, useEffect } from "react";
-import { Box, Flex, Heading, Text, Grid, Theme } from "@radix-ui/themes";
+import { Box, Flex, Heading, Text, Grid } from "@radix-ui/themes";
 import { getStatusPageData } from "../../api/status";
 import AgentCard from "../../components/AgentCard";
 import MonitorCard from "../../components/MonitorCard";
@@ -16,7 +16,6 @@ import { getAgentMetrics } from "../../api/agents";
 import { useParams } from "react-router-dom";
 
 const StatusPage = () => {
-  const { appearance } = useTheme();
   const { t } = useTranslation();
   const { userId } = useParams<{ userId: string }>();
   const [data, setData] = useState<{
@@ -91,7 +90,7 @@ const StatusPage = () => {
   // 错误显示
   if (error) {
     return (
-      <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
+      <AppTheme>
         <Box>
           <div className="page-container">
             <Flex justify="center" align="center">
@@ -99,13 +98,13 @@ const StatusPage = () => {
             </Flex>
           </div>
         </Box>
-      </Theme>
+      </AppTheme>
     );
   }
 
   if (loading) {
     return (
-      <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
+      <AppTheme>
         <Box>
           <div className="page-container">
             <Flex justify="center" align="center" direction="column" gap="3" style={{ minHeight: "400px" }}>
@@ -114,12 +113,12 @@ const StatusPage = () => {
             </Flex>
           </div>
         </Box>
-      </Theme>
+      </AppTheme>
     );
   }
 
   return (
-    <Theme appearance={appearance} accentColor="teal" grayColor="slate" radius="large" className="app-theme">
+    <AppTheme>
       <Box>
         <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-8">
           {/* 状态页标题区域 */}
@@ -199,7 +198,7 @@ const StatusPage = () => {
           )}
         </div>
       </Box>
-    </Theme>
+    </AppTheme>
   );
 };
 
