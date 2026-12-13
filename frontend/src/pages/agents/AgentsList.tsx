@@ -1,3 +1,4 @@
+import GroupPicker from "@/components/GroupPicker";
 import DeleteDialog from "@/components/DeleteDialog";
 import { useAuth } from "@/providers/AuthProvider";
 import ResourceFilters from "@/components/ResourceFilters";
@@ -37,9 +38,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogTitle,
-  Input,
   Table,
   TableBody,
   TableCell,
@@ -535,39 +534,14 @@ export default function AgentsList() {
       </Box>
 
       <Dialog open={groupDialogOpen} onOpenChange={setGroupDialogOpen}>
-        <DialogContent className="grid-cols-1">
+        <DialogContent className="grid-cols-1" aria-describedby={undefined}>
           <DialogTitle>{t("agents.group.dialogTitle")}</DialogTitle>
-          <DialogDescription>{t("agents.group.dialogDescription")}</DialogDescription>
-          <Input
-            value={groupName}
-            maxLength={50}
-            onChange={(event) => setGroupName(event.target.value)}
-            onKeyDown={(event) => event.key === "Enter" && saveAgentGroup()}
-            placeholder={t("agents.group.placeholder")}
-            autoFocus
-          />
-          {existingGroupNames.length > 0 && (
-            <Box>
-              <Text size="2" color="gray">{t("agents.group.existing")}</Text>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {existingGroupNames.map((name) => (
-                  <Button key={name} className="h-auto max-w-full wrap-anywhere whitespace-normal py-2" size="sm" variant="outline" onClick={() => setGroupName(name)}>
-                    {name}
-                  </Button>
-                ))}
-              </div>
-            </Box>
-          )}
-          <div className="mt-2 flex flex-wrap gap-3">
-            <Button variant="ghost" onClick={() => setGroupName("")}>
-              {t("agents.group.clear")}
-            </Button>
-            <div className="ml-auto flex flex-wrap justify-end gap-2">
-              <DialogClose asChild>
-                <Button variant="secondary">{t("common.cancel")}</Button>
-              </DialogClose>
-              <Button onClick={saveAgentGroup}>{t("agents.group.save")}</Button>
-            </div>
+          <GroupPicker groups={existingGroupNames} value={groupName} onChange={setGroupName} />
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <DialogClose asChild>
+              <Button variant="secondary">{t("common.cancel")}</Button>
+            </DialogClose>
+            <Button onClick={saveAgentGroup}>{t("agents.group.save")}</Button>
           </div>
         </DialogContent>
       </Dialog>

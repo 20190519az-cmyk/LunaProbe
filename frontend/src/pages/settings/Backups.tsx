@@ -92,7 +92,7 @@ export default function Backups() {
             <div className="grid gap-3 sm:grid-cols-2">
               {(["full", "compact"] as const).map(option => (
                 <label key={option} className="flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-checked:border-primary has-checked:bg-primary/5">
-                  <input type="radio" name="mode" checked={mode === option} onChange={() => setMode(option)} className="mt-1 accent-primary" />
+                  <input type="radio" name="mode" checked={mode === option} onChange={() => setMode(option)} className="luna-radio mt-1" />
                   <span className="grid gap-1 text-sm">
                     <strong>{t("backup." + option)}</strong>
                     <span className="text-muted-foreground">{t("backup." + option + "Hint")}</span>
@@ -162,7 +162,7 @@ export default function Backups() {
                       <Download />{t("backup.again")}
                     </Button>
                     <label className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" className="mt-1" required />{t("backup.confirm")}
+                      <input type="checkbox" className="luna-confirm mt-1" required />{t("backup.confirm")}
                     </label>
                     <div className="flex flex-wrap gap-3">
                       <Button type="button" variant="outline" onClick={resetPreview}>{t("common.cancel")}</Button>

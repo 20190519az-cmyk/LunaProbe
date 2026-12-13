@@ -31,9 +31,23 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    refresh();
-    const interval = setInterval(refresh, 180000);
-    return () => clearInterval(interval);
+    let pending = false;
+    const resume = () => {
+      if (!document.hidden && pending) {
+        pending = false;
+        void refresh();
+      }
+    };
+    void refresh();
+    const interval = setInterval(() => {
+      pending = true;
+      resume();
+    }, 180000);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [refresh]);
 
   const websites = (data?.monitors ?? []).map(item => {

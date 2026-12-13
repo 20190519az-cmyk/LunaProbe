@@ -133,7 +133,7 @@
 
 /* Radix portals are mounted outside .app-theme. */
 .luna-overlay {
-  @apply fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm dark:bg-black/55;
+  @apply fixed inset-0 z-50 bg-slate-950/55 dark:bg-black/65;
 }
 .luna-dialog {
   @apply fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 text-sm text-foreground sm:p-6;
@@ -168,13 +168,68 @@
   @apply -mx-1 grid min-w-0 grid-cols-1 content-start gap-3 overflow-y-auto overscroll-contain p-1;
   scrollbar-width: thin;
 }
-[data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-sonner-toast].luna-toast {
-  font-family: var(--luna-font);
-  border-radius: .8rem;
-  box-shadow: 0 12px 38px #020b2426, 0 2px 8px #020b2414;
+/* Keep portalled menus consistent with controls inside forms and dialogs. */
+@layer components {
+  .luna-picker {
+    @apply flex h-10 min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-input bg-card px-3 text-left text-sm text-foreground outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .luna-picker:hover { @apply border-primary/50; }
+  .luna-picker:is(:focus-visible, [data-state="open"]) {
+    @apply border-ring ring-2 ring-ring/15;
+  }
+  .luna-picker[data-placeholder] { @apply text-muted-foreground; }
+  .luna-picker [data-slot="select-value"] { @apply flex min-w-0 items-center gap-2 truncate; }
+  .luna-caret { @apply ml-auto size-4 shrink-0 text-muted-foreground transition-transform; }
+  [data-state="open"] > .luna-caret { @apply rotate-180 text-primary; }
+  .luna-choice {
+    @apply relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm leading-5 outline-none select-none;
+    overflow-wrap: anywhere;
+  }
+  .luna-choice svg { @apply size-4 shrink-0; }
+  .luna-choice > svg { @apply text-muted-foreground; }
+  .luna-choice[data-disabled] { @apply pointer-events-none opacity-45; }
+  .luna-choice:is([aria-selected=true], [data-state=checked]) { @apply bg-accent text-accent-foreground font-medium; }
+  .luna-choice:is([data-highlighted], [data-state=open], :focus-visible) {
+    @apply bg-muted text-foreground;
+  }
+  .luna-choice:is([data-highlighted], [data-state=checked]) > svg { @apply text-primary; }
+  .luna-choice[data-variant=destructive], .luna-choice[data-variant=destructive] > svg { @apply text-destructive; }
+  .luna-choice[data-variant=destructive][data-highlighted] {
+    @apply bg-destructive/10;
+  }
 }
-[data-slot="dropdown-menu-item"], [data-slot="select-item"] {
-  @apply min-h-9 cursor-pointer rounded-lg;
+.luna-menu, .rt-PopoverContent.luna-menu, [data-sonner-toast].luna-toast {
+  font-family: var(--luna-font);
+  border-radius: 14px;
+  box-shadow: 0 14px 38px #020b2421, 0 3px 8px #020b2412, inset 0 1px #ffffff0b;
+}
+.luna-menu, .rt-PopoverContent.luna-menu {
+  @apply z-[60] overscroll-contain border bg-popover text-sm text-popover-foreground;
+  --room: var(--radix-select-content-available-height, var(--radix-dropdown-menu-content-available-height, var(--radix-popover-content-available-height, 80dvh)));
+  max-height: min(var(--room), 24rem);
+  max-width: calc(100vw - 20px);
+  min-width: min(10.5rem, 85vw);
+  border-color: color-mix(in srgb, var(--primary) 14%, var(--border));
+  scrollbar-width: thin;
+  animation: none;
+}
+.luna-menu[data-slot=select-content] {
+  min-width: min(max(10rem, var(--radix-select-trigger-width, 0px)), 100vw - 20px);
+}
+.rt-PopoverContent.luna-menu {
+  @apply flex flex-col overflow-hidden p-0;
+  width: max(16rem, var(--radix-popover-trigger-width));
+}
+[data-slot=dropdown-menu-trigger][data-state=open]:not(.luna-picker) {
+  @apply bg-accent text-accent-foreground;
+}
+@media (pointer: coarse) {
+  .luna-choice { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .luna-menu[data-state=open], .rt-PopoverContent.luna-menu[data-state=open] {
+    animation: luna-appear .1s ease-out;
+  }
 }
 [data-sonner-toast].luna-toast {
   @apply border-border bg-card text-foreground;
@@ -284,8 +339,8 @@ body:has(.ssh-session.fixed) { overflow: hidden; }
   color: #f3faff;
   isolation: isolate;
 }
-.planet button {
-  @apply grid size-9 place-items-center rounded-xl border border-white/10 bg-slate-900/50 text-slate-200 backdrop-blur-md transition-colors hover:border-teal-300/40 hover:bg-teal-300/10 hover:text-teal-200 disabled:opacity-40;
+.planet button:not(.luna-picker) {
+  @apply grid size-9 place-items-center rounded-xl border border-white/10 bg-slate-900/85 text-slate-200 transition-colors hover:border-teal-300/40 hover:bg-teal-300/10 hover:text-teal-200 disabled:opacity-40;
 }
 .planet button svg { width: 16px; height: 16px; }
 body:has(.planet.fixed) { overflow: hidden; }
@@ -312,7 +367,8 @@ body:has(.planet.fixed) { overflow: hidden; }
   background:
     radial-gradient(ellipse at 60% 45%, var(--beam), transparent 60%),
     linear-gradient(90deg, transparent 10%, var(--beam), transparent 84%) 0 0 / 100% 1px no-repeat;
-  bottom: 66%;
+  bottom: auto;
+  height: 9rem;
   mask-image: linear-gradient(90deg, transparent, black 30%, black 80%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -320,7 +376,7 @@ body:has(.planet.fixed) { overflow: hidden; }
   .workspace-nav a.active svg { filter: drop-shadow(0 0 6px #20dfba77); }
 }
 @keyframes sweep {
-  from { transform: translateY(-36vh); }
+  from { transform: translateY(-10rem); }
   to { transform: translateY(105vh); }
 }
 .app-theme .font-mono, .app-theme code, .app-theme .tabular-nums {
@@ -345,20 +401,27 @@ body:has(.planet.fixed) { overflow: hidden; }
   box-shadow: inset 0 1px #abf7ff0a;
 }
 .app-theme .rt-Heading { overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: no-preference) {
-  .app-theme::before {
-    background-image:
-      radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--primary) 60%, transparent) 1px, transparent 2px),
-      linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 34%, transparent)),
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      radial-gradient(ellipse at 20% 0, #108bd515, transparent 60%);
-    background-size: 352px 308px, 88px 1px, 44px 44px, 44px 44px, 100% 100%;
-    background-repeat: repeat, no-repeat, repeat, repeat, no-repeat;
-    animation: trace 13s linear infinite;
-  }
+/* The grid is static. Only the small sweep layer moves on the compositor. */
+body[data-scroll-locked] .app-theme::after,
+.app-theme:has(.ssh-session, .planet.fixed)::after {
+  animation-play-state: paused;
 }
-@keyframes trace {
-  from { background-position: 0 -22px, -88px 132px, 0 0, 0 0, 0 0; }
-  to { background-position: 352px -22px, calc(100% + 88px) 132px, 0 0, 0 0, 0 0; }
+@media (pointer: coarse), (max-width: 640px) {
+  .app-theme::after { animation: none; }
+}
+
+.luna-radio, .luna-confirm {
+  @apply grid size-4 shrink-0 cursor-pointer appearance-none place-content-center rounded-full border border-input bg-card focus-visible:ring-2 focus-visible:ring-ring/50;
+}
+.luna-radio:checked {
+  @apply border-primary bg-primary;
+  box-shadow: inset 0 0 0 3px var(--card);
+}
+.luna-confirm { @apply rounded-[4px] checked:border-primary checked:bg-primary; }
+.luna-confirm:checked::before {
+  content: "";
+  @apply h-2.5 w-1.5 -translate-y-px rotate-45 border-r-2 border-b-2 border-primary-foreground;
+}
+@media (forced-colors: active) {
+  .luna-radio, .luna-confirm { appearance: auto; }
 }

@@ -1,5 +1,4 @@
 import React, {
-  useEffect,
   useRef,
   useMemo,
   useCallback,
@@ -110,18 +109,8 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
   const { t } = useTranslation();
   const chartRef = useRef<ChartJS<"line">>(null);
 
-  // 获取磁盘和网络设备列表并管理选中的设备
-  const [availableDiskDevices, setAvailableDiskDevices] = useState<
-    DeviceOption[]
-  >([]);
-  const [availableNetworkInterfaces, setAvailableNetworkInterfaces] = useState<
-    DeviceOption[]
-  >([]);
-  const [selectedDiskDevice, setSelectedDiskDevice] = useState<string>(
-    diskDevice || "/"
-  );
-  const [selectedNetworkInterface, setSelectedNetworkInterface] =
-    useState<string>(networkInterface || "en0");
+  const [diskChoice, setSelectedDiskDevice] = useState(diskDevice || "/");
+  const [networkChoice, setSelectedNetworkInterface] = useState(networkInterface || "en0");
   const [selectedNetworkMetric, setSelectedNetworkMetric] = useState<
     "received" | "sent"
   >("received");
@@ -130,83 +119,42 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
     loadType || "1"
   );
 
-  console.log(`MetricsChart组件的history (${metricType}): `, history);
-
-  // 从历史数据中提取可用的磁盘设备和网络接口
-  useEffect(() => {
-    if (history.length === 0) return;
-
-    // 提取所有可用的磁盘设备
-    const disks = new Map<string, { device: string; mount_point: string }>();
-    // 提取所有可用的网络接口
-    const networks = new Map<string, string>();
-
-    history.forEach((item) => {
-      // 处理磁盘信息
-      if (item.disk_metrics) {
+  // Only decode the active chart's device data, once per history update.
+  const { devices, disks, networks } = useMemo(() => {
+    const disks = new Map<MetricHistory, DiskMetric[]>();
+    const networks = new Map<MetricHistory, NetworkMetric[]>();
+    const labels = new Map<string, string>();
+    if (metricType === "disk" || metricType === "network") {
+      for (const item of history) {
         try {
-          const diskData = JSON.parse(item.disk_metrics) as DiskMetric[];
-          diskData.forEach((disk) => {
-            disks.set(disk.mount_point, {
-              device: disk.device,
-              mount_point: disk.mount_point,
-            });
-          });
-        } catch (e) {
-          console.error("解析磁盘信息失败:", e);
+          if (metricType === "disk" && item.disk_metrics) {
+            const entries: DiskMetric[] = JSON.parse(item.disk_metrics);
+            if (!Array.isArray(entries)) continue;
+            disks.set(item, entries);
+            for (const disk of entries) {
+              if (disk.mount_point) labels.set(disk.mount_point, `${disk.device} (${disk.mount_point})`);
+            }
+          } else if (metricType === "network" && item.network_metrics) {
+            const entries: NetworkMetric[] = JSON.parse(item.network_metrics);
+            if (!Array.isArray(entries)) continue;
+            networks.set(item, entries);
+            for (const network of entries) {
+              if (network.interface) labels.set(network.interface, network.interface);
+            }
+          }
+        } catch {
+          // Ignore one malformed report without dropping other samples.
+          continue;
         }
       }
-
-      // 处理网络信息
-      if (item.network_metrics) {
-        try {
-          const networkData = JSON.parse(
-            item.network_metrics
-          ) as NetworkMetric[];
-          networkData.forEach((network) => {
-            networks.set(network.interface, network.interface);
-          });
-        } catch (e) {
-          console.error("解析网络信息失败:", e);
-        }
-      }
-    });
-
-    // 转换为选项数组
-    const diskOptions: DeviceOption[] = Array.from(disks.values()).map(
-      (disk) => ({
-        value: disk.mount_point,
-        label: `${disk.device} (${disk.mount_point})`,
-      })
-    );
-
-    const networkOptions: DeviceOption[] = Array.from(networks.values()).map(
-      (network) => ({
-        value: network,
-        label: network,
-      })
-    );
-
-    setAvailableDiskDevices(diskOptions);
-    setAvailableNetworkInterfaces(networkOptions);
-
-    // 如果当前选择的设备不在列表中，则选择第一个可用设备
-    if (
-      diskOptions.length > 0 &&
-      !diskOptions.some((option) => option.value === selectedDiskDevice)
-    ) {
-      setSelectedDiskDevice(diskOptions[0].value);
     }
-
-    if (
-      networkOptions.length > 0 &&
-      !networkOptions.some(
-        (option) => option.value === selectedNetworkInterface
-      )
-    ) {
-      setSelectedNetworkInterface(networkOptions[0].value);
-    }
-  }, [history, selectedDiskDevice, selectedNetworkInterface]);
+    const devices: DeviceOption[] = Array.from(labels, ([value, label]) => ({ value, label }));
+    return { devices, disks, networks };
+  }, [history, metricType]);
+  const selectedDiskDevice = devices.some(device => device.value === diskChoice)
+    ? diskChoice : devices[0]?.value ?? diskChoice;
+  const selectedNetworkInterface = devices.some(device => device.value === networkChoice)
+    ? networkChoice : devices[0]?.value ?? networkChoice;
 
   // 格式化时间的函数
   const formatTime = useCallback((date: Date) => {
@@ -287,7 +235,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
           };
       }
     },
-    [t, loadType, selectedNetworkMetric]
+    [t, selectedLoadType, selectedNetworkMetric]
   );
 
   // 根据指标类型获取数据点的显示格式
@@ -364,7 +312,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         case "disk":
           try {
             if (metric.disk_metrics) {
-              const diskData = JSON.parse(metric.disk_metrics) as DiskMetric[];
+              const diskData = disks.get(metric) ?? [];
               const selectedDisk = diskData.find(
                 (d) => d.mount_point === selectedDiskDevice
               );
@@ -411,9 +359,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         case "network":
           try {
             if (metric.network_metrics) {
-              const networkData = JSON.parse(
-                metric.network_metrics
-              ) as NetworkMetric[];
+              const networkData = networks.get(metric) ?? [];
               const selectedInterface = networkData.find(
                 (n) => n.interface === selectedNetworkInterface
               );
@@ -490,7 +436,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
       return lines;
     },
-    [t, getValueDisplayText, selectedDiskDevice, selectedNetworkInterface]
+    [t, disks, networks, getValueDisplayText, selectedDiskDevice, selectedNetworkInterface, selectedNetworkMetric]
   );
 
   // 使用 useMemo 计算并缓存 tooltip 回调函数
@@ -512,16 +458,12 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
   // 使用 useMemo 缓存基础图表选项
   const baseChartOptions = useMemo<ChartOptions<"line">>(() => {
-    console.log("创建新的基础图表选项");
     const config = getMetricConfig(metricType);
 
     return {
       responsive: true,
       maintainAspectRatio: false,
-      animation: {
-        duration: 300,
-        easing: "easeOutQuad",
-      },
+      animation: false,
       interaction: {
         mode: "nearest" as const,
         intersect: true,
@@ -548,10 +490,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
           padding: 12,
           cornerRadius: 6,
           displayColors: false,
-          animation: {
-            duration: 200,
-            easing: "easeOutQuad",
-          },
+          animation: false,
           callbacks: tooltipCallbacks,
         },
         title: {
@@ -630,33 +569,14 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
         mode: "nearest",
         intersect: true,
       },
-      animations: {
-        colors: {
-          duration: 300,
-          easing: "easeOutQuad",
-        },
-        radius: {
-          duration: 300,
-          easing: "easeOutQuad",
-          from: 0,
-          to: 4,
-          loop: false,
-        },
-        hover: {
-          duration: 300,
-          easing: "easeOutQuad",
-        },
-      },
       events: ["mouseout", "mousemove", "touchstart", "touchmove"],
     };
-  }, [t, showTimeLabels, tooltipCallbacks, metricType, getMetricConfig]);
+  }, [showTimeLabels, tooltipCallbacks, metricType, getMetricConfig]);
 
   // 处理数据并生成图表数据
   const { chartData } = useMemo(() => {
-    console.log(`----开始处理${metricType}图表数据----`);
 
     if (history.length === 0) {
-      console.log("没有接收到历史数据");
       return {
         chartData: {
           datasets: [
@@ -724,7 +644,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
           case "disk":
             try {
               if (item.disk_metrics) {
-                const diskData = JSON.parse(item.disk_metrics) as DiskMetric[];
+                const diskData = disks.get(item) ?? [];
                 const selectedDisk = diskData.find(
                   (d) => d.mount_point === selectedDiskDevice
                 );
@@ -737,9 +657,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
           case "network":
             try {
               if (item.network_metrics) {
-                const networkData = JSON.parse(
-                  item.network_metrics
-                ) as NetworkMetric[];
+                const networkData = networks.get(item) ?? [];
                 const selectedInterface = networkData.find(
                   (n) => n.interface === selectedNetworkInterface
                 );
@@ -846,7 +764,6 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
       .filter((point) => point.x >= twentyFourHoursAgo)
       .sort((a, b) => a.x - b.x);
 
-    console.log(`${metricType}Data:`, metricsData);
 
     // 确保相邻点至少间隔1分钟
     const oneMinute = 60 * 1000;
@@ -971,6 +888,9 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
     };
   }, [
     history,
+    disks,
+    networks,
+    getMetricConfig,
     metricType,
     selectedDiskDevice,
     selectedNetworkInterface,
@@ -980,18 +900,18 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
 
   // 渲染设备选择器
   const renderDeviceSelector = () => {
-    if (metricType === "disk" && availableDiskDevices.length > 0) {
+    if (metricType === "disk" && devices.length > 0) {
       return (
         <Box mb="2">
           <Select
             value={selectedDiskDevice}
             onValueChange={setSelectedDiskDevice}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("agent.metrics.disk.device")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {availableDiskDevices.map((device) => (
+              {devices.map((device) => (
                 <SelectItem key={device.value} value={device.value}>
                   {device.label}
                 </SelectItem>
@@ -1002,18 +922,18 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
       );
     }
 
-    if (metricType === "network" && availableNetworkInterfaces.length > 0) {
+    if (metricType === "network" && devices.length > 0) {
       return (
         <Flex gap="2" mb="2" align="center">
           <Select
             value={selectedNetworkInterface}
             onValueChange={setSelectedNetworkInterface}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("agent.metrics.network.interface")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {availableNetworkInterfaces.map((iface) => (
+              {devices.map((iface) => (
                 <SelectItem key={iface.value} value={iface.value}>
                   {iface.label}
                 </SelectItem>
@@ -1026,7 +946,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
               setSelectedNetworkMetric(value as "received" | "sent")
             }
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("agent.metrics.network.title")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1052,7 +972,7 @@ const MetricsChart: React.FC<MetricsChartProps> = ({
               setSelectedLoadType(value as "1" | "5" | "15")
             }
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={t("agent.metrics.load.title")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

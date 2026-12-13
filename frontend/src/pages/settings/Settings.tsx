@@ -1,3 +1,4 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui";
 import { Suspense } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, DatabaseBackup, PanelsTopLeft, Users, UserRound } from "lucide-react";
@@ -31,14 +32,21 @@ export default function Settings() {
       <aside className="min-w-0">
         <div className="flex items-center justify-between gap-3 lg:sticky lg:top-24 lg:block">
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl lg:mb-4 lg:px-2">{t("navbar.settings")}</h1>
-          <select
-            value={section}
-            aria-label={t("navbar.settings")}
-            onChange={event => navigate(event.target.value)}
-            className="min-w-0 truncate rounded-lg border bg-card px-2 py-2 text-sm lg:hidden"
-          >
-            {visible.map(item => <option key={item.path} value={item.path}>{t(item.label)}</option>)}
-          </select>
+          <Select value={section} onValueChange={value => navigate("/settings/" + value)}>
+            <SelectTrigger aria-label={t("navbar.settings")} className="lg:hidden">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {visible.map(({ path, label, icon: Icon }) => (
+                <SelectItem key={path} value={path}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon size={16} className="shrink-0 text-primary" />
+                    <span className="truncate">{t(label)}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <nav aria-label={t("navbar.settings")} className="hidden flex-col gap-1 lg:flex">
             {visible.map(({ path, label, icon: Icon }) => (
               <NavLink key={path} to={path} className="settings-link">

@@ -161,7 +161,8 @@ const CreateMonitor = () => {
         <form onSubmit={handleSubmit}>
           <Box pt="2">
             <Flex direction="column" gap="2">
-              <MonitorNameFields name={formData.name} group={formData.group} onChange={handleChange} />
+              <MonitorNameFields name={formData.name} group={formData.group} onChange={handleChange}
+                onGroupChange={group => setFormData(previous => ({ ...previous, group }))} />
 
               <Box>
                 <Text as="label" size="2">
@@ -187,7 +188,7 @@ const CreateMonitor = () => {
                     setFormData((prev) => ({ ...prev, method: value }))
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full" aria-label={t("monitor.form.method")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

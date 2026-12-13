@@ -1,3 +1,4 @@
+import SearchPicker from "@/components/SearchPicker";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Box, Flex, Heading, Text, TextField } from "@radix-ui/themes";
@@ -40,36 +41,37 @@ const EditAgent = () => {
   const [detected, setDetected] = useState<AgentLocation | null>(null);
   const [geo, setGeo] = useState({ country: "", city: "", latitude: "", longitude: "" });
   const countries = React.useMemo(() => Object.keys(centers)
-    .map(code => ({ code, name: countryName(code, i18n.language) }))
-    .sort((a, b) => a.name.localeCompare(b.name, i18n.language)), [i18n.language]);
+    .map(code => ({
+      value: code, label: countryName(code, i18n.language), detail: code, prefix: <span>{flag(code)}</span>,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, i18n.language)), [i18n.language]);
 
   useEffect(() => {
-    if (id) {
-      fetchAgentData();
-    }
-  }, [id]);
-
-  const fetchAgentData = async () => {
+    if (!id) return;
+    let active = true;
     setLoading(true);
-
-    const response = await getAgent(Number(id)).catch(() => null);
-
-    if (response?.success && response.agent) {
+    getAgent(Number(id)).catch(() => null).then(response => {
+      if (!active) return;
+      setLoading(false);
+      if (!response?.success || !response.agent) {
+        setNotFound(true);
+        return;
+      }
       const agent = response.agent;
-
+      setNotFound(false);
       setDetected(agent.geo_auto ?? null);
       setManual(!!agent.geo_override);
       const point = agent.geo_override ?? agent.geo_auto;
-      if (point) setGeo({ country: point.country, city: point.city, latitude: String(point.latitude), longitude: String(point.longitude) });
-      setFormData({
-        name: agent.name,
-        remark: agent.remark ?? "",
+      setGeo({
+        country: point?.country ?? "",
+        city: point?.city ?? "",
+        latitude: String(point?.latitude ?? ""),
+        longitude: String(point?.longitude ?? ""),
       });
-    } else {
-      setNotFound(true);
-    }
-    setLoading(false);
-  };
+      setFormData({ name: agent.name, remark: agent.remark ?? "" });
+    });
+    return () => { active = false; };
+  }, [id]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -83,6 +85,10 @@ const EditAgent = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (manual && !geo.country) {
+      toast.error(t("picker.countryRequired"));
+      return;
+    }
     setLoading(true);
 
     // 准备提交数据 - 包含名称和备注
@@ -190,18 +196,14 @@ const EditAgent = () => {
                 </div>
                 {manual && (
                   <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                    <label className="grid min-w-0 gap-2">
+                    <div className="grid min-w-0 gap-2">
                       {t("geo.country")}
-                      <select className="h-10 min-w-0 rounded-lg border bg-card px-3" required value={geo.country}
-                        onChange={event => {
-                          const country = event.target.value;
+                      <SearchPicker value={geo.country} options={countries} label={t("geo.country")}
+                        onChange={country => {
                           const [lat, lng] = centers[country as keyof typeof centers];
                           setGeo({ country, city: "", latitude: String(lat), longitude: String(lng) });
-                        }}>
-                        <option value="" disabled>—</option>
-                        {countries.map(({ code, name }) => <option key={code} value={code}>{flag(code)} {name} · {code}</option>)}
-                      </select>
-                    </label>
+                        }} />
+                    </div>
                     <label className="grid min-w-0 gap-2">
                       {t("geo.city")}
                       <TextField.Input maxLength={80} value={geo.city} onChange={event => setGeo({ ...geo, city: event.target.value })} />

@@ -117,7 +117,7 @@ const CreateUser = () => {
                   {t("user.role")} *
                 </Text>
                 <Select value={formData.role} onValueChange={handleRoleChange}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full" aria-label={t("user.role")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

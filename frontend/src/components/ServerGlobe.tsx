@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, LocateFixed, Maximize, Minimize, Minus, Pause, Play, Plus } from "lucide-react";
+import SearchPicker from "./SearchPicker";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { LocateFixed, Maximize, Minimize, Minus, Pause, Play, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { centralNode, globeScene, type GlobeNode } from "../lib/globe";
 import { locationOf, locationText, flag } from "../lib/location";
@@ -7,13 +8,20 @@ import type { Agent } from "../types";
 
 interface ServerGlobeProps { agents: Agent[] }
 
-export default function ServerGlobe({ agents }: ServerGlobeProps) {
+function ServerGlobe({ agents }: ServerGlobeProps) {
   const { t, i18n } = useTranslation();
   const nodes = useMemo(() => agents.flatMap(agent => {
     const geo = locationOf(agent);
     if (!geo || !Number.isFinite(geo.latitude) || !Number.isFinite(geo.longitude)) return [];
     return [{ ...geo, id: agent.id, name: agent.name, online: ["active", "online"].includes(agent.status) }];
   }), [agents]);
+  const choices = useMemo(() => nodes.map(node => ({
+    value: String(node.id),
+    label: node.name,
+    prefix: <span>{flag(node.country)}</span>,
+    description: locationText(node, i18n.language),
+  })), [nodes, i18n.language]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [focus, setFocus] = useState<number>();
   const hub = useMemo(() => nodes.find(node => node.id === focus) ?? centralNode(nodes), [focus, nodes]);
   const draw = useMemo(() => globeScene(nodes, hub), [nodes, hub]);
@@ -36,13 +44,22 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
   }
 
   useEffect(() => {
-    if (!expanded) return;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => {
+      if (preference.matches) setRotating(false);
+    };
+    preference.addEventListener("change", stop);
+    return () => preference.removeEventListener("change", stop);
+  }, []);
+
+  useEffect(() => {
+    if (!expanded || pickerOpen) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape" && !event.defaultPrevented) setExpanded(false);
     };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
-  }, [expanded]);
+  }, [expanded, pickerOpen]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -51,49 +68,69 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
     let frame = 0;
     let last = 0;
     let visible = false;
+    let width = 0;
+    let height = 0;
+    let scale = 1;
+    const running = rotating && !hover && !pickerOpen;
+    const allowed = () => visible && !document.hidden && !document.body.hasAttribute("data-scroll-locked");
     const schedule = () => {
-      if (visible && !frame) frame = requestAnimationFrame(animate);
+      if (allowed() && !frame) frame = requestAnimationFrame(animate);
     };
     const animate = (time: number) => {
       frame = 0;
-      if (!visible) return;
-      if (rotating) {
+      if (!allowed() || !width || !height) return;
+      if (running) {
         schedule();
-        if (time - last < 32) return;
-      }
-      const { clientWidth: w, clientHeight: h } = element;
-      if (!w || !h) return;
-      const scale = Math.min(devicePixelRatio, 2);
-      if (element.width !== Math.round(w*scale) || element.height !== Math.round(h*scale)) {
-        element.width = Math.round(w*scale);
-        element.height = Math.round(h*scale);
-      }
-      if (rotating) {
-        const delta = Math.min(time - last, 60);
+        const interval = width < 600 ? 40 : 1000 / 30;
+        if (!drag.current && time - last < interval - 1) return;
+        const delta = last ? Math.min(time - last, 70) : 0;
         elapsed.current += delta;
-        if (!drag.current && !hover) camera.current.lng += delta * .004;
+        if (!drag.current) camera.current.lng += delta * .004;
       }
       last = time;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      ctx.translate(w / 2, h / 2);
-      hits.current = draw(ctx, Math.min(w, h) * (w < 460 ? .37 : .414) * zoom, camera.current.lat, camera.current.lng, elapsed.current);
+      ctx.clearRect(0, 0, width, height);
+      ctx.translate(width / 2, height / 2);
+      hits.current = draw(ctx, Math.min(width, height) * (width < 460 ? .37 : .414) * zoom, camera.current.lat, camera.current.lng, elapsed.current);
     };
     redraw.current = schedule;
-    const resize = new ResizeObserver(schedule);
-    resize.observe(element);
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const resize = new ResizeObserver(([entry]) => {
+      ({ width, height } = entry.contentRect);
+      if (!width || !height) return;
+      // Bound the backing store on high-DPI phones and full-screen displays.
+      scale = Math.min(devicePixelRatio, width < 600 ? 1.5 : 2, Math.sqrt(2500000 / (width * height)));
+      const pixelsX = Math.round(width * scale);
+      const pixelsY = Math.round(height * scale);
+      if (element.width !== pixelsX) element.width = pixelsX;
+      if (element.height !== pixelsY) element.height = pixelsY;
       schedule();
     });
+    resize.observe(element);
+    const syncVisibility = () => {
+      if (allowed()) schedule();
+      else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        last = 0;
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncVisibility();
+    });
     observer.observe(element);
+    const modal = new MutationObserver(syncVisibility);
+    modal.observe(document.body, { attributeFilter: ["data-scroll-locked"] });
+    document.addEventListener("visibilitychange", syncVisibility);
     return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      modal.disconnect();
       observer.disconnect();
       resize.disconnect();
       cancelAnimationFrame(frame);
       redraw.current = undefined;
     };
-  }, [draw, zoom, rotating, hover]);
+  }, [draw, zoom, rotating, hover, pickerOpen]);
 
   function nearest(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -150,16 +187,13 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
       </div>
       {!!nodes.length && (
         <div className="absolute bottom-4 left-4 max-w-[55%]">
-          <LocateFixed className="pointer-events-none absolute left-3 top-2.5 size-4 text-teal-200" />
-          <select className="h-9 w-full max-w-48 cursor-pointer appearance-none truncate rounded-xl border border-white/10 bg-slate-900/60 pr-8 pl-9 text-xs text-slate-100 hover:border-teal-300/40"
-            aria-label={t("geo.focus")} value="" onChange={event => {
-              const node = nodes.find(n => n.id === Number(event.target.value));
+          <SearchPicker label={t("geo.focus")} value={focus ? String(focus) : ""} options={choices}
+            className="h-9 max-w-48 border-white/15 bg-slate-900/90 text-xs text-slate-100"
+            icon={<LocateFixed className="shrink-0 text-teal-200" />} onOpenChange={setPickerOpen}
+            onChange={id => {
+              const node = nodes.find(item => item.id === Number(id));
               if (node) select(node);
-            }}>
-            <option value="" disabled>{t("geo.focus")}</option>
-            {nodes.map(node => <option key={node.id} value={node.id}>{flag(node.country)} {node.name}</option>)}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 size-4 text-slate-400" />
+            }} />
         </div>
       )}
       {hover && (
@@ -171,3 +205,5 @@ export default function ServerGlobe({ agents }: ServerGlobeProps) {
     </section>
   );
 }
+
+export default memo(ServerGlobe);

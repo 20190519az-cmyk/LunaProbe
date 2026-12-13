@@ -133,13 +133,23 @@ export function globeScene(nodes: GlobeNode[], hub?: GlobeNode) {
     const surface = new Path2D();
     const highlights = new Path2D();
     for (let i = 0; i < land.length; i++) {
-      const [x, y, depth] = project(land[i]);
+      // Avoid allocating a projected tuple per particle on every frame.
+      const [px, py, pz] = land[i];
+      const rotated = px * s + pz * c;
+      const depth = py * u + rotated * v;
       if (depth < 0 && i % 3 !== 0) continue;
+      const x = (px * c - pz * s) * radius;
+      const y = (rotated * u - py * v) * radius;
       const bright = i % 7 === 0;
       const path = depth < 0 ? distant : bright ? highlights : surface;
       const r = size * (.38 + .62 * Math.sqrt(Math.abs(depth))) * (bright ? 1.2 : 1);
-      path.moveTo(x + r, y);
-      path.arc(x, y, r, 0, Math.PI * 2);
+      if (r < 1) {
+        const side = r * 1.77;
+        path.rect(x - side / 2, y - side / 2, side, side);
+      } else {
+        path.moveTo(x + r, y);
+        path.arc(x, y, r, 0, Math.PI * 2);
+      }
     }
     ctx.fillStyle = "#78b6ff3b";
     ctx.fill(distant);

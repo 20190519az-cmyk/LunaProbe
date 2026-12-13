@@ -142,7 +142,7 @@ const EditUser = () => {
                   onValueChange={handleRoleChange}
                   disabled={user?.role === "admin"}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full" aria-label={t("user.role")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

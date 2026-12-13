@@ -37,7 +37,7 @@ export default function Navbar({ workspace }: { workspace: boolean }) {
                   {user?.username.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden max-w-28 truncate text-sm font-medium md:block">{user?.username}</span>
-                <ChevronDown size={14} className="mr-1 hidden text-muted-foreground md:block" />
+                <ChevronDown size={14} className="luna-caret mr-1 hidden md:block" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-44">
                 <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
