@@ -4,7 +4,7 @@
 
 **一屏掌握全球主机资源与网站可用性。**
 
-**LunaProbe · 月探** 是一款自托管监控面板。部署在 Cloudflare 上，无需为面板单独租用服务器。
+**LunaProbe · 月探** 是一款基于 Cloudflare 的轻量级自托管面板，集网站、API 和主机监控于一体。
 
 [![Agent release](https://img.shields.io/github/v/release/MarSeventh/LunaProbe?label=Agent&color=008f82)](https://github.com/MarSeventh/LunaProbe/releases/latest)
 [![Deploy to Cloudflare](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml)
@@ -14,38 +14,38 @@
 
 </div>
 
-![月探概览：全球主机分布、网站可用率与主机上报覆盖率热力图、最近状态变化](./docs/images/overview-zh.webp)
+![月探概览：全球主机分布与监控热力图](./docs/images/overview-zh.webp)
 
-月探将网站和 API 的可用率、响应时间与全球主机的资源占用集中展示，支持多渠道告警、浏览器 SSH 和公开状态页。仅监控网站和 API 时无需安装 Agent。
+交互式地球展现全球主机分布，热力图让网站可用率和主机上报趋势一目了然。
 
 ## 界面预览
 
-概览把异常网站和离线主机标红置顶。两张热力图分别展示近 24 小时的网站可用率和主机上报覆盖率，每格代表一小时。下方列出最近的故障和恢复时间。
+月探支持多渠道告警和浏览器 SSH，方便及时发现并排查异常。公开状态页让用户随时了解服务运行情况。
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/hosts-zh.webp"><img src="./docs/images/hosts-zh.webp" width="100%" alt="按分组对比资源占用"></a><br>
+      <a href="./docs/images/hosts-zh.webp"><img src="./docs/images/hosts-zh.webp" width="100%" alt="主机分组与资源占用圆环"></a><br>
       <strong>主机监控</strong>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/status-zh.webp"><img src="./docs/images/status-zh.webp" width="100%" alt="分享指定主机与网站的状态"></a><br>
+      <a href="./docs/images/status-zh.webp"><img src="./docs/images/status-zh.webp" width="100%" alt="主机与网站的公开运行状态"></a><br>
       <strong>公开状态页</strong>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/websites-zh.webp"><img src="./docs/images/websites-zh.webp" width="100%" alt="查看 30 天可用率和 24 小时响应时间"></a><br>
+      <a href="./docs/images/websites-zh.webp"><img src="./docs/images/websites-zh.webp" width="100%" alt="网站可用率与响应时间曲线"></a><br>
       <strong>网站监控</strong>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/ssh-zh.webp"><img src="./docs/images/ssh-zh.webp" width="100%" alt="从主机卡片打开终端排查问题"></a><br>
+      <a href="./docs/images/ssh-zh.webp"><img src="./docs/images/ssh-zh.webp" width="100%" alt="浏览器 SSH 终端中的主机负载与内存信息"></a><br>
       <strong>浏览器 SSH</strong>
     </td>
   </tr>
 </table>
 
-点击图片可查看大图。截图中的主机、指标和终端输出均为演示数据。
+截图均使用演示数据。
 
 ## 快速部署
 
@@ -68,7 +68,7 @@ openssl rand -hex 32
 | `JWT_SECRET` | 面板登录和 SSH 连接验证 |
 | `AGENT_SECRET` | 主机首次注册验证 |
 
-这两个密钥只填在 Cloudflare，不要提交到代码仓库或填入 GitHub Actions。请另外妥善保存一份。
+请仅在 Cloudflare 中配置这两个密钥，并将副本保存在安全的地方。
 
 ### 2. 配置 GitHub Actions
 
@@ -76,7 +76,7 @@ openssl rand -hex 32
 
 | Repository secret | 填写内容 |
 | --- | --- |
-| `CF_ACCOUNT_ID` | Cloudflare 账户 ID，不是域名的 Zone ID |
+| `CF_ACCOUNT_ID` | Cloudflare 账户 ID（Account ID） |
 | `CF_API_TOKEN` | 有权读取和部署目标 Worker 的 Cloudflare API 令牌 |
 | `D1_DATABASE_NAME` | 第一步创建的数据库名称 |
 | `D1_DATABASE_ID` | 同一数据库的 ID |
@@ -85,7 +85,7 @@ openssl rand -hex 32
 
 ### 3. 首次登录
 
-首次访问会自动初始化数据库，无需手动导入 SQL。
+首次访问时，月探会自动初始化数据库。
 
 > [!IMPORTANT]
 > 新面板的默认账号是 `admin`，密码是 `admin123`。请先限制面板访问，登录后立即在 **设置 → 个人资料** 修改密码，再到 **设置 → 用户管理** 确认是否允许新用户注册。

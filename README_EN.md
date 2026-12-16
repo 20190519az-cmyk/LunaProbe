@@ -4,7 +4,7 @@
 
 **Server resources and website uptime across the globe, at a glance.**
 
-**LunaProbe** is a self-hosted monitoring dashboard that runs on Cloudflare. No dedicated server required.
+**LunaProbe** is a lightweight monitoring dashboard you host on Cloudflare. It brings websites, APIs and servers into one view.
 
 [![Agent release](https://img.shields.io/github/v/release/MarSeventh/LunaProbe?label=Agent&color=008f82)](https://github.com/MarSeventh/LunaProbe/releases/latest)
 [![Deploy to Cloudflare](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml)
@@ -14,38 +14,38 @@
 
 </div>
 
-![LunaProbe overview with a globe of hosts, hourly heatmaps for website uptime and host reporting coverage, and recent status changes](./docs/images/overview-en.webp)
+![LunaProbe overview with a globe of hosts and monitoring heatmaps](./docs/images/overview-en.webp)
 
-LunaProbe brings website and API uptime, response times and server resource usage into one dashboard, with multi-channel alerts, browser SSH and public status pages. Website and API checks require no agent.
+An interactive globe maps your servers worldwide. Heatmaps reveal trends in website uptime and host reporting coverage.
 
 ## Screenshots
 
-The overview puts failing sites and offline hosts first, highlighted in red. Two heatmaps show website availability and host reporting coverage over the past 24 hours. Each square represents one hour. Recent outages and recoveries appear below each heatmap.
+Get alerts across multiple channels, troubleshoot with browser-based SSH and keep users informed with a public status page.
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/hosts-en.webp"><img src="./docs/images/hosts-en.webp" width="100%" alt="Compare resource usage by group"></a><br>
+      <a href="./docs/images/hosts-en.webp"><img src="./docs/images/hosts-en.webp" width="100%" alt="Grouped hosts with resource usage gauges"></a><br>
       <strong>Host monitoring</strong>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/status-en.webp"><img src="./docs/images/status-en.webp" width="100%" alt="Choose which sites and hosts to share"></a><br>
+      <a href="./docs/images/status-en.webp"><img src="./docs/images/status-en.webp" width="100%" alt="Public status of selected websites and hosts"></a><br>
       <strong>Public status page</strong>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/websites-en.webp"><img src="./docs/images/websites-en.webp" width="100%" alt="Track 30 days of uptime and 24 hours of latency"></a><br>
+      <a href="./docs/images/websites-en.webp"><img src="./docs/images/websites-en.webp" width="100%" alt="Website uptime and response time chart"></a><br>
       <strong>Website monitoring</strong>
     </td>
     <td width="50%" align="center" valign="top">
-      <a href="./docs/images/ssh-en.webp"><img src="./docs/images/ssh-en.webp" width="100%" alt="Open a terminal from a host card"></a><br>
+      <a href="./docs/images/ssh-en.webp"><img src="./docs/images/ssh-en.webp" width="100%" alt="Browser SSH terminal showing server load and memory usage"></a><br>
       <strong>Browser SSH</strong>
     </td>
   </tr>
 </table>
 
-Click an image to enlarge it. Hosts, metrics and terminal output are simulated.
+Screenshots use sample data.
 
 ## Quick start
 
@@ -76,7 +76,7 @@ In **your fork → Settings → Secrets and variables → Actions → New reposi
 
 | Repository secret | Value |
 | --- | --- |
-| `CF_ACCOUNT_ID` | Cloudflare account ID, not a domain's zone ID |
+| `CF_ACCOUNT_ID` | Cloudflare account ID |
 | `CF_API_TOKEN` | Cloudflare API token with permission to read and deploy the target Worker |
 | `D1_DATABASE_NAME` | Database name from step 1 |
 | `D1_DATABASE_ID` | ID of that same database |
@@ -85,7 +85,7 @@ Go to **Actions → Deploy to Cloudflare → Run workflow** and select `main`. F
 
 ### 3. Sign in
 
-LunaProbe initializes the database on first use. No SQL import is required.
+LunaProbe initializes the database automatically on first use.
 
 > [!IMPORTANT]
 > A new dashboard starts with username `admin` and password `admin123`. Restrict access during setup. Change the password immediately under **Settings → Profile**, then review registration under **Settings → User Management**.
