@@ -10,13 +10,13 @@
 [![Deploy to Cloudflare](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-5966c3)](./LICENSE)
 
-[简体中文](./README.md) · English · [Quick start](#quick-start) · [Monitor a website](#monitor-a-website) · [Connect a host](#connect-a-host) · [Backups and upgrades](#backups-and-upgrades) · [Report an issue](https://github.com/MarSeventh/LunaProbe/issues)
+[简体中文](./README.md) · English · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Backups and upgrades](#backups-and-upgrades) · [Report an issue](https://github.com/MarSeventh/LunaProbe/issues)
 
 </div>
 
 ![LunaProbe overview with a globe of hosts, hourly heatmaps for website uptime and host reporting coverage, and recent status changes](./docs/images/overview-en.webp)
 
-Monitor websites and APIs with just a URL. **No agent required.** Install `luna-agent` on your servers to compare response times with host load and open an SSH terminal from a host card. Get alerts for outages, recoveries and high resource usage.
+LunaProbe brings website and API uptime, response times and server resource usage into one dashboard, with multi-channel alerts, browser SSH and public status pages. Website and API checks require no agent.
 
 ## Screenshots
 
@@ -90,71 +90,11 @@ LunaProbe initializes the database on first use. No SQL import is required.
 > [!IMPORTANT]
 > A new dashboard starts with username `admin` and password `admin123`. Restrict access during setup. Change the password immediately under **Settings → Profile**, then review registration under **Settings → User Management**.
 
-## Monitor a website
-
-1. Go to **Sites → Create Monitor**. Enter a name, URL, check interval and expected status code. For APIs, you can also set the request method, headers, body and timeout.
-2. Under **Group**, choose an existing folder or create one. For example, put `API` and `Web` in a folder called `Luna` to see them together in the sidebar.
-3. Save the monitor and run a manual check from the site details. Select a site to see 30 days of uptime and 24 hours of response times.
-
-## Connect a host
-
-Under **Hosts → Add Agent**, generate a separate installation command for each host. Complete registration within **24 hours**. The agent keeps using the token to report metrics, so keep the command and service configuration private.
-
-- **Linux**: Run the command on your host. On systems with systemd, the installer can set up and start the service automatically.
-- **macOS**: Run the command, then follow the instructions to start the agent manually.
-- **Windows**: Download the matching `.exe` from [Releases](https://github.com/MarSeventh/LunaProbe/releases/latest) and follow the [agent guide (Chinese)](./agent/README.md#安装和首次注册).
-
-If you can't reach GitHub directly, use a trusted [download proxy](./agent/README.md#github-下载代理).
-
-After the first report, the host card shows CPU, memory, disk and network metrics. Use **More actions → Set Group** to organize hosts and **Reorder** to move them. Groups and ordering sync across devices.
-
-### Locate a host
-
-Rotate or zoom in on the globe, or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to find a host, website, group, region or IP. The arcs on the globe do not represent measured traffic.
-
-LunaProbe estimates location from the agent's public IP. If the agent uses a proxy, you may see the proxy's location. Choose **More actions → Edit Agent** on a host card to set the country, city and coordinates or switch back to automatic detection.
-
-### Connect over SSH
-
-Sign in as an administrator over HTTPS and click the terminal icon on one of your host cards. Enter the SSH username, port (default `22`) and password or private key. **Verify the host fingerprint through a trusted channel on first use and whenever it changes.** The browser remembers only the fingerprint. SSH credentials are not saved in the database or dashboard backups.
-
-<details>
-<summary>Why is my host online but SSH won't connect?</summary>
-
-The agent sends outbound reports. For SSH, the Worker needs to reach the host's reported public IP and SSH port. Check the IP address, firewall and port forwarding. Editing the map location won't change the SSH destination.
-
-</details>
-
-## Alerts and public status
-
-- **Receive alerts**: Add Telegram, Feishu, WeCom or Resend email under **Settings → Notifications → Channels**. In **Notification Settings**, enable notifications and select your channels and events. Set defaults for all monitors or customize rules for individual sites and hosts. Enable recovery alerts to hear when a host comes back online.
-- **Share a status page**: Under **Settings → Status Page**, enter a title and description, choose the hosts and sites to publish, then preview the page and share its link. Public pages omit host IP addresses and locations. Keep sensitive information out of display names.
-
 ## Backups and upgrades
 
-Sign in as an administrator over HTTPS and open **Settings → Backup & restore**. Choose a backup mode, verify your login password and set a backup passphrase of at least 12 characters. Your browser encrypts and downloads a `.lunaprobe` file.
+Make a full backup before upgrading. Keep the existing Worker name, secrets and D1 binding. LunaProbe updates the database automatically after deployment.
 
-- **Full backup** includes accounts, hosts, monitors, notifications, status pages, system settings and retained history. Use it before an upgrade or a move to another instance.
-- **Configuration only** includes accounts, hosts and settings without history.
-
-Store the passphrase separately from the file. It cannot be recovered. Keep separate copies of your Worker secrets and deployment settings, which are not included in the backup.
-
-### Restore your data
-
-> [!WARNING]
-> Restoring a backup replaces all accounts and data on the current dashboard. A configuration-only restore also clears existing history.
-
-1. Under **Restore from file**, select a trusted backup, enter the passphrase and click **Verify & preview**.
-2. Check the account, host and site counts. Enter your current administrator password and save a full copy of the current data.
-3. Click **Replace & restore**. Everyone must sign in again using an account from the backup. To undo the restore, use the safety copy you just saved.
-
-For backups over 128 MiB or if the dashboard reports a size limit, use D1's native export instead.
-
-### Upgrade the dashboard
-
-Make a full backup, then sync upstream changes to your fork's `main` branch. Keep your existing Worker name, secrets and D1 binding. LunaProbe updates the database automatically after deployment. Registered agents don't need to be reinstalled if the reporting URL stays the same.
-
-[Update the agent](./agent/README.md#维护) · [Uninstall the agent](./agent/README.md#卸载)
+Save Worker secrets and deployment settings separately. Backups exclude both, and lost backup passphrases cannot be recovered. **Restoring a backup replaces all current accounts and data. A configuration-only restore also clears existing history.**
 
 ## Acknowledgements
 
