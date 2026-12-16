@@ -14,13 +14,15 @@
 
 </div>
 
-![LunaProbe overview with uptime gauges, a globe of hosts and failing checks listed first](./docs/images/overview-en.webp)
+![LunaProbe overview with a globe of hosts, hourly heatmaps for website uptime and host reporting coverage, and recent status changes](./docs/images/overview-en.webp)
 
 To check a website, add its URL. **No agent is required.** If a site slows down, install `luna-agent` on its host to compare load, memory and network metrics, then open an SSH terminal without leaving the dashboard.
 
 ## Screenshots
 
-Select **Issues** on the overview to isolate failing checks, or use <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to find a site, host, group, region or IP. Rotate the globe, zoom in or focus on a specific server.
+The overview shows website uptime and host reporting coverage by hour for the past 24 hours. Failing sites and offline hosts appear first in red, with recent status changes below each heatmap.
+
+Rotate the globe, zoom in or focus on a specific server. Press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to find a site, host, group, region or IP.
 
 | Monitoring | Sharing and operations |
 | :--- | :--- |
