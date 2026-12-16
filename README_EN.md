@@ -4,55 +4,71 @@
 
 **Server resources and website uptime across the globe, at a glance.**
 
-**LunaProbe** is a self-hosted monitoring dashboard built on Cloudflare Workers and D1, with multi-channel alerts, browser-based SSH and public status pages.
+**LunaProbe** is a self-hosted monitoring dashboard that runs on Cloudflare. No dedicated server required.
 
 [![Agent release](https://img.shields.io/github/v/release/MarSeventh/LunaProbe?label=Agent&color=008f82)](https://github.com/MarSeventh/LunaProbe/releases/latest)
 [![Deploy to Cloudflare](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/MarSeventh/LunaProbe/actions/workflows/deploy.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-5966c3)](./LICENSE)
 
-[简体中文](./README.md) · English · [Quick start](#quick-start) · [Connect a host](#connect-a-host) · [Backups and upgrades](#backups-and-upgrades) · [Report an issue](https://github.com/MarSeventh/LunaProbe/issues)
+[简体中文](./README.md) · English · [Quick start](#quick-start) · [Monitor a website](#monitor-a-website) · [Connect a host](#connect-a-host) · [Backups and upgrades](#backups-and-upgrades) · [Report an issue](https://github.com/MarSeventh/LunaProbe/issues)
 
 </div>
 
 ![LunaProbe overview with a globe of hosts, hourly heatmaps for website uptime and host reporting coverage, and recent status changes](./docs/images/overview-en.webp)
 
-To check a website, add its URL. **No agent is required.** If a site slows down, install `luna-agent` on its host to compare load, memory and network metrics, then open an SSH terminal without leaving the dashboard.
+Monitor websites and APIs with just a URL. **No agent required.** Install `luna-agent` on your servers to compare response times with host load and open an SSH terminal from a host card. Get alerts for outages, recoveries and high resource usage.
 
 ## Screenshots
 
-The overview shows website uptime and host reporting coverage by hour for the past 24 hours. Failing sites and offline hosts appear first in red, with recent status changes below each heatmap.
+The overview puts failing sites and offline hosts first, highlighted in red. Two heatmaps show website availability and host reporting coverage over the past 24 hours. Each square represents one hour. Recent outages and recoveries appear below each heatmap.
 
-Rotate the globe, zoom in or focus on a specific server. Press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to find a site, host, group, region or IP.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="./docs/images/hosts-en.webp"><img src="./docs/images/hosts-en.webp" width="100%" alt="Compare resource usage by group"></a><br>
+      <strong>Host monitoring</strong>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="./docs/images/status-en.webp"><img src="./docs/images/status-en.webp" width="100%" alt="Choose which sites and hosts to share"></a><br>
+      <strong>Public status page</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="./docs/images/websites-en.webp"><img src="./docs/images/websites-en.webp" width="100%" alt="Track 30 days of uptime and 24 hours of latency"></a><br>
+      <strong>Website monitoring</strong>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="./docs/images/ssh-en.webp"><img src="./docs/images/ssh-en.webp" width="100%" alt="Open a terminal from a host card"></a><br>
+      <strong>Browser SSH</strong>
+    </td>
+  </tr>
+</table>
 
-| Monitoring | Sharing and operations |
-| :--- | :--- |
-| [![Grouped host cards with CPU, memory and disk gauges](./docs/images/hosts-en.webp)](./docs/images/hosts-en.webp)<br>**Host monitoring** · Group servers and compare resource usage | [![Public status page with selected servers and an API](./docs/images/status-en.webp)](./docs/images/status-en.webp)<br>**Public status page** · Share only the hosts and sites you select |
-| [![Site folders, daily availability and response times](./docs/images/websites-en.webp)](./docs/images/websites-en.webp)<br>**Website monitoring** · See 30 days of uptime and 24 hours of latency | [![Browser SSH terminal showing load, memory and agent status](./docs/images/ssh-en.webp)](./docs/images/ssh-en.webp)<br>**Browser SSH** · Open a shell from a server card |
-
-Select an image to enlarge it. Hosts, addresses, metrics and terminal output are simulated.
+Click an image to enlarge it. Hosts, metrics and terminal output are simulated.
 
 ## Quick start
 
-You'll need a Cloudflare account and a [fork of LunaProbe](https://github.com/MarSeventh/LunaProbe/fork) with GitHub Actions enabled. A single Worker serves the dashboard and API. D1 stores the data, and a Cron Trigger schedules website checks. You don't need a separate server for the dashboard.
+Create a Cloudflare account, [fork LunaProbe](https://github.com/MarSeventh/LunaProbe/fork) and enable GitHub Actions in your fork. A Cloudflare Worker runs the dashboard and scheduled checks. D1 stores your monitoring data.
 
-### 1. Create the Cloudflare resources
+### 1. Configure Cloudflare
 
 1. Create a **D1 database** and note its name and database ID.
-2. In your fork, set `name` at the top of [wrangler.toml](./wrangler.toml) to your chosen Worker name. Leave the D1 placeholders intact. In **Workers & Pages**, create a blank Worker with that name. For an upgrade, keep your existing Worker and database.
-3. Open the Worker's **Settings → Variables and Secrets**. Add both entries below as **Secret** bindings, then save and deploy.
-
-| Worker secret | Purpose |
-| --- | --- |
-| `JWT_SECRET` | Verifies dashboard sessions and signs short-lived SSH tickets |
-| `AGENT_SECRET` | Signs and verifies initial agent registration tokens |
-
-Run this locally **once per secret**:
+2. In **Workers & Pages**, create a blank Worker. In your fork, set `name` at the top of [wrangler.toml](./wrangler.toml) to that Worker's name. Leave the D1 placeholders intact.
+3. Run the following command locally **twice** to generate two different secrets, each with 64 lowercase hexadecimal characters.
 
 ```bash
 openssl rand -hex 32
 ```
 
-Use two different values, each with 64 lowercase hexadecimal characters. Keep both out of Git, plaintext variables and GitHub Actions. Wrangler preserves these secrets when redeploying the same Worker.
+Open the Worker's **Settings → Variables and Secrets**, add both values as **Secret** entries, then save and deploy.
+
+| Worker secret | Purpose |
+| --- | --- |
+| `JWT_SECRET` | Dashboard sign-in and SSH authorization |
+| `AGENT_SECRET` | Initial host registration |
+
+Set these secrets in Cloudflare only. Keep a secure copy separate from your repository and GitHub Actions.
 
 ### 2. Configure GitHub Actions
 
@@ -67,89 +83,83 @@ In **your fork → Settings → Secrets and variables → Actions → New reposi
 
 Go to **Actions → Deploy to Cloudflare → Run workflow** and select `main`. Future pushes to `main` also run the [deployment workflow](./.github/workflows/deploy.yml). When it finishes, open the Worker's HTTPS URL in Cloudflare.
 
-### 3. Sign in and add your first check
+### 3. Sign in
+
+LunaProbe initializes the database on first use. No SQL import is required.
 
 > [!IMPORTANT]
-> A new database starts with username `admin` and password `admin123`. Restrict access to the dashboard during setup. Immediately change the password under **Settings → Profile**, then review registration under **User Management**.
+> A new dashboard starts with username `admin` and password `admin123`. Restrict access during setup. Change the password immediately under **Settings → Profile**, then review registration under **Settings → User Management**.
 
-The first API request initializes D1 and applies pending migrations. There's no SQL to import. In **Sites → Create Monitor**, enter your site's URL, check interval and expected status code. The scheduler runs every minute by default. You can also trigger a check from the site details.
+## Monitor a website
 
-- **Organize sites**: Name two monitors `Luna / API` and `Luna / Web` to group them in one folder. Configure the request method, headers, body and timeout for API checks.
-- **Get alerts**: Add Telegram, Feishu, WeCom or Resend email under **Settings → Notifications**. Select events for outages, offline hosts, recovery and resource thresholds.
-- **Publish a status page**: Under **Settings → Status Page**, add a title and description, select monitors, preview the page and share its link. Public pages omit host IP and location fields. Avoid sensitive details in host names.
+1. Go to **Sites → Create Monitor**. Enter a name, URL, check interval and expected status code. For APIs, you can also set the request method, headers, body and timeout.
+2. Under **Group**, choose an existing folder or create one. For example, put `API` and `Web` in a folder called `Luna` to see them together in the sidebar.
+3. Save the monitor and run a manual check from the site details. Select a site to see 30 days of uptime and 24 hours of response times.
 
 ## Connect a host
 
-1. Under **Hosts → Add Agent**, generate a separate installation command for each server. Complete initial registration within **24 hours**. The agent keeps using its token for reports. Keep commands, service files and screenshots containing tokens private.
-2. Run the command on the target machine. The [installer](./install-agent.sh) downloads binaries from [GitHub Releases](https://github.com/MarSeventh/LunaProbe/releases/latest) and verifies SHA-256 checksums. Linux with systemd supports automatic service setup. On macOS, start the binary manually. On Windows, download the matching `.exe`. All three platforms support AMD64 and ARM64.
-3. After the first report, use the **More** menu on a host card to assign a group. Select **Reorder** to move hosts. D1 keeps groups and ordering in sync across devices.
+Under **Hosts → Add Agent**, generate a separate installation command for each host. Complete registration within **24 hours**. The agent keeps using the token to report metrics, so keep the command and service configuration private.
 
-[Agent guide (Chinese)](./agent/README.md) · [GitHub download proxy](./agent/README.md#github-下载代理) · [Updates and migration](./agent/README.md#维护) · [Uninstall](./agent/README.md#卸载)
+- **Linux**: Run the command on your host. On systems with systemd, the installer can set up and start the service automatically.
+- **macOS**: Run the command, then follow the instructions to start the agent manually.
+- **Windows**: Download the matching `.exe` from [Releases](https://github.com/MarSeventh/LunaProbe/releases/latest) and follow the [agent guide (Chinese)](./agent/README.md#安装和首次注册).
 
-### Location and SSH
+If you can't reach GitHub directly, use a trusted [download proxy](./agent/README.md#github-下载代理).
 
-The Worker stores the egress IP and approximate location supplied by Cloudflare in D1. No third-party geolocation request is needed. If the agent uses a proxy, you may see the proxy's location. Use **Hosts → More actions → Edit Agent** to override the country, city or coordinates. Switch back to automatic detection to use the latest reported location. Globe arcs are visual effects, not measured traffic.
+After the first report, the host card shows CPU, memory, disk and network metrics. Use **More actions → Set Group** to organize hosts and **Reorder** to move them. Groups and ordering sync across devices.
 
-Over HTTPS, administrators can open the terminal on their own host cards. Enter the SSH username, port (default `22`) and password or private key. **Verify the SHA256 host fingerprint through a trusted channel on first use and whenever it changes.** Only the fingerprint is remembered locally. SSH credentials are not stored in D1 or dashboard backups.
+### Locate a host
+
+Rotate or zoom in on the globe, or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to find a host, website, group, region or IP. The arcs on the globe do not represent measured traffic.
+
+LunaProbe estimates location from the agent's public IP. If the agent uses a proxy, you may see the proxy's location. Choose **More actions → Edit Agent** on a host card to set the country, city and coordinates or switch back to automatic detection.
+
+### Connect over SSH
+
+Sign in as an administrator over HTTPS and click the terminal icon on one of your host cards. Enter the SSH username, port (default `22`) and password or private key. **Verify the host fingerprint through a trusted channel on first use and whenever it changes.** The browser remembers only the fingerprint. SSH credentials are not saved in the database or dashboard backups.
 
 <details>
 <summary>Why is my host online but SSH won't connect?</summary>
 
-Agents make outbound reports. SSH requires the Worker to reach the host's reported egress IP and TCP port from the public internet. Check the IP, port and firewall. Editing the map location won't change the connection target. Private addresses, shared proxies and NAT without port forwarding don't support direct connections.
-
-The WebSocket ticket expires after 30 seconds. A session lasts up to four hours. Reconnect after a page reload, network interruption or server-initiated rekey.
+The agent sends outbound reports. For SSH, the Worker needs to reach the host's reported public IP and SSH port. Check the IP address, firewall and port forwarding. Editing the map location won't change the SSH destination.
 
 </details>
+
+## Alerts and public status
+
+- **Receive alerts**: Add Telegram, Feishu, WeCom or Resend email under **Settings → Notifications → Channels**. In **Notification Settings**, enable notifications and select your channels and events. Set defaults for all monitors or customize rules for individual sites and hosts. Enable recovery alerts to hear when a host comes back online.
+- **Share a status page**: Under **Settings → Status Page**, enter a title and description, choose the hosts and sites to publish, then preview the page and share its link. Public pages omit host IP addresses and locations. Keep sensitive information out of display names.
 
 ## Backups and upgrades
 
-Over HTTPS, open **Settings → Backup & restore** as an administrator, verify your login password and choose a separate backup passphrase of at least 12 characters. Your browser encrypts and downloads a `.lunaprobe` file locally. The passphrase never reaches the server and cannot be recovered. Store it separately from the file.
+Sign in as an administrator over HTTPS and open **Settings → Backup & restore**. Choose a backup mode, verify your login password and set a backup passphrase of at least 12 characters. Your browser encrypts and downloads a `.lunaprobe` file.
 
-| Mode | Contents |
-| --- | --- |
-| Full | Accounts, password hashes, agent tokens, locations, layout, monitors, notifications, status pages, settings and retained history |
-| Configuration only | The same configuration without historical metrics, daily statistics or notification history |
+- **Full backup** includes accounts, hosts, monitors, notifications, status pages, system settings and retained history. Use it before an upgrade or a move to another instance.
+- **Configuration only** includes accounts, hosts and settings without history.
+
+Store the passphrase separately from the file. It cannot be recovered. Keep separate copies of your Worker secrets and deployment settings, which are not included in the backup.
+
+### Restore your data
 
 > [!WARNING]
-> Restore replaces all business data. A configuration-only restore also clears history. Keep separate copies of Worker secrets and deployment settings. Backups do not include these or migration records.
+> Restoring a backup replaces all accounts and data on the current dashboard. A configuration-only restore also clears existing history.
 
-<details>
-<summary>Restore procedure, encryption and size limits</summary>
+1. Under **Restore from file**, select a trusted backup, enter the passphrase and click **Verify & preview**.
+2. Check the account, host and site counts. Enter your current administrator password and save a full copy of the current data.
+3. Click **Replace & restore**. Everyone must sign in again using an account from the backup. To undo the restore, use the safety copy you just saved.
 
-1. Restore trusted files only. Your browser derives a key with PBKDF2-SHA256 (600,000 iterations and a random salt), decrypts the file using AES-256-GCM and sends the configuration to the current Worker for schema checks.
-2. Check the preview, verify the admin password and save the pre-restore safety copy with the same passphrase. Moving to another instance requires a compatible schema. Avoid concurrent edits: changes made after the safety copy won't be preserved.
-3. Final writes use one D1 transaction that rolls back on failure. If disconnected, refresh to verify the result before retrying. Everyone must sign in again after a successful restore. To undo, restore the safety copy. Existing agents in the backup can keep using the same reporting domain without reinstallation.
+For backups over 128 MiB or if the dashboard reports a size limit, use D1's native export instead.
 
-Limits: 128 MiB per file, 4 MiB for all configuration and 1.5 MB per configuration table or individual history record. For larger databases, use native D1 export. Migration `0009` creates a staging table for history chunks. A successful restore clears its chunks, and a scheduled task cleans up interrupted restores.
+### Upgrade the dashboard
 
-</details>
+Make a full backup, then sync upstream changes to your fork's `main` branch. Keep your existing Worker name, secrets and D1 binding. LunaProbe updates the database automatically after deployment. Registered agents don't need to be reinstalled if the reporting URL stays the same.
 
-<details>
-<summary>Upgrading older deployments and troubleshooting</summary>
-
-- Back up D1, set both secrets on the original Worker and deploy. Migration `0010` adds location fields automatically. Existing agents populate them on the next report.
-- After upgrading from the legacy signing scheme, sign in again and regenerate unused installation commands. Key rotation doesn't revoke registered device tokens. Review existing notification destinations and avoid rolling back to releases that sign with Worker version IDs.
-- If the workflow reports a missing secret, check the account, Worker name and binding type. It verifies names, not values. If deployment succeeds but login fails, check the secret format and D1 binding.
-- To distribute your own agent, update the [install command](./frontend/src/pages/agents/CreateAgent.tsx) and [download URL](./install-agent.sh). Push a version tag starting with `v` to [build and publish](./.github/workflows/build.yml) release assets. Anonymous installation requires a public script and releases.
-
-</details>
-
-## Local development
-
-Use Node.js 22 and pnpm 9. Building the agent also requires Go 1.24 or later. Set separate development keys in an untracked `.dev.vars` file at the repository root using the same two Worker secret names, one assignment per line.
-
-```bash
-pnpm install --frozen-lockfile
-pnpm run build:frontend
-pnpm --dir backend exec wrangler dev --config ../wrangler.toml --local --port 8787
-```
-
-Run `pnpm run dev:frontend` in another terminal and open [localhost:5173](http://localhost:5173). Vite proxies `/api` to the local Worker. Use local D1 storage and keep production credentials out of the development environment.
+[Update the agent](./agent/README.md#维护) · [Uninstall the agent](./agent/README.md#卸载)
 
 ## Acknowledgements
 
-The SSH client adapts [EdgeSSH](https://github.com/aozorae/EdgeSSH) under [Apache 2.0 and related licenses](./frontend/public/licenses/EdgeSSH.txt). The terminal uses [xterm.js](https://xtermjs.org/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) ([licenses](./frontend/public/licenses/Terminal-and-font.txt)). Map data comes from [Natural Earth](https://www.naturalearthdata.com/).
+The browser terminal uses SSH code adapted from [EdgeSSH](https://github.com/aozorae/EdgeSSH) ([licenses](./frontend/public/licenses/EdgeSSH.txt)), [xterm.js](https://xtermjs.org/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) ([licenses](./frontend/public/licenses/Terminal-and-font.txt)). Map data comes from [Natural Earth](https://www.naturalearthdata.com/) and flags from [flag-icons](https://github.com/lipis/flag-icons) ([license](./frontend/public/licenses/flag-icons.txt)).
 
 ## License and attribution
 
-LunaProbe is an independent fork of [zaunist/xugou](https://github.com/zaunist/xugou), maintained by [MarSeventh](https://github.com/MarSeventh). Changes include manual host grouping and ordering, resource gauges, website folders, the host globe, browser SSH, encrypted backups, separate signing keys and an independent agent release pipeline. Thanks to the original author and contributors. The project retains the original [MIT license](./LICENSE) and copyright notice.
+LunaProbe is an independent fork of [zaunist/xugou](https://github.com/zaunist/xugou), maintained by [MarSeventh](https://github.com/MarSeventh). It retains the original [MIT license](./LICENSE) and copyright notice. Thanks to the original author and all contributors.
