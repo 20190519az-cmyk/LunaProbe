@@ -16,11 +16,15 @@
 
 ![LunaProbe overview with a globe of hosts and monitoring heatmaps](./docs/images/overview-en.webp)
 
-An interactive globe maps your servers worldwide. Heatmaps reveal trends in website uptime and host reporting coverage.
+## Features
+
+The **global overview** brings together server locations, website and host health, and recent outages and recoveries.
+
+- **Website monitoring**: Organize sites and APIs into folders, track uptime and response times, and customize requests and expected status codes.
+- **Host monitoring**: Compare CPU, memory, disk and network usage across groups. Locate hosts automatically and troubleshoot with browser-based SSH.
+- **Alerts**: Receive notifications for site outages, offline hosts, resource threshold breaches and recoveries via Telegram, Feishu, WeCom or email.
 
 ## Screenshots
-
-Get alerts across multiple channels, troubleshoot with browser-based SSH and keep users informed with a public status page.
 
 <table>
   <tr>
@@ -44,8 +48,6 @@ Get alerts across multiple channels, troubleshoot with browser-based SSH and kee
     </td>
   </tr>
 </table>
-
-Screenshots use sample data.
 
 ## Quick start
 
